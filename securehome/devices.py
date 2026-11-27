@@ -1,0 +1,381 @@
+"""
+DeviceHub : couche d'abstraction entre la plateforme et les dispositifs IoT.
+
+Flux d'une commande (identique en simulation et en réel) :
+
+    Utilisateur ─► API Flask (auth + RBAC + CSRF + validation)
+                 ─► DeviceHub.send_command()   : commande "pending", signée HMAC (ts + nonce)
+                 ─► Transport.publish()         : MQTT (ESP32 réel) ou ESP32 virtuel (simulation)
+    Dispositif   ─► vérifie la signature, exécute, renvoie un ACK signé
+                 ─► DeviceHub.handle_device_message() : vérifie la signature,
+                    met à jour l'état CONFIRMÉ et le heartbeat.
+
+Règle d'or : l'état affiché et le statut "connecté" proviennent UNIQUEMENT
+de messages confirmés par le dispositif (ACK / heartbeat signés).
+"""
+import json
+import logging
+import math
+import random
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+
+from .db import connect, log_event, now_iso
+from .security import sign_payload, verify_payload
+
+log = logging.getLogger("securehome.devices")
+
+# Liste blanche des actions par dispositif (toute autre valeur est rejetée).
+ACTIONS = {
+    "led":    {"on", "off"},
+    "door":   {"open", "close"},
+    "buzzer": {"on", "off", "arm", "disarm"},
+}
+ACTION_LABELS = {
+    "on": "Allumer / Activer", "off": "Éteindre / Désactiver",
+    "open": "Ouvrir", "close": "Fermer", "arm": "Armer l'alarme", "disarm": "Désarmer l'alarme",
+}
+
+
+def _parse(ts):
+    return datetime.fromisoformat(ts) if ts else None
+
+
+# ---------------------------------------------------------------------------
+# Transports
+# ---------------------------------------------------------------------------
+class VirtualESP32:
+    """
+    ESP32 simulé, exécuté dans un thread. Il se comporte comme le vrai firmware :
+    il VÉRIFIE la signature HMAC des commandes et renvoie des messages signés.
+    Les données produites sont marquées "simulated": true.
+    """
+
+    def __init__(self, hub):
+        self.hub = hub
+        self.key = hub.hmac_key
+        self.state = {
+            "led": {"power": "off"},
+            "door": {"door": "closed"},
+            "servo": {"angle": 0, "position": "closed"},
+            "buzzer": {"alarm": "off", "armed": True},
+            "pir": {"motion": False, "last_motion": None},
+            "dht11": {"temperature": 22.5, "humidity": 48.0},
+        }
+        # Lien radio simulé par dispositif (l'admin peut le couper pour la démo).
+        self.link = {k: True for k in self.state}
+        self._t0 = time.time()
+
+    # Réception d'une commande (équivalent du callback MQTT sur l'ESP32)
+    def publish(self, payload: dict):
+        threading.Thread(target=self._execute, args=(payload,), daemon=True).start()
+
+    def _execute(self, payload):
+        time.sleep(random.uniform(0.3, 0.9))  # latence réseau réaliste
+        device = payload.get("device")
+        if not self.link.get(device, False):
+            return  # dispositif injoignable : aucun ACK → timeout côté plateforme
+        ok, reason = verify_payload(dict(payload), self.key, 3600)
+        if not ok:
+            log.warning("ESP32 virtuel : commande rejetée (%s)", reason)
+            return
+        action = payload["action"]
+        if device == "led":
+            self.state["led"]["power"] = action
+        elif device == "door":
+            self.state["door"]["door"] = "open" if action == "open" else "closed"
+            self.state["servo"] = {"angle": 90 if action == "open" else 0,
+                                   "position": "open" if action == "open" else "closed"}
+        elif device == "buzzer":
+            if action in ("on", "off"):
+                self.state["buzzer"]["alarm"] = action
+            else:
+                self.state["buzzer"]["armed"] = action == "arm"
+                if action == "disarm":
+                    self.state["buzzer"]["alarm"] = "off"
+        ack = {"type": "ack", "device": device, "cmd_nonce": payload["nonce"], "ok": True,
+               "state": self.state[device], "simulated": True}
+        if device == "door":
+            ack["linked"] = {"servo": self.state["servo"]}
+        self.hub.handle_device_message(sign_payload(ack, self.key))
+
+    # Boucle périodique : heartbeat + télémétrie
+    def tick(self, n: int):
+        online = [k for k, up in self.link.items() if up]
+        if n % 2 == 0:
+            self.hub.handle_device_message(sign_payload(
+                {"type": "heartbeat", "devices": online, "states": {k: self.state[k] for k in online},
+                 "simulated": True}, self.key))
+        if self.link["dht11"]:
+            t = time.time() - self._t0
+            temp = 22.5 + 2.2 * math.sin(t / 90) + random.uniform(-0.3, 0.3)
+            hum = 50 + 6 * math.cos(t / 120) + random.uniform(-1, 1)
+            self.state["dht11"] = {"temperature": round(temp, 1), "humidity": round(hum, 1)}
+            self.hub.handle_device_message(sign_payload(
+                {"type": "telemetry", "device": "dht11", **self.state["dht11"], "simulated": True}, self.key))
+        if self.link["pir"]:
+            motion = random.random() < 0.08
+            if motion:
+                self.state["pir"] = {"motion": True, "last_motion": now_iso()}
+            elif self.state["pir"]["motion"]:
+                self.state["pir"]["motion"] = False
+            if motion or n % 2 == 0:
+                self.hub.handle_device_message(sign_payload(
+                    {"type": "telemetry", "device": "pir", **self.state["pir"], "simulated": True}, self.key))
+
+
+class MqttTransport:
+    """
+    Transport réel via un broker MQTT (Mosquitto) — TLS + authentification.
+
+    Topics :
+        <base>/cmd/<device>        plateforme → ESP32   (commandes signées)
+        <base>/ack/<device>        ESP32 → plateforme   (acquittements signés)
+        <base>/telemetry/<device>  ESP32 → plateforme   (mesures signées)
+        <base>/heartbeat           ESP32 → plateforme   (présence signée)
+    """
+
+    def __init__(self, hub, cfg):
+        import paho.mqtt.client as mqtt  # import tardif : dépendance optionnelle
+
+        self.hub = hub
+        self.base = cfg["MQTT_BASE_TOPIC"]
+        self.connected = False
+        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="securehome-platform")
+        self.client.username_pw_set(cfg["MQTT_USERNAME"], cfg["MQTT_PASSWORD"])
+        if cfg["MQTT_TLS"]:
+            self.client.tls_set(ca_certs=cfg["MQTT_CA_CERT"] or None)
+        self.client.on_connect = self._on_connect
+        self.client.on_disconnect = lambda *a, **k: setattr(self, "connected", False)
+        self.client.on_message = self._on_message
+        self.client.connect_async(cfg["MQTT_HOST"], cfg["MQTT_PORT"], keepalive=30)
+        self.client.loop_start()
+
+    def _on_connect(self, client, _userdata, _flags, rc, _props=None):
+        self.connected = rc == 0
+        if self.connected:
+            client.subscribe(f"{self.base}/ack/+", qos=1)
+            client.subscribe(f"{self.base}/telemetry/+", qos=1)
+            client.subscribe(f"{self.base}/heartbeat", qos=1)
+
+    def _on_message(self, _client, _userdata, msg):
+        try:
+            self.hub.handle_device_message(json.loads(msg.payload.decode()))
+        except (ValueError, UnicodeDecodeError):
+            self.hub.security_event("Message MQTT mal formé rejeté", {"topic": msg.topic})
+
+    def publish(self, payload: dict):
+        self.client.publish(f"{self.base}/cmd/{payload['device']}", json.dumps(payload), qos=1)
+
+    def tick(self, n):
+        pass
+
+
+# ---------------------------------------------------------------------------
+# Hub
+# ---------------------------------------------------------------------------
+class DeviceHub:
+    def __init__(self, app):
+        cfg = app.config
+        self.db_path = cfg["DATABASE"]
+        self.hmac_key = cfg["DEVICE_HMAC_KEY"]
+        self.max_skew = cfg["HMAC_MAX_SKEW"]
+        self.online_timeout = cfg["DEVICE_ONLINE_TIMEOUT"]
+        self.ack_timeout = cfg["COMMAND_ACK_TIMEOUT"]
+        self.simulation = cfg["SIMULATION_MODE"]
+        self.lock = threading.Lock()
+        self.conn = connect(self.db_path)
+        self.stats = {"published": 0, "received": 0, "rejected": 0, "last_message": None}
+
+        if cfg["MQTT_ENABLED"] and not self.simulation:
+            self.transport = MqttTransport(self, cfg)
+            self.transport_name = "MQTT/TLS"
+        else:
+            self.transport = VirtualESP32(self)
+            self.transport_name = "Simulation (ESP32 virtuel)"
+        self._stop = threading.Event()
+
+    # -- cycle de vie ------------------------------------------------------
+    def start(self):
+        threading.Thread(target=self._loop, daemon=True, name="device-hub").start()
+
+    def _loop(self):
+        n = 0
+        while not self._stop.is_set():
+            try:
+                self.transport.tick(n)
+                self._expire_commands()
+                if n % 60 == 0:
+                    self._purge_old_readings()
+            except Exception:  # la boucle ne doit jamais mourir
+                log.exception("Erreur dans la boucle DeviceHub")
+            n += 1
+            self._stop.wait(5)
+
+    # -- commandes ---------------------------------------------------------
+    def send_command(self, username: str, device_key: str, action: str, ip: str) -> dict:
+        payload = sign_payload({"type": "cmd", "device": device_key, "action": action, "by": username},
+                               self.hmac_key)
+        with self.lock:
+            cur = self.conn.execute(
+                "INSERT INTO commands (ts, username, device_key, action, nonce, status) VALUES (?,?,?,?,?,?)",
+                (now_iso(), username, device_key, action, payload["nonce"], "pending"))
+            cmd_id = cur.lastrowid
+            log_event(self.conn, "command", f"{ACTION_LABELS.get(action, action)} → {device_key}",
+                      "authorized", "normal", username=username, device_key=device_key, ip=ip,
+                      details={"command_id": cmd_id, "signed": True})
+        self.transport.publish(payload)
+        self.stats["published"] += 1
+        return {"id": cmd_id, "nonce": payload["nonce"], "status": "pending"}
+
+    def command_status(self, conn, cmd_id: int):
+        row = conn.execute("SELECT id, device_key, action, status, ts, acked_at FROM commands WHERE id=?",
+                                (cmd_id,)).fetchone()
+        return dict(row) if row else None
+
+    def _expire_commands(self):
+        limit = (datetime.now(timezone.utc) - timedelta(seconds=self.ack_timeout)).replace(microsecond=0).isoformat()
+        with self.lock:
+            rows = self.conn.execute("SELECT id, device_key, username FROM commands WHERE status='pending' AND ts < ?",
+                                     (limit,)).fetchall()
+            for r in rows:
+                self.conn.execute("UPDATE commands SET status='timeout' WHERE id=?", (r["id"],))
+                log_event(self.conn, "command", "Commande non confirmée (timeout)", "info", "suspect",
+                          username=r["username"], device_key=r["device_key"],
+                          details={"command_id": r["id"]})
+            self.conn.commit()
+
+    # -- messages entrants -------------------------------------------------
+    def security_event(self, action, details=None):
+        with self.lock:
+            self.stats["rejected"] += 1
+            log_event(self.conn, "security", action, "denied", "suspect", details=details)
+
+    def handle_device_message(self, msg: dict, verified: bool = False):
+        """Point d'entrée UNIQUE des données provenant des dispositifs.
+
+        `verified=True` uniquement quand l'appelant (endpoint d'ingestion HTTP)
+        vient lui-même de vérifier la signature HMAC.
+        """
+        if not isinstance(msg, dict):
+            return self.security_event("Message dispositif invalide")
+        ok, reason = (True, "ok") if verified else verify_payload(dict(msg), self.hmac_key, self.max_skew)
+        if not ok:
+            return self.security_event(f"Message dispositif rejeté : {reason}",
+                                       {"device": msg.get("device"), "type": msg.get("type")})
+        self.stats["received"] += 1
+        self.stats["last_message"] = now_iso()
+        mtype = msg.get("type")
+        ts = now_iso()
+        with self.lock:
+            if mtype == "heartbeat":
+                for key in msg.get("devices", []):
+                    self.conn.execute("UPDATE devices SET last_seen=? WHERE key=?", (ts, key))
+                for key, state in (msg.get("states") or {}).items():
+                    if key in ("led", "door", "servo", "buzzer"):
+                        self.conn.execute("UPDATE devices SET state=? WHERE key=?", (json.dumps(state), key))
+            elif mtype == "ack":
+                device = msg.get("device")
+                row = self.conn.execute("SELECT id, username FROM commands WHERE nonce=? AND status='pending'",
+                                        (msg.get("cmd_nonce"),)).fetchone()
+                if row is None:
+                    self.stats["rejected"] += 1
+                    log_event(self.conn, "security", "ACK sans commande correspondante", "denied", "suspect",
+                              device_key=device)
+                else:
+                    status = "acked" if msg.get("ok") else "failed"
+                    self.conn.execute("UPDATE commands SET status=?, acked_at=? WHERE id=?", (status, ts, row["id"]))
+                    self.conn.execute("UPDATE devices SET state=?, last_seen=? WHERE key=?",
+                                      (json.dumps(msg.get("state", {})), ts, device))
+                    for lk, lstate in (msg.get("linked") or {}).items():
+                        self.conn.execute("UPDATE devices SET state=?, last_seen=? WHERE key=?",
+                                          (json.dumps(lstate), ts, lk))
+                    log_event(self.conn, "command", "Exécution confirmée par le dispositif", "authorized",
+                              "normal", username=row["username"], device_key=device,
+                              details={"command_id": row["id"], "state": msg.get("state")})
+                    if device == "buzzer" and msg.get("state", {}).get("alarm") == "on":
+                        log_event(self.conn, "security", "Alarme sonore déclenchée", "info", "suspect",
+                                  username=row["username"], device_key="buzzer")
+            elif mtype == "telemetry":
+                device = msg.get("device")
+                if device == "dht11":
+                    t, h = msg.get("temperature"), msg.get("humidity")
+                    if not (isinstance(t, (int, float)) and isinstance(h, (int, float))
+                            and -40 <= t <= 85 and 0 <= h <= 100):
+                        self.stats["rejected"] += 1
+                        log_event(self.conn, "security", "Mesure DHT11 hors plage rejetée", "denied",
+                                  "suspect", device_key="dht11", details={"t": t, "h": h})
+                    else:
+                        self.conn.execute(
+                            "INSERT INTO sensor_readings (ts, temperature, humidity, simulated) VALUES (?,?,?,?)",
+                            (ts, t, h, 1 if msg.get("simulated") else 0))
+                        self.conn.execute("UPDATE devices SET state=?, last_seen=? WHERE key='dht11'",
+                                          (json.dumps({"temperature": t, "humidity": h}), ts))
+                        if t >= 35:
+                            log_event(self.conn, "sensor", f"Température élevée : {t} °C", "info", "suspect",
+                                      device_key="dht11")
+                elif device == "pir":
+                    state = {"motion": bool(msg.get("motion")), "last_motion": msg.get("last_motion")}
+                    prev = self.conn.execute("SELECT state FROM devices WHERE key='pir'").fetchone()
+                    prev_state = json.loads(prev["state"]) if prev else {}
+                    self.conn.execute("UPDATE devices SET state=?, last_seen=? WHERE key='pir'",
+                                      (json.dumps(state), ts))
+                    if state["motion"] and not prev_state.get("motion"):
+                        buzzer = self.conn.execute("SELECT state FROM devices WHERE key='buzzer'").fetchone()
+                        armed = json.loads(buzzer["state"]).get("armed", False) if buzzer else False
+                        log_event(self.conn, "sensor", "Mouvement détecté (PIR)" +
+                                  (" — alarme armée" if armed else ""), "info",
+                                  "suspect" if armed else "normal", device_key="pir")
+            self.conn.commit()
+
+    # -- lecture -----------------------------------------------------------
+    def is_online(self, last_seen) -> bool:
+        ls = _parse(last_seen)
+        return bool(ls) and (datetime.now(timezone.utc) - ls).total_seconds() <= self.online_timeout
+
+    def snapshot(self, conn) -> list[dict]:
+        """Lecture via la connexion de la requête HTTP (thread-safe)."""
+        rows = conn.execute("SELECT * FROM devices ORDER BY rowid").fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["state"] = json.loads(d["state"] or "{}")
+            d["online"] = self.is_online(d["last_seen"])
+            d["simulated"] = bool(d["simulated"])
+            d["protected"] = bool(d["protected"])
+            d["actions"] = sorted(ACTIONS.get(d["key"], []))
+            pending = conn.execute(
+                "SELECT id, action FROM commands WHERE device_key=? AND status='pending' ORDER BY id DESC LIMIT 1",
+                (d["key"],)).fetchone()
+            d["pending"] = dict(pending) if pending else None
+            out.append(d)
+        return out
+
+    def transport_status(self) -> dict:
+        connected = self.transport.connected if isinstance(self.transport, MqttTransport) else True
+        return {"name": self.transport_name, "simulation": self.simulation, "connected": connected,
+                "signed": True, "tls": not self.simulation, **self.stats}
+
+    # -- outils de démonstration (simulation uniquement) -------------------
+    def set_sim_link(self, device_key: str, up: bool) -> bool:
+        if not isinstance(self.transport, VirtualESP32) or device_key not in self.transport.link:
+            return False
+        self.transport.link[device_key] = up
+        return True
+
+    def sim_links(self) -> dict:
+        return dict(self.transport.link) if isinstance(self.transport, VirtualESP32) else {}
+
+    def inject_forged_message(self):
+        """Démo : un attaquant envoie une commande non signée correctement → rejet."""
+        forged = {"type": "ack", "device": "door", "cmd_nonce": "forged", "ok": True,
+                  "state": {"door": "open"}, "ts": int(time.time()), "nonce": "x" + str(random.random()),
+                  "sig": "0" * 64}
+        self.handle_device_message(forged)
+
+    def _purge_old_readings(self):
+        limit = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+        with self.lock:
+            self.conn.execute("DELETE FROM sensor_readings WHERE ts < ?", (limit,))
+            self.conn.commit()

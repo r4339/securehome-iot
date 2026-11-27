@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Journal d'activité{% endblock %}
+{% block heading %}Historique & journalisation{% endblock %}
+{% block subheading %}{% if can('logs:view_all') %}Toutes les actions de la plateforme (traçabilité complète){% else %}Vos actions uniquement — le journal complet est réservé aux administrateurs{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card-x mb-4">
+  <form id="filters" class="row g-3 align-items-end">
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label-x">Du</label><input class="input-x" type="date" name="from"></div>
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label-x">Au</label><input class="input-x" type="date" name="to"></div>
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label-x">Utilisateur</label>
+      <select class="select-x" name="user" {% if not can('logs:view_all') %}disabled{% endif %}><option value="">Tous</option></select></div>
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label-x">Équipement</label>
+      <select class="select-x" name="device"><option value="">Tous</option>
+        <option value="led">LED</option><option value="door">Porte</option><option value="dht11">DHT11</option>
+        <option value="pir">PIR</option><option value="buzzer">Buzzer</option><option value="servo">Servo</option></select></div>
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label-x">Type d'événement</label>
+      <select class="select-x" name="category"><option value="">Tous</option>
+        <option value="auth">Authentification</option><option value="command">Commande</option><option value="security">Sécurité</option>
+        <option value="sensor">Capteur</option><option value="admin">Administration</option><option value="system">Système</option></select></div>
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label-x">Résultat</label>
+      <select class="select-x" name="result"><option value="">Tous</option>
+        <option value="authorized">Autorisé</option><option value="denied">Refusé</option><option value="info">Information</option></select></div>
+    <div class="col-md-8 col-xl-6"><label class="form-label-x">Recherche</label>
+      <div class="input-icon"><i class="bi bi-search"></i><input class="input-x" name="q" maxlength="60" placeholder="Rechercher une action, un détail…"></div></div>
+    <div class="col-md-4 col-xl-6 d-flex gap-2 justify-content-md-end">
+      <button type="reset" class="btn-x"><i class="bi bi-x-lg"></i> Réinitialiser</button>
+      <a class="btn-x" id="export-btn" href="/api/logs/export.csv"><i class="bi bi-download"></i> Export CSV</a>
+    </div>
+  </form>
+</div>
+
+<div class="card-x">
+  <div class="card-head"><h3 class="card-title"><i class="bi bi-list-ul" style="color:var(--blue-2)"></i> Événements <span class="pill pill-gray no-dot" id="total">0</span></h3>
+    <div class="text-3" style="font-size:12px">Horodatage affiché à l'heure locale</div></div>
+  <div class="table-wrap">
+    <table class="table-x">
+      <thead><tr><th>Date et heure</th><th>Utilisateur</th><th>Dispositif</th><th>Type</th><th>Action effectuée</th><th>Résultat</th><th class="hide-sm">IP</th></tr></thead>
+      <tbody id="logs-body"></tbody>
+    </table>
+  </div>
+  <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+    <div class="text-3" style="font-size:12.5px" id="page-info"></div>
+    <div class="d-flex gap-2"><button class="btn-x btn-sm-x" id="prev"><i class="bi bi-chevron-left"></i> Précédent</button>
+      <button class="btn-x btn-sm-x" id="next">Suivant <i class="bi bi-chevron-right"></i></button></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/logs.js') }}"></script>{% endblock %}

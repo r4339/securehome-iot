@@ -1,0 +1,173 @@
+"""
+Tests automatisés des exigences de sécurité de la plateforme.
+
+Lancement :  python -m pytest -v
+"""
+import re
+import time
+
+import pytest
+
+from config import Config
+from securehome import create_app
+from securehome.security import sign_payload, verify_payload
+
+
+@pytest.fixture()
+def app(tmp_path):
+    class TestConfig(Config):
+        DATABASE = str(tmp_path / "test.db")
+        SECRET_KEY = "test-secret"
+
+    app = create_app(TestConfig)
+    # Attendre le premier heartbeat de l'ESP32 virtuel
+    deadline = time.time() + 5
+    with app.test_client() as c:
+        while time.time() < deadline:
+            login(c, "admin", "Admin@2026!")
+            if all(d["online"] for d in c.get("/api/devices").get_json()["devices"]):
+                break
+            time.sleep(0.3)
+    return app
+
+
+def login(client, username, password):
+    html = client.get("/login").get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
+    return client.post("/login", data={"username": username, "password": password, "csrf_token": token})
+
+
+def csrf(client):
+    html = client.get("/dashboard").get_data(as_text=True)
+    return re.search(r'name="csrf-token" content="([^"]+)"', html).group(1)
+
+
+def logged_in(app, username, password):
+    c = app.test_client()
+    assert login(c, username, password).status_code == 302
+    return c, {"X-CSRF-Token": csrf(c)}
+
+
+# --------------------------------------------------------------------------- Authentification
+def test_unauthenticated_cannot_command_device(app):
+    c = app.test_client()
+    r = c.post("/api/devices/led/command", json={"action": "on"})
+    assert r.status_code == 401
+
+
+def test_unauthenticated_pages_redirect_to_login(app):
+    r = app.test_client().get("/dashboard")
+    assert r.status_code == 302 and "/login" in r.headers["Location"]
+
+
+def test_wrong_password_is_rejected_with_generic_message(app):
+    r = login(app.test_client(), "admin", "mauvais")
+    assert r.status_code == 200
+    assert "Identifiant ou mot de passe incorrect" in r.get_data(as_text=True)
+
+
+def test_account_locked_after_repeated_failures(app):
+    c = app.test_client()
+    for _ in range(app.config["MAX_FAILED_LOGINS"]):
+        login(c, "user", "mauvais")
+    r = login(c, "user", "User@2026!")  # bon mot de passe, mais compte verrouillé
+    assert "verrouillé" in r.get_data(as_text=True)
+
+
+def test_passwords_are_hashed(app):
+    from securehome.db import connect
+    conn = connect(app.config["DATABASE"])
+    hashes = [r[0] for r in conn.execute("SELECT password_hash FROM users")]
+    conn.close()
+    assert all(h.startswith(("scrypt:", "pbkdf2:")) for h in hashes)
+    assert "Admin@2026!" not in "".join(hashes)
+
+
+# --------------------------------------------------------------------------- RBAC
+def test_standard_user_cannot_open_door(app):
+    c, h = logged_in(app, "user", "User@2026!")
+    r = c.post("/api/devices/door/command", json={"action": "open"}, headers=h)
+    assert r.status_code == 403
+
+
+def test_standard_user_cannot_access_admin_areas(app):
+    c, _ = logged_in(app, "user", "User@2026!")
+    assert c.get("/security").status_code == 403
+    assert c.get("/users").status_code == 403
+    assert c.get("/api/users").status_code == 403
+    assert c.get("/api/security").status_code == 403
+
+
+def test_standard_user_only_sees_own_logs(app):
+    c, _ = logged_in(app, "user", "User@2026!")
+    items = c.get("/api/logs?size=100").get_json()["items"]
+    assert all(e["username"] == "user" for e in items)
+
+
+def test_denied_access_is_logged(app):
+    c, h = logged_in(app, "user", "User@2026!")
+    c.post("/api/devices/door/command", json={"action": "open"}, headers=h)
+    a, _ = logged_in(app, "admin", "Admin@2026!")
+    items = a.get("/api/logs?result=denied&user=user").get_json()["items"]
+    assert any("door" == e["device_key"] for e in items)
+
+
+# --------------------------------------------------------------------------- CSRF / validation
+def test_command_without_csrf_token_is_rejected(app):
+    c, _ = logged_in(app, "admin", "Admin@2026!")
+    assert c.post("/api/devices/led/command", json={"action": "on"}).status_code == 400
+
+
+def test_unknown_action_is_rejected(app):
+    c, h = logged_in(app, "admin", "Admin@2026!")
+    r = c.post("/api/devices/led/command", json={"action": "rm -rf"}, headers=h)
+    assert r.status_code == 400
+
+
+def test_weak_password_is_refused(app):
+    c, h = logged_in(app, "admin", "Admin@2026!")
+    r = c.post("/api/users", json={"username": "bob", "full_name": "Bob", "role": "user", "password": "1234"},
+               headers=h)
+    assert r.status_code == 400
+
+
+# --------------------------------------------------------------------------- Dispositifs
+def test_command_is_confirmed_by_device(app):
+    c, h = logged_in(app, "user", "User@2026!")
+    r = c.post("/api/devices/led/command", json={"action": "on"}, headers=h)
+    assert r.status_code == 200
+    cmd_id = r.get_json()["command"]["id"]
+    for _ in range(20):
+        time.sleep(0.2)
+        if c.get(f"/api/commands/{cmd_id}").get_json()["command"]["status"] == "acked":
+            break
+    led = next(d for d in c.get("/api/devices").get_json()["devices"] if d["key"] == "led")
+    assert led["state"]["power"] == "on"
+
+
+def test_security_headers_present(app):
+    r = app.test_client().get("/login")
+    assert "Content-Security-Policy" in r.headers
+    assert r.headers["X-Frame-Options"] == "DENY"
+
+
+# --------------------------------------------------------------------------- HMAC
+def test_hmac_signature_and_replay_protection():
+    key = "k"
+    msg = sign_payload({"type": "cmd", "device": "led", "action": "on"}, key)
+    assert verify_payload(dict(msg), key, 60)[0] is True
+    assert verify_payload(dict(msg), key, 60)[0] is False          # rejeu du même nonce
+
+    forged = sign_payload({"type": "cmd", "device": "led", "action": "on"}, key)
+    forged["action"] = "off"                                         # message modifié
+    assert verify_payload(forged, key, 60)[0] is False
+
+    old = sign_payload({"type": "cmd", "ts": int(time.time()) - 3600}, key)
+    assert verify_payload(old, key, 60)[0] is False                  # message périmé
+
+
+def test_forged_ingest_message_is_rejected(app):
+    c = app.test_client()
+    r = c.post("/api/devices/ingest", json={"type": "ack", "device": "door", "sig": "0" * 64,
+                                             "ts": int(time.time()), "nonce": "abc"})
+    assert r.status_code == 401
