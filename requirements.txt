@@ -1,0 +1,3 @@
+Flask>=3.0
+paho-mqtt>=2.0   # requis uniquement avec MQTT_ENABLED=true
+pytest>=8.0      # tests automatisés

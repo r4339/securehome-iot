@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block heading %}Tableau de bord{% endblock %}
+{% block subheading %}Vue d'ensemble de la maison connectée et de sa sécurité{% endblock %}
+
+{% block content %}
+<!-- ================================ KPI ================================ -->
+<div class="row g-3 g-xl-4 mb-4 stagger">
+  <div class="col-6 col-lg-4 col-xxl">
+    <div class="card-x kpi hover"><div class="orb orb-blue"></div>
+      <div class="kpi-icon tint-blue"><i class="bi bi-cpu"></i></div>
+      <div><div class="kpi-label">Dispositifs IoT</div><div class="kpi-value" id="k-total"><span class="skeleton">00</span></div></div>
+      <div class="kpi-foot">Inventaire ESP32</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-4 col-xxl">
+    <div class="card-x kpi hover"><div class="orb orb-green"></div>
+      <div class="kpi-icon tint-green"><i class="bi bi-wifi"></i></div>
+      <div><div class="kpi-label">Connectés (confirmés)</div><div class="kpi-value" id="k-online"><span class="skeleton">00</span></div></div>
+      <div class="kpi-foot" id="k-online-foot">Heartbeat &lt; 30 s</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-4 col-xxl">
+    <div class="card-x kpi hover"><div class="orb orb-violet" id="k-sec-orb"></div>
+      <div class="kpi-icon tint-violet" id="k-sec-icon"><i class="bi bi-shield-check"></i></div>
+      <div><div class="kpi-label">État de sécurité</div><div class="kpi-value" id="k-sec"><span class="skeleton">Sécurisé</span></div></div>
+      <div class="kpi-foot" id="k-sec-foot">Score —</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-4 col-xxl">
+    <div class="card-x kpi hover"><div class="orb orb-amber"></div>
+      <div class="kpi-icon tint-amber"><i class="bi bi-thermometer-half"></i></div>
+      <div><div class="kpi-label">Température</div><div class="kpi-value" id="k-temp"><span class="skeleton">00.0</span></div></div>
+      <div class="kpi-foot">Capteur DHT11 · Salon</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-4 col-xxl">
+    <div class="card-x kpi hover"><div class="orb orb-cyan"></div>
+      <div class="kpi-icon tint-cyan"><i class="bi bi-droplet-half"></i></div>
+      <div><div class="kpi-label">Humidité</div><div class="kpi-value" id="k-hum"><span class="skeleton">00</span></div></div>
+      <div class="kpi-foot">Capteur DHT11 · Salon</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-4 col-xxl">
+    <div class="card-x kpi hover"><div class="orb orb-red"></div>
+      <div class="kpi-icon tint-red"><i class="bi bi-exclamation-triangle"></i></div>
+      <div><div class="kpi-label">Alertes de sécurité</div><div class="kpi-value" id="k-alerts"><span class="skeleton">0</span></div></div>
+      <div class="kpi-foot">Non traitées · 24 h</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ Graphiques ============================ -->
+<div class="row g-3 g-xl-4 mb-4">
+  <div class="col-xl-8">
+    <div class="card-x h-100">
+      <div class="card-head flex-wrap">
+        <div>
+          <h3 class="card-title"><i class="bi bi-graph-up-arrow" style="color:var(--cyan)"></i> Température & humidité</h3>
+          <div class="text-3" style="font-size:12px" id="chart-note">Évolution des mesures DHT11</div>
+        </div>
+        <div class="range-tabs" id="range-tabs">
+          <button data-range="15m">15 min</button><button data-range="1h" class="active">1 h</button>
+          <button data-range="6h">6 h</button><button data-range="24h">24 h</button>
+        </div>
+      </div>
+      <div class="chart-box"><canvas id="env-chart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-x h-100">
+      <div class="card-head"><h3 class="card-title"><i class="bi bi-activity" style="color:var(--violet)"></i> Dernière activité</h3>
+        <a href="/logs" class="text-3" style="font-size:12px">Journal <i class="bi bi-arrow-right"></i></a></div>
+      <div id="last-activity" class="mb-3"></div>
+      <ul class="feed" id="recent-feed"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== État des dispositifs ======================== -->
+<div class="card-x">
+  <div class="card-head"><h3 class="card-title"><i class="bi bi-diagram-3" style="color:var(--blue-2)"></i> État des dispositifs</h3>
+    <a href="/devices" class="btn-x btn-sm-x">Piloter <i class="bi bi-arrow-right"></i></a></div>
+  <div class="row g-3" id="device-strip"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}

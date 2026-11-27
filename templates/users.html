@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Utilisateurs{% endblock %}
+{% block heading %}Gestion des utilisateurs{% endblock %}
+{% block subheading %}Comptes, rôles et permissions (RBAC appliqué côté serveur){% endblock %}
+
+{% block content %}
+<div class="row g-3 g-xl-4">
+  <div class="col-xxl-8">
+    <div class="card-x">
+      <div class="card-head flex-wrap">
+        <h3 class="card-title"><i class="bi bi-people" style="color:var(--blue-2)"></i> Comptes <span class="pill pill-gray no-dot" id="user-count">0</span></h3>
+        <button class="btn-x btn-primary-x" id="new-user"><i class="bi bi-person-plus"></i> Nouvel utilisateur</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table-x">
+          <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Statut</th><th class="hide-sm">Dernière connexion</th><th class="text-end">Actions</th></tr></thead>
+          <tbody id="users-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xxl-4">
+    <div class="card-x">
+      <div class="card-head"><h3 class="card-title"><i class="bi bi-diagram-2" style="color:var(--violet)"></i> Matrice des permissions</h3></div>
+      <div class="table-wrap"><table class="table-x"><thead><tr><th>Permission</th><th class="text-center">Admin</th><th class="text-center">Utilisateur</th></tr></thead>
+        <tbody id="perm-body"></tbody></table></div>
+      <p class="text-3 mt-3 mb-0" style="font-size:12px"><i class="bi bi-info-circle"></i> Chaque route API vérifie la permission à chaque requête. Masquer un bouton n'est qu'un confort visuel : une requête forgée est refusée (403) et journalisée.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Modal création / édition -->
+<div class="modal fade" id="user-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="user-form" novalidate>
+      <div class="modal-header"><h5 class="modal-title" id="modal-title">Nouvel utilisateur</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+      <div class="modal-body">
+        <input type="hidden" name="uid">
+        <div class="mb-3"><label class="form-label-x">Identifiant</label><input class="input-x" name="username" maxlength="32" placeholder="ex. jdupont" autocomplete="off"></div>
+        <div class="mb-3"><label class="form-label-x">Nom complet</label><input class="input-x" name="full_name" maxlength="60" placeholder="ex. Jean Dupont"></div>
+        <div class="mb-3"><label class="form-label-x">Rôle</label>
+          <select class="select-x" name="role"><option value="user">Utilisateur standard</option><option value="admin">Administrateur</option></select></div>
+        <div class="mb-2"><label class="form-label-x" id="pw-label">Mot de passe</label>
+          <input class="input-x" name="password" type="password" maxlength="128" autocomplete="new-password" placeholder="10 caractères min., Aa1!"></div>
+        <div class="d-flex gap-1 mb-1" id="pw-meter">
+          <div class="flex-fill rounded" style="height:4px;background:var(--border)"></div><div class="flex-fill rounded" style="height:4px;background:var(--border)"></div>
+          <div class="flex-fill rounded" style="height:4px;background:var(--border)"></div><div class="flex-fill rounded" style="height:4px;background:var(--border)"></div>
+          <div class="flex-fill rounded" style="height:4px;background:var(--border)"></div></div>
+        <div class="text-3" style="font-size:11.5px">Majuscule, minuscule, chiffre, caractère spécial, 10 caractères minimum. Haché avec scrypt avant stockage.</div>
+        <div class="alert-x error mt-3 d-none" id="form-err"></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn-x" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn-x btn-primary-x" id="save-user"><i class="bi bi-check2"></i> Enregistrer</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/users.js') }}"></script>{% endblock %}

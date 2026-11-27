@@ -1,0 +1,115 @@
+[
+  {
+    "id": "sh_tab",
+    "type": "tab",
+    "label": "SecureHome — Pont MQTT → Plateforme",
+    "info": "Relaie les messages SIGNÉS de l'ESP32 (ACK, télémétrie, heartbeat) vers l'API Flask /api/devices/ingest.\nLa plateforme vérifie elle-même la signature HMAC : Node-RED ne peut ni forger ni modifier un message.\nUtile si la plateforme n'est pas abonnée directement au broker (MQTT_ENABLED=false)."
+  },
+  {
+    "id": "sh_broker",
+    "type": "mqtt-broker",
+    "name": "Mosquitto TLS",
+    "broker": "localhost",
+    "port": "8883",
+    "tls": "sh_tls",
+    "clientid": "nodered-securehome",
+    "usetls": true,
+    "protocolVersion": "4",
+    "keepalive": "30",
+    "cleansession": true
+  },
+  {
+    "id": "sh_tls",
+    "type": "tls-config",
+    "name": "CA SecureHome",
+    "ca": "/data/certs/ca.crt",
+    "verifyservercert": true
+  },
+  {
+    "id": "sh_in_ack",
+    "type": "mqtt in",
+    "z": "sh_tab",
+    "name": "ACK dispositifs",
+    "topic": "securehome/ack/+",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "sh_broker",
+    "x": 150, "y": 100,
+    "wires": [["sh_check"]]
+  },
+  {
+    "id": "sh_in_tel",
+    "type": "mqtt in",
+    "z": "sh_tab",
+    "name": "Télémétrie",
+    "topic": "securehome/telemetry/+",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "sh_broker",
+    "x": 140, "y": 160,
+    "wires": [["sh_check"]]
+  },
+  {
+    "id": "sh_in_hb",
+    "type": "mqtt in",
+    "z": "sh_tab",
+    "name": "Heartbeat",
+    "topic": "securehome/heartbeat",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "sh_broker",
+    "x": 140, "y": 220,
+    "wires": [["sh_check"]]
+  },
+  {
+    "id": "sh_check",
+    "type": "function",
+    "z": "sh_tab",
+    "name": "Contrôle de forme",
+    "func": "// Filtrage léger : la vérification cryptographique est faite par Flask.\nconst p = msg.payload;\nif (!p || typeof p !== 'object' || typeof p.sig !== 'string' || p.sig.length !== 64) {\n    node.warn('Message sans signature ignoré : ' + msg.topic);\n    return null;\n}\nmsg.headers = { 'Content-Type': 'application/json' };\nreturn msg;",
+    "outputs": 1,
+    "x": 360, "y": 160,
+    "wires": [["sh_http", "sh_motion"]]
+  },
+  {
+    "id": "sh_http",
+    "type": "http request",
+    "z": "sh_tab",
+    "name": "POST /api/devices/ingest",
+    "method": "POST",
+    "ret": "obj",
+    "url": "http://127.0.0.1:5000/api/devices/ingest",
+    "x": 600, "y": 140,
+    "wires": [["sh_debug"]]
+  },
+  {
+    "id": "sh_motion",
+    "type": "switch",
+    "z": "sh_tab",
+    "name": "Mouvement PIR ?",
+    "property": "payload.motion",
+    "rules": [{ "t": "true" }],
+    "x": 580, "y": 200,
+    "wires": [["sh_notify"]]
+  },
+  {
+    "id": "sh_notify",
+    "type": "debug",
+    "z": "sh_tab",
+    "name": "Alerte mouvement (brancher e-mail / Telegram ici)",
+    "active": true,
+    "complete": "payload",
+    "x": 860, "y": 200,
+    "wires": []
+  },
+  {
+    "id": "sh_debug",
+    "type": "debug",
+    "z": "sh_tab",
+    "name": "Réponse plateforme",
+    "active": true,
+    "complete": "payload",
+    "x": 830, "y": 140,
+    "wires": []
+  }
+]

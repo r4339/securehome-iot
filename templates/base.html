@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}SecureHome IoT{% endblock %} · SecureHome</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233d7bff'/><path d='M16 7 6 15h3v9h14v-9h3z' fill='white'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+</head>
+<body data-page="{{ page }}" data-role="{{ current_user['role'] }}" data-username="{{ current_user['username'] }}">
+<div class="app">
+  <!-- ============================== Barre latérale ============================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><i class="bi bi-house-lock-fill"></i></div>
+      <div>
+        <div class="brand-name">SecureHome</div>
+        <div class="brand-sub">IoT Security Hub</div>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-section">Supervision</div>
+      <a class="nav-link-x {{ 'active' if page == 'dashboard' }}" href="{{ url_for('views.dashboard') }}"><i class="bi bi-grid-1x2"></i> Tableau de bord</a>
+      <a class="nav-link-x {{ 'active' if page == 'devices' }}" href="{{ url_for('views.devices') }}"><i class="bi bi-cpu"></i> Dispositifs IoT</a>
+
+      <div class="nav-section">Cybersécurité</div>
+      {% if can('security:view') %}
+      <a class="nav-link-x {{ 'active' if page == 'security' }}" href="{{ url_for('views.security') }}"><i class="bi bi-shield-lock"></i> Centre de sécurité</a>
+      {% else %}
+      <span class="nav-link-x" title="Réservé aux administrateurs" style="opacity:.45;cursor:not-allowed"><i class="bi bi-shield-lock"></i> Centre de sécurité <i class="bi bi-lock-fill lock"></i></span>
+      {% endif %}
+      <a class="nav-link-x {{ 'active' if page == 'logs' }}" href="{{ url_for('views.logs') }}"><i class="bi bi-journal-text"></i> Journal d'activité</a>
+
+      <div class="nav-section">Administration</div>
+      {% if can('users:manage') %}
+      <a class="nav-link-x {{ 'active' if page == 'users' }}" href="{{ url_for('views.users') }}"><i class="bi bi-people"></i> Utilisateurs</a>
+      {% else %}
+      <span class="nav-link-x" title="Réservé aux administrateurs" style="opacity:.45;cursor:not-allowed"><i class="bi bi-people"></i> Utilisateurs <i class="bi bi-lock-fill lock"></i></span>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sys-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-2">Passerelle</span>
+          <span class="pill pill-gray" id="gw-pill">ESP32</span>
+        </div>
+        <div class="d-flex align-items-center justify-content-between">
+          <span class="text-2">Liaison</span>
+          <span class="mono text-3" id="gw-transport" style="font-size:11px">—</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+  <!-- ================================ Contenu ================================== -->
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn d-xl-none" id="sidebar-toggle" aria-label="Menu"><i class="bi bi-list"></i></button>
+      <div class="me-auto">
+        <h1 class="page-title">{% block heading %}{% endblock %}</h1>
+        <div class="page-sub">{% block subheading %}{% endblock %}</div>
+      </div>
+
+      {% if simulation %}
+      <span class="sim-badge hide-sm" title="Aucun ESP32 physique connecté : les données proviennent d'un ESP32 virtuel"><span class="pulse"></span>DONNÉES SIMULÉES</span>
+      {% else %}
+      <span class="sim-badge live-badge hide-sm"><span class="pulse"></span>ESP32 RÉEL</span>
+      {% endif %}
+
+      <button class="icon-btn" id="refresh-btn" title="Actualiser les données"><i class="bi bi-arrow-clockwise"></i></button>
+
+      <div class="dropdown">
+        <button class="icon-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" id="notif-btn" title="Notifications">
+          <i class="bi bi-bell"></i><span class="dot d-none" id="notif-count">0</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end dropdown-menu-x">
+          <div class="d-flex justify-content-between align-items-center px-2 py-1 mb-1">
+            <strong style="font-size:14px">Notifications</strong>
+            <button class="btn-x btn-sm-x" id="notif-clear">Tout lu</button>
+          </div>
+          <div id="notif-list" style="max-height:380px;overflow:auto"><div class="empty"><i class="bi bi-bell-slash"></i>Aucune notification</div></div>
+        </div>
+      </div>
+
+      <div class="dropdown">
+        <button class="user-chip" data-bs-toggle="dropdown">
+          <span class="avatar">{{ current_user['full_name'][:1] }}</span>
+          <span class="text-start hide-sm">
+            <span class="d-block" style="font-size:13px;font-weight:600;line-height:1.1">{{ current_user['username'] }}</span>
+            <span class="d-block text-3" style="font-size:11px">{{ role_label }}</span>
+          </span>
+          <i class="bi bi-chevron-down text-3 hide-sm" style="font-size:11px"></i>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end dropdown-menu-x" style="width:260px">
+          <div class="px-2 py-2">
+            <div style="font-weight:600">{{ current_user['full_name'] }}</div>
+            <div class="text-3" style="font-size:12px">@{{ current_user['username'] }} · <span class="pill {{ 'pill-violet' if current_user['role']=='admin' else 'pill-blue' }} no-dot">{{ role_label }}</span></div>
+          </div>
+          <hr style="border-color:var(--border);margin:6px 0">
+          <div class="px-2 py-1 text-3" style="font-size:12px"><i class="bi bi-clock-history"></i> Session expirée après 15 min d'inactivité</div>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="dropdown-item-x" type="submit"><i class="bi bi-box-arrow-right"></i> Se déconnecter</button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

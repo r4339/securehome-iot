@@ -1,0 +1,27 @@
+# Environnement Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Base de données locale (contient comptes hachés et journaux)
+instance/
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets — ne jamais publier
+.env
+iot/esp32/securehome_esp32/secrets.h
+iot/mosquitto/certs/
+iot/mosquitto/passwd
+*.key
+*.pem
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+.DS_Store

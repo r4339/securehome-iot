@@ -1,0 +1,20 @@
+# ACL MQTT — principe du moindre privilège
+# La plateforme publie les commandes et lit le reste.
+user platform
+topic write securehome/cmd/#
+topic read  securehome/ack/#
+topic read  securehome/telemetry/#
+topic read  securehome/heartbeat
+
+# L'ESP32 lit uniquement les commandes et publie ses états.
+user esp32
+topic read  securehome/cmd/#
+topic write securehome/ack/#
+topic write securehome/telemetry/#
+topic write securehome/heartbeat
+
+# Node-RED : lecture seule (supervision / pont HTTP). Il ne peut PAS envoyer de commandes.
+user nodered
+topic read  securehome/ack/#
+topic read  securehome/telemetry/#
+topic read  securehome/heartbeat
