@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Mon compte' if current_user['role'] == 'admin' else 'Mon espace' }}{% endblock %}
+{% block heading %}{{ 'Mon compte' if current_user['role'] == 'admin' else 'Mon espace' }}{% endblock %}
+{% block subheading %}Bonjour {{ current_user['prenom'] }} — vos informations, votre maison et vos accès{% endblock %}
+
+{% block content %}
+<div class="row g-3 g-xl-4">
+  <div class="col-xl-4">
+    <div class="card-x h-100">
+      <div class="card-head"><h3 class="card-title"><i class="bi bi-person-vcard" style="color:var(--blue-2)"></i> Mes informations</h3></div>
+      <div id="me-box"><div class="skeleton" style="height:180px"></div></div>
+    </div>
+  </div>
+
+  <div class="col-xl-8">
+    <div class="card-x mb-3">
+      <div class="card-head"><h3 class="card-title"><i class="bi bi-house-heart" style="color:var(--cyan)"></i> {{ 'Mes maisons' if current_user['role'] == 'admin' else 'Ma maison' }}</h3></div>
+      <div id="houses-box"></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4"><a class="card-x hover d-block text-center" href="{{ url_for('views.dashboard') }}" style="color:inherit">
+        <i class="bi bi-grid-1x2" style="font-size:24px;color:var(--blue-2)"></i><div class="mt-2" style="font-weight:600">Tableau de bord</div>
+        <div class="text-3" style="font-size:12px">Capteurs et activité</div></a></div>
+      <div class="col-md-4"><a class="card-x hover d-block text-center" href="{{ url_for('views.house') }}" style="color:inherit">
+        <i class="bi bi-box" style="font-size:24px;color:var(--violet)"></i><div class="mt-2" style="font-weight:600">Maison 3D</div>
+        <div class="text-3" style="font-size:12px">Vue de la maison</div></a></div>
+      <div class="col-md-4"><a class="card-x hover d-block text-center" href="{{ url_for('views.logs') }}" style="color:inherit">
+        <i class="bi bi-journal-text" style="font-size:24px;color:var(--cyan)"></i><div class="mt-2" style="font-weight:600">Mon historique</div>
+        <div class="text-3" style="font-size:12px">{{ 'Journal complet' if can('logs:view_all') else 'Mes actions' }}</div></a></div>
+    </div>
+  </div>
+
+  <div class="col-xl-6">
+    <div class="card-x h-100">
+      <div class="card-head"><h3 class="card-title"><i class="bi bi-key" style="color:var(--amber)"></i> Changer mon mot de passe</h3></div>
+      <form id="pw-form" class="row g-3 js-signup" novalidate>
+        <div class="col-12"><label class="form-label-x">Mot de passe actuel</label><input class="input-x" type="password" name="current" autocomplete="current-password" maxlength="128"></div>
+        <div class="col-sm-6"><label class="form-label-x">Nouveau mot de passe</label><input class="input-x" type="password" name="password" autocomplete="new-password" maxlength="128"></div>
+        <div class="col-sm-6"><label class="form-label-x">Confirmation</label><input class="input-x" type="password" name="password2" autocomplete="new-password" maxlength="128"></div>
+        <div class="col-12"><div class="pw-meter"><div></div><div></div><div></div><div></div><div></div></div><span class="pw-match text-3" style="font-size:11.5px"></span></div>
+        <div class="col-12"><button class="btn-x btn-primary-x" type="submit"><i class="bi bi-check2"></i> Enregistrer</button></div>
+      </form>
+    </div>
+  </div>
+
+  {% if can('houses:request') %}
+  <div class="col-xl-6">
+    <div class="card-x h-100">
+      <div class="card-head"><h3 class="card-title"><i class="bi bi-house-add" style="color:var(--violet)"></i> Administrer une autre maison</h3></div>
+      <p class="text-2" style="font-size:12.5px">Chaque maison est vérifiée séparément (titre foncier + justificatif examiné par un vérificateur).</p>
+      <form id="house-form" class="row g-3" enctype="multipart/form-data" novalidate>
+        <div class="col-sm-6"><label class="form-label-x">Titre foncier</label><input class="input-x mono" name="titre_foncier" maxlength="40" placeholder="TF-12345/07"></div>
+        <div class="col-sm-6"><label class="form-label-x">Qualité</label><select class="select-x" name="type_demande">
+          <option value="proprietaire">Propriétaire</option><option value="gestionnaire">Gestionnaire autorisé</option></select></div>
+        <div class="col-12"><label class="form-label-x">Justificatif (PDF/PNG/JPG, 5 Mo)</label><input class="input-x" type="file" name="justificatif" accept=".pdf,.png,.jpg,.jpeg"></div>
+        <div class="col-12"><button class="btn-x btn-primary-x" type="submit"><i class="bi bi-send"></i> Envoyer la demande</button></div>
+      </form>
+      <div class="mt-3" id="my-requests"></div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+<script src="{{ url_for('static', filename='js/register.js') }}"></script>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/espace.js') }}"></script>{% endblock %}

@@ -53,6 +53,22 @@
     </div>
 
     <div class="card-x">
+      <div class="card-head mb-2"><h3 class="card-title"><i class="bi bi-person-walking" style="color:var(--amber)"></i> Détection de présence</h3>
+        {% if simulation %}<span class="pill pill-amber no-dot" style="font-size:10px">SIMULATION</span>{% else %}<span class="pill pill-green no-dot" style="font-size:10px">CAPTEUR RÉEL</span>{% endif %}</div>
+      {% if simulation %}
+      <p class="text-2 mb-3" style="font-size:12.5px">Un <strong>personnage virtuel</strong> marche sur l'allée. Le PIR (virtuel) signale un mouvement
+        lorsqu'il entre dans sa zone, comme le ferait le vrai HC-SR501 : il détecte un <em>mouvement</em>, il n'identifie pas la personne.</p>
+      <div class="d-flex gap-2 mb-2">
+        <button class="btn-x btn-sm-x flex-fill" id="visitor-approach"><i class="bi bi-arrow-up-circle"></i> S'approcher de la porte</button>
+        <button class="btn-x btn-sm-x flex-fill" id="visitor-leave"><i class="bi bi-arrow-down-circle"></i> S'éloigner</button>
+      </div>
+      <div id="visitor-status" class="text-3" style="font-size:12px"></div>
+      {% else %}
+      <p class="text-2 mb-0" style="font-size:12.5px">Mode réel : les détections proviennent uniquement du capteur PIR HC-SR501 branché sur l'ESP32. Aucun personnage virtuel n'est affiché.</p>
+      {% endif %}
+    </div>
+
+    <div class="card-x">
       <div class="card-head mb-2"><h3 class="card-title"><i class="bi bi-shield-lock" style="color:var(--violet)"></i> Démonstration sécurité</h3></div>
       <p class="text-2 mb-3" style="font-size:12.5px">Envoie une commande d'ouverture de porte <strong>sans session</strong> (comme un attaquant sur le réseau). Le serveur doit la refuser et la journaliser ; la porte 3D ne doit pas bouger.</p>
       <div class="d-grid gap-2">

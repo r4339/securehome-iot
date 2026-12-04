@@ -5,6 +5,7 @@ topic write securehome/cmd/#
 topic read  securehome/ack/#
 topic read  securehome/telemetry/#
 topic read  securehome/heartbeat
+topic read  securehome/state/#
 
 # L'ESP32 lit uniquement les commandes et publie ses états.
 user esp32
@@ -12,6 +13,7 @@ topic read  securehome/cmd/#
 topic write securehome/ack/#
 topic write securehome/telemetry/#
 topic write securehome/heartbeat
+topic write securehome/state/#
 
 # Node-RED : lecture seule (supervision / pont HTTP). Il ne peut PAS envoyer de commandes.
 user nodered

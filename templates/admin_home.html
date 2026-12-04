@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Espace administration{% endblock %}
+{% block heading %}Espace administration{% endblock %}
+{% block subheading %}Bonjour {{ current_user['prenom'] }} — {{ role_label }}{% endblock %}
+
+{% block content %}
+<div class="row g-3 g-xl-4 mb-4 stagger" id="kpis">
+  <div class="col-6 col-lg-3"><a class="card-x kpi hover d-block" href="{{ url_for('views.users') }}" style="color:inherit">
+    <div class="kpi-icon tint-blue"><i class="bi bi-person-check"></i></div>
+    <div><div class="kpi-label">Utilisateurs à valider</div><div class="kpi-value" id="k-users">—</div></div></a></div>
+  <div class="col-6 col-lg-3"><a class="card-x kpi hover d-block" href="{{ url_for('views.security') }}" style="color:inherit">
+    <div class="kpi-icon tint-red"><i class="bi bi-exclamation-triangle"></i></div>
+    <div><div class="kpi-label">Alertes non traitées (24 h)</div><div class="kpi-value" id="k-alerts">—</div></div></a></div>
+  <div class="col-6 col-lg-3"><a class="card-x kpi hover d-block" href="{{ url_for('admin.notifications_page') }}" style="color:inherit">
+    <div class="kpi-icon tint-green"><i class="bi bi-whatsapp"></i></div>
+    <div><div class="kpi-label">Notifications WhatsApp (24 h)</div><div class="kpi-value" id="k-notifs">—</div></div>
+    <div class="kpi-foot" id="k-provider"></div></a></div>
+  {% if can('requests:review') %}
+  <div class="col-6 col-lg-3"><a class="card-x kpi hover d-block" href="{{ url_for('admin.requests_page') }}" style="color:inherit">
+    <div class="kpi-icon tint-violet"><i class="bi bi-patch-check"></i></div>
+    <div><div class="kpi-label">Demandes admin à examiner</div><div class="kpi-value" id="k-requests">—</div></div></a></div>
+  {% else %}
+  <div class="col-6 col-lg-3"><a class="card-x kpi hover d-block" href="{{ url_for('views.house') }}" style="color:inherit">
+    <div class="kpi-icon tint-cyan"><i class="bi bi-box"></i></div>
+    <div><div class="kpi-label">Maison 3D</div><div class="kpi-value" style="font-size:18px">Ouvrir</div></div></a></div>
+  {% endif %}
+</div>
+
+<div class="row g-3 g-xl-4">
+  <div class="col-xl-7">
+    <div class="card-x h-100">
+      <div class="card-head"><h3 class="card-title"><i class="bi bi-houses" style="color:var(--cyan)"></i> Maisons que j'administre</h3></div>
+      <div id="houses"></div>
+      <p class="text-3 mt-3 mb-0" style="font-size:12px"><i class="bi bi-shield-check"></i> Vous n'accédez qu'aux dispositifs, utilisateurs et
+        alertes de ces maisons : le serveur vérifie votre autorisation à chaque requête.</p>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card-x h-100">
+      <div class="card-head"><h3 class="card-title"><i class="bi bi-lightning" style="color:var(--amber)"></i> Accès rapides</h3></div>
+      <div class="d-grid gap-2">
+        <a class="btn-x" href="{{ url_for('views.dashboard') }}"><i class="bi bi-grid-1x2"></i> Tableau de bord</a>
+        <a class="btn-x" href="{{ url_for('views.house') }}"><i class="bi bi-box"></i> Maison 3D et détection de présence</a>
+        <a class="btn-x" href="{{ url_for('views.security') }}"><i class="bi bi-shield-lock"></i> Centre de sécurité</a>
+        <a class="btn-x" href="{{ url_for('views.users') }}"><i class="bi bi-people"></i> Comptes utilisateurs</a>
+        <a class="btn-x" href="{{ url_for('views.espace') }}"><i class="bi bi-person-badge"></i> Mon compte et mes demandes</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/admin_home.js') }}"></script>{% endblock %}

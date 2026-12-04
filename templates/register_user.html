@@ -1,0 +1,47 @@
+{% extends "auth_base.html" %}
+{% block title %}Créer un compte utilisateur{% endblock %}
+{% block content %}
+{% if done %}
+  <div class="text-center py-3">
+    <div class="kpi-icon tint-green mx-auto mb-3" style="width:60px;height:60px;font-size:26px"><i class="bi bi-envelope-check"></i></div>
+    <h1 class="auth-title">Vérifiez votre boîte e-mail</h1>
+    <p class="text-2">{{ message }}</p>
+    <p class="text-3" style="font-size:12.5px">Après vérification, un administrateur de la maison validera votre compte.</p>
+    <a class="btn-x btn-primary-x mt-2" href="{{ url_for('auth.login') }}"><i class="bi bi-arrow-left"></i> Retour à la connexion</a>
+  </div>
+{% else %}
+  <span class="pill pill-blue mb-3"><i class="bi bi-person"></i> Compte utilisateur standard</span>
+  <h1 class="auth-title">Créer un compte</h1>
+  <p class="text-2 mb-4">Accès en consultation à la maison et aux commandes autorisées (éclairage). Votre compte sera
+    activé par un administrateur de la maison.</p>
+
+  {% if errors %}<div class="alert-x error mb-3"><i class="bi bi-exclamation-octagon"></i><div>{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+
+  <form method="post" novalidate autocomplete="on" class="js-signup">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-sm-6"><label class="form-label-x" for="prenom">Prénom</label>
+        <input class="input-x" id="prenom" name="prenom" value="{{ v.prenom or '' }}" maxlength="50" autocomplete="given-name" required></div>
+      <div class="col-sm-6"><label class="form-label-x" for="nom">Nom</label>
+        <input class="input-x" id="nom" name="nom" value="{{ v.nom or '' }}" maxlength="50" autocomplete="family-name" required></div>
+      <div class="col-12"><label class="form-label-x" for="email">Adresse e-mail</label>
+        <input class="input-x" id="email" name="email" type="email" value="{{ v.email or '' }}" maxlength="254" autocomplete="email" required></div>
+      <div class="col-12"><label class="form-label-x" for="telephone">Téléphone <span class="text-3">(facultatif)</span></label>
+        <input class="input-x" id="telephone" name="telephone" type="tel" value="{{ v.telephone or '' }}" maxlength="20" placeholder="+212612345678" autocomplete="tel"></div>
+      <div class="col-sm-6"><label class="form-label-x" for="password">Mot de passe</label>
+        <input class="input-x" id="password" name="password" type="password" maxlength="128" autocomplete="new-password" required></div>
+      <div class="col-sm-6"><label class="form-label-x" for="password2">Confirmation</label>
+        <input class="input-x" id="password2" name="password2" type="password" maxlength="128" autocomplete="new-password" required></div>
+      <div class="col-12">
+        <div class="pw-meter"><div></div><div></div><div></div><div></div><div></div></div>
+        <div class="text-3" style="font-size:11.5px">10 caractères min., majuscule, minuscule, chiffre et caractère spécial. <span class="pw-match"></span></div>
+      </div>
+      <div class="col-12"><label class="check-x"><input type="checkbox" name="consent" value="1">
+        J'accepte que mes données servent uniquement à la gestion de mon accès à la maison.</label></div>
+    </div>
+    <button class="btn-x btn-primary-x w-100 mt-4" style="padding:12px"><i class="bi bi-person-plus"></i> Créer mon compte</button>
+  </form>
+  <div class="mt-4 text-center" style="font-size:13px"><a href="{{ url_for('auth.login') }}">J'ai déjà un compte</a>
+    · <a href="{{ url_for('auth.register_admin') }}">Je suis propriétaire / gestionnaire</a></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "auth_base.html" %}
+{% block title %}Boîte de développement{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+  <span class="pill pill-amber mb-3"><i class="bi bi-cone-striped"></i> Développement uniquement — localhost</span>
+  <h1 class="auth-title">Boîte d'envoi de développement</h1>
+  <p class="text-2">Messages que la plateforme <strong>aurait</strong> envoyés (e-mails de vérification, codes, alertes WhatsApp en mode test).
+    Aucun n'a réellement quitté le serveur. Désactivez cette page en production (<span class="mono">DEV_OUTBOX=false</span>).</p>
+  {% for m in rows %}
+  <div class="dev-msg">
+    <div class="d-flex justify-content-between flex-wrap gap-2 mb-1">
+      <div><span class="pill {{ 'pill-blue' if m.canal == 'email' else 'pill-green' }} no-dot">{{ 'E-mail' if m.canal == 'email' else 'WhatsApp' }}</span>
+        <strong class="ms-2">{{ m.sujet }}</strong></div>
+      <span class="text-3 mono" style="font-size:11.5px">{{ m.ts }} → {{ m.destinataire }}</span>
+    </div>
+    <pre class="dev-body">{{ m.corps | urlize(80, true, target='_blank') }}</pre>
+  </div>
+  {% else %}
+  <div class="empty"><i class="bi bi-inbox"></i>Aucun message.</div>
+  {% endfor %}
+{% endblock %}

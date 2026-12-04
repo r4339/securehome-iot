@@ -20,14 +20,17 @@ python run.py
 
 Ouvrir **http://127.0.0.1:5000**
 
-| Compte | Mot de passe (démo) | Rôle |
+| Compte (e-mail) | Mot de passe (démo) | Rôle |
 |---|---|---|
-| `admin` | `Admin@2026!` | Administrateur : accès complet |
-| `user`  | `User@2026!`  | Utilisateur standard : tableau de bord, dispositifs, LED, son propre historique |
+| `admin@securehome.local` | `Admin@2026!` | Super-administrateur (vérificateur habilité), propriétaire de la maison de démo |
+| `user@securehome.local`  | `User@2026!`  | Utilisateur standard : consultation, éclairage, ses propres informations |
 
-Les comptes sont créés au premier lancement (base `instance/smarthome.db`).
-Changez ces mots de passe via la page *Utilisateurs* ou les variables `SEED_*_PASSWORD`
-(copiez `.env.example` en `.env` : ce fichier est chargé automatiquement et n'est jamais publié).
+Les comptes sont créés au premier lancement (base `instance/smarthome.db`) : c'est la **création initiale
+contrôlée** du premier super-administrateur, définie côté serveur et jamais via un formulaire public.
+Changez ces valeurs dans `.env` (copie de `.env.example`, chargé automatiquement et jamais publié).
+
+> Une base créée avec une version précédente est migrée automatiquement : les anciens comptes `admin` / `user`
+> deviennent `admin@securehome.local` / `user@securehome.local` (mots de passe inchangés).
 
 ### Tests automatisés
 
@@ -35,9 +38,14 @@ Changez ces mots de passe via la page *Utilisateurs* ou les variables `SEED_*_PA
 python -m pytest -v
 ```
 
-22 tests vérifient les exigences de sécurité : refus des commandes non authentifiées (401),
+34 tests vérifient les exigences de sécurité : refus des commandes non authentifiées (401),
 RBAC côté serveur (403), CSRF, validation des actions, verrouillage anti-force brute,
-hachage des mots de passe, en-têtes HTTP, signature HMAC et anti-rejeu, cycle commande → ACK.
+hachage des mots de passe, en-têtes HTTP, signature HMAC et anti-rejeu, cycle commande → ACK,
+inscriptions (aucun rôle admin auto-attribuable), vérification de propriété, périmètre par maison,
+alertes WhatsApp avec anti-spam et détection de présence simulée.
+
+Guides détaillés : [docs/GUIDE_MAISON_3D.md](docs/GUIDE_MAISON_3D.md) ·
+[docs/GUIDE_COMPTES_ALERTES.md](docs/GUIDE_COMPTES_ALERTES.md).
 
 ---
 
@@ -129,10 +137,29 @@ Guide détaillé pour débutant : [docs/GUIDE_MAISON_3D.md](docs/GUIDE_MAISON_3D
 
 ---
 
-## 5. Scénarios de démonstration (soutenance)
+## 5. Comptes, vérification de propriété et alertes WhatsApp
 
-1. **Connexion** : 5 mauvais mots de passe sur `user` → compte verrouillé, alerte « suspect » dans le Centre de sécurité.
-2. **RBAC** : connecté en `user`, les commandes Porte/Buzzer sont verrouillées. Pour prouver que le serveur refuse
+- **Deux tables distinctes** : `administrateurs` et `utilisateurs`. Le rôle est déduit de la table, jamais d'un champ de formulaire.
+- **Utilisateur** : `/register` → vérification e-mail → validation par un administrateur qui lui attribue une maison.
+- **Administrateur** : `/register/admin` (titre foncier + justificatif) → e-mail vérifié → téléphone vérifié (code) →
+  examen du justificatif par un super-administrateur → approbation → autorisation sur la maison.
+- **Maisons** : registre (`maisons`), propriétaires vérifiés (`proprietaires`), autorisations (`autorisations_maison`),
+  demandes (`demandes_admin`). Chaque administrateur ne voit que ses maisons.
+- **Données sensibles** : titre foncier chiffré (Fernet) + empreinte HMAC pour la recherche, justificatifs chiffrés sur disque,
+  consultation réservée aux vérificateurs et journalisée.
+- **Alertes WhatsApp** : intrusion, connexion non autorisée, commande sans authentification, anomalie, déconnexion,
+  événement de sécurité, échecs multiples → aux administrateurs **vérifiés** de la maison concernée, via Twilio ou
+  l'API WhatsApp Cloud (Meta). Filtrage par gravité, délai anti-spam par type, plafond horaire, historique avec statut.
+  Sans identifiants : **mode test** (rien n'est envoyé, statut « Mode test »).
+
+Détails, configuration et procédure de test : [docs/GUIDE_COMPTES_ALERTES.md](docs/GUIDE_COMPTES_ALERTES.md).
+
+---
+
+## 6. Scénarios de démonstration (soutenance)
+
+1. **Connexion** : 5 mauvais mots de passe sur `user@securehome.local` → compte verrouillé, alerte critique « échecs multiples » (dashboard + WhatsApp).
+2. **RBAC** : connecté en `user@securehome.local`, les commandes Porte/Buzzer sont verrouillées. Pour prouver que le serveur refuse
    réellement, ouvrir la console du navigateur (F12) et lancer :
    ```js
    SH.api("/api/devices/door/command", {method: "POST", body: {action: "open"}})
@@ -140,14 +167,14 @@ Guide détaillé pour débutant : [docs/GUIDE_MAISON_3D.md](docs/GUIDE_MAISON_3D
    → **403**, et l'événement « Commande refusée (droits insuffisants) » apparaît dans le journal.
    De même, `/security` et `/users` renvoient une page 403 journalisée.
 3. **Non authentifié** : `curl -X POST http://127.0.0.1:5000/api/devices/led/command` → 401 / 400 (CSRF), aucune commande émise.
-4. **Commande confirmée** : en `admin`, ouvrir la porte → « en attente de confirmation » → ACK signé → servo à 90°.
+4. **Commande confirmée** : en `admin@securehome.local`, ouvrir la porte → « en attente de confirmation » → ACK signé → servo à 90°.
 5. **Perte de liaison** : Centre de sécurité › Laboratoire › couper la liaison « Porte » → après 30 s elle passe
    « Hors ligne », ses commandes sont refusées (409) et le score de sécurité baisse.
 6. **Message falsifié** : bouton « Injecter un message falsifié » → rejet (signature invalide) visible dans les alertes.
 
 ---
 
-## 6. Passage au matériel réel
+## 7. Passage au matériel réel
 
 1. **Broker** : installer Mosquitto, générer une CA + certificat serveur (OpenSSL), copier
    `iot/mosquitto/mosquitto.conf` et `acl`, créer les comptes `platform`, `esp32`, `nodered` avec `mosquitto_passwd`.
@@ -180,7 +207,7 @@ Signature : `HMAC-SHA256(clé, JSON trié sans espaces et sans "sig")`.
 
 ---
 
-## 7. Limites connues / pistes d'amélioration
+## 8. Limites connues / pistes d'amélioration
 
 - Le serveur de développement Flask ne sert pas en HTTPS : en production, utiliser gunicorn/waitress derrière nginx + certificat.
 - `SECRET_KEY` est générée aléatoirement à chaque démarrage si elle n'est pas définie (les sessions sont alors invalidées au redémarrage).

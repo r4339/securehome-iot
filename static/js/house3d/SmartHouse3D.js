@@ -141,7 +141,7 @@ export class SmartHouse3D {
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.08; ground.receiveShadow = true;
     s.add(ground);
     box(s, 0, -0.04, 0, 12.8, 0.08, 8.8, M.plinth, false);
-    box(s, -4.2, -0.06, 5.6, 1.6, 0.04, 3.2, M.path, false);
+    box(s, -4.2, -0.06, 8.2, 1.6, 0.04, 8.4, M.path, false);        // allée jusqu'à la porte
 
     // Quelques arbres stylisés
     for (const [x, z, k] of [[-9, 3, 1], [8.5, 5, 0.8], [9, -4, 1.1], [-8, -5, 0.9], [2, -8, 0.85]]) {
@@ -297,6 +297,7 @@ export class SmartHouse3D {
     this._door();
     this._servo();
     this._pir();
+    this._human();
     this._dht();
     this._buzzer();
     this._lcd();
@@ -379,36 +380,112 @@ export class SmartHouse3D {
 
   /** Capteur PIR au plafond de l'entrée + cône de détection animé. */
   _pir() {
-    const g = new THREE.Group(); g.position.set(-4.6, H - 0.06, 2.7);
-    box(g, 0, 0, 0, 0.16, 0.06, 0.16, M.white);
+    // HC-SR501 monté à l'EXTÉRIEUR, au-dessus de la porte, orienté vers l'allée :
+    // il couvre la zone où une personne s'approche de l'entrée.
+    const g = new THREE.Group(); g.position.set(-4.2, 2.42, 4.13);
+    box(g, 0, 0, 0, 0.16, 0.16, 0.06, M.white);
     const domeMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f2, roughness: 0.2, transparent: true, opacity: 0.95 });
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.07, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), domeMat);
-    dome.position.y = -0.03; g.add(dome);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.07, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+    dome.rotation.x = Math.PI / 2 - 0.5; dome.position.z = 0.03; g.add(dome);
     const ledMat = new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0x000000 });
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), ledMat); led.position.set(0.06, -0.035, 0.06); g.add(led);
-    const coneMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.5, H - 0.1, 40, 1, true), coneMat);
-    cone.position.y = -(H - 0.1) / 2;
-    cone.raycast = () => {};               // le cône ne capte pas les clics
-    g.add(cone);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), ledMat); led.position.set(0.06, -0.06, 0.035); g.add(led);
+
+    // Zone de détection au sol (demi-disque devant la porte), en coordonnées monde
+    const zoneMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+    const zone = new THREE.Mesh(new THREE.CircleGeometry(1, 48, 0, Math.PI), zoneMat);
+    zone.rotation.x = Math.PI / 2;          // à plat, ouvert vers +Z (vers l'allée)
+    zone.position.set(-4.2, 0.012, 4.08);
+    zone.raycast = () => {};
+    const edgeMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+    const edge = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 64, 1, 0, Math.PI), edgeMat);
+    edge.rotation.x = Math.PI / 2; edge.position.copy(zone.position); edge.position.y = 0.014; edge.raycast = () => {};
+    // Faisceau translucide du capteur vers la zone
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 40, 1, true, 0, Math.PI), beamMat);
+    beam.raycast = () => {};
+    this.scene.add(zone, edge, beam);
+    // Ondes au sol lors d'une détection
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xf0506e, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.6, 48), ringMat);
-    ring.rotation.x = -Math.PI / 2; ring.position.y = -(H - 0.1); ring.raycast = () => {};
-    g.add(ring);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64, 1, 0, Math.PI), ringMat);
+    ring.rotation.x = Math.PI / 2; ring.position.set(-4.2, 0.016, 4.08); ring.raycast = () => {};
+    this.scene.add(ring);
+
+    this.setPirRange = (r) => {
+      zone.scale.set(r, r, 1); edge.scale.set(r, r, 1);
+      // cône : sommet au capteur, base = zone au sol
+      beam.scale.set(r, 2.42, r); beam.position.set(-4.2, 2.42 / 2, 4.08); beam.rotation.set(0, -Math.PI / 2, 0);   // demi-cône tourné vers +Z
+      this._pirRange = r;
+    };
+    this.setPirRange(3.2);
+
     let motion = false, online = false;
     this._register("pir", g, {
-      anchorY: 0.25,
-      apply: (d) => { online = d.online; motion = d.online && !!d.state.motion; cone.visible = d.online; },
+      anchorY: 0.22,
+      apply: (d) => { online = d.online; motion = d.online && !!d.state.motion; [zone, edge, beam].forEach((m) => { m.visible = d.online; }); },
       tick: (t) => {
-        coneMat.color.set(motion ? 0xf0506e : 0x22d3ee);
-        coneMat.opacity = motion ? 0.12 + 0.08 * Math.sin(t * 10) : 0.06;
+        const c = motion ? 0xf0506e : 0x22d3ee;
+        zoneMat.color.set(c); edgeMat.color.set(c); beamMat.color.set(c);
+        zoneMat.opacity = motion ? 0.18 + 0.1 * Math.sin(t * 10) : 0.08;
+        beamMat.opacity = motion ? 0.09 : 0.04;
         ledMat.emissive.set(motion && Math.sin(t * 12) > 0 ? 0xff2244 : 0x000000);
         const k = (t * 1.2) % 1;
-        ring.scale.setScalar(0.6 + k * 2.4);
-        ringMat.opacity = motion ? (1 - k) * 0.6 : 0;
+        ring.scale.set(this._pirRange * (0.2 + k * 0.8), this._pirRange * (0.2 + k * 0.8), 1);
+        ringMat.opacity = motion ? (1 - k) * 0.7 : 0;
         domeMat.color.set(online ? 0xf5f5f2 : 0x6b7080);
       },
     });
+  }
+
+  /** Personnage virtuel (SIMULATION uniquement) : marche sur l'allée vers la porte.
+      Sa position vient du serveur ; c'est le PIR virtuel qui décide s'il y a détection. */
+  _human() {
+    const g = this.human = new THREE.Group();
+    const skin = mat(0xd6a27c), jacket = mat(0x3f4d6b), pants = mat(0x252a35), shoes = mat(0x15171c), hair = mat(0x2a1d16);
+    const limb = (w, h, d, m, x, y) => {             // membre articulé en haut (pivot)
+      const pivot = new THREE.Group(); pivot.position.set(x, y, 0);
+      const part = box(pivot, 0, -h / 2, 0, w, h, d, m); part.castShadow = true;
+      g.add(pivot); return pivot;
+    };
+    this.legL = limb(0.14, 0.82, 0.16, pants, -0.1, 0.86); this.legR = limb(0.14, 0.82, 0.16, pants, 0.1, 0.86);
+    box(this.legL, 0, -0.84, 0.04, 0.15, 0.06, 0.26, shoes); box(this.legR, 0, -0.84, 0.04, 0.15, 0.06, 0.26, shoes);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.42, 6, 16), jacket);
+    torso.position.y = 1.18; torso.scale.set(1.05, 1, 0.68); torso.castShadow = true; g.add(torso);
+    this.armL = limb(0.1, 0.62, 0.1, jacket, -0.28, 1.46); this.armR = limb(0.1, 0.62, 0.1, jacket, 0.28, 1.46);
+    box(this.armL, 0, -0.66, 0, 0.09, 0.1, 0.09, skin); box(this.armR, 0, -0.66, 0, 0.09, 0.1, 0.09, skin);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 16), skin); head.position.y = 1.63; head.castShadow = true; g.add(head);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), hair); cap.position.y = 1.645; g.add(cap);
+    g.traverse((o) => { o.raycast = () => {}; });
+    g.position.set(-4.2, 0, 11.5);
+    g.visible = false;
+    this.scene.add(g);
+    const el = document.createElement("div"); el.className = "h3d-visitor"; el.textContent = "Visiteur (simulation)";
+    const lbl = new CSS2DObject(el); lbl.position.set(0, 1.95, 0); g.add(lbl);
+    this._visitor = { dist: null, server: null, target: null, speed: 1.1, phase: 0 };
+  }
+
+  _tickHuman(dt) {
+    const v = this._visitor; if (!this.human.visible || v.dist == null) return;
+    const before = v.dist;
+    // Avance vers la cible à la vitesse réelle, et se recale doucement sur la position serveur
+    const step = v.speed * dt;
+    if (Math.abs(v.target - v.dist) <= step) v.dist = v.target; else v.dist += Math.sign(v.target - v.dist) * step;
+    if (Math.abs(v.server - v.dist) > 0.3) v.dist += (v.server - v.dist) * 0.1;
+    const moving = Math.abs(v.dist - before) > 1e-4;
+    this.human.position.z = 4 + v.dist;
+    this.human.rotation.y += ((v.target < v.dist || (!moving && v.target < 2) ? Math.PI : 0) - this.human.rotation.y) * 0.15;
+    v.phase += moving ? dt * 7 : 0;
+    const a = moving ? Math.sin(v.phase) * 0.55 : this.legL.rotation.x * 0.8;
+    this.legL.rotation.x = a; this.legR.rotation.x = -a; this.armL.rotation.x = -a * 0.8; this.armR.rotation.x = a * 0.8;
+  }
+
+  /** Met à jour le monde simulé (null en mode réel → personnage masqué). */
+  _applyWorld(world) {
+    if (!world) { this.human.visible = false; return; }
+    this.setPirRange(world.pir_range);
+    const v = this._visitor, w = world.visitor;
+    if (v.dist == null) v.dist = w.distance;
+    v.server = w.distance; v.target = w.target; v.speed = w.speed;
+    this.human.visible = true;
   }
 
   /** DHT11 mural dans le salon (boîtier bleu + grille). */
@@ -516,9 +593,9 @@ export class SmartHouse3D {
   // ======================================================== Câblage animé (ESP32 → dispositifs)
   _buildWires() {
     const from = new THREE.Vector3(-5.8, 1.75, 1.2);
-    const targets = { led: [1.9, 2.1], led2: [3.95, -2.2], pir: [-4.6, 2.7], servo: [-4.5, 3.86], buzzer: [-3.2, 3.88],
+    const targets = { led: [1.9, 2.1], led2: [3.95, -2.2], pir: [-4.2, 3.9], servo: [-4.5, 3.86], buzzer: [-3.2, 3.88],
       door: [-4.6, 3.9], dht11: [0.3, 0.1], lcd: [-1.2, 0.1] };
-    const ys = { dht11: 1.62, lcd: 1.56, buzzer: 1.66, servo: 2.32, door: 2.15 };
+    const ys = { pir: 2.42, dht11: 1.62, lcd: 1.56, buzzer: 1.66, servo: 2.32, door: 2.15 };
     for (const [key, [x, z]] of Object.entries(targets)) {
       const y = H - 0.08;
       const pts = [from, new THREE.Vector3(-5.8, y, 1.2), new THREE.Vector3(x, y, 1.2), new THREE.Vector3(x, y, z),
@@ -568,7 +645,8 @@ export class SmartHouse3D {
 
   // ======================================================== API publique
   /** Applique les données de /api/devices (état CONFIRMÉ uniquement). */
-  update(devices, transport) {
+  update(devices, transport, world = null) {
+    this._applyWorld(world);
     for (const d of devices) {
       this.data[d.key] = d;
       const dev = this.devices[d.key];
@@ -666,6 +744,7 @@ export class SmartHouse3D {
     for (const w of this.wires) w.m.dashOffset = -t * 0.4;
     // Dispositifs
     for (const dev of Object.values(this.devices)) dev.tick(t, dt);
+    this._tickHuman(dt);
     // Recentrage caméra
     if (this._camGoal) {
       this.camera.position.lerp(this._camGoal, 0.08);

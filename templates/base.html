@@ -26,7 +26,13 @@
     </div>
 
     <nav>
+      {% macro locked(icon, label) %}<span class="nav-link-x" title="Réservé aux administrateurs" style="opacity:.45;cursor:not-allowed"><i class="bi {{ icon }}"></i> {{ label }} <i class="bi bi-lock-fill lock"></i></span>{% endmacro %}
       <div class="nav-section">Supervision</div>
+      {% if current_user['role'] == 'admin' %}
+      <a class="nav-link-x {{ 'active' if page == 'admin' }}" href="{{ url_for('admin.home') }}"><i class="bi bi-speedometer2"></i> Espace administration</a>
+      {% else %}
+      <a class="nav-link-x {{ 'active' if page == 'espace' }}" href="{{ url_for('views.espace') }}"><i class="bi bi-person-badge"></i> Mon espace</a>
+      {% endif %}
       <a class="nav-link-x {{ 'active' if page == 'dashboard' }}" href="{{ url_for('views.dashboard') }}"><i class="bi bi-grid-1x2"></i> Tableau de bord</a>
       <a class="nav-link-x {{ 'active' if page == 'devices' }}" href="{{ url_for('views.devices') }}"><i class="bi bi-cpu"></i> Dispositifs IoT</a>
       <a class="nav-link-x {{ 'active' if page == 'house' }}" href="{{ url_for('views.house') }}"><i class="bi bi-box"></i> Maison 3D</a>
@@ -34,16 +40,21 @@
       <div class="nav-section">Cybersécurité</div>
       {% if can('security:view') %}
       <a class="nav-link-x {{ 'active' if page == 'security' }}" href="{{ url_for('views.security') }}"><i class="bi bi-shield-lock"></i> Centre de sécurité</a>
-      {% else %}
-      <span class="nav-link-x" title="Réservé aux administrateurs" style="opacity:.45;cursor:not-allowed"><i class="bi bi-shield-lock"></i> Centre de sécurité <i class="bi bi-lock-fill lock"></i></span>
+      {% else %}{{ locked('bi-shield-lock', 'Centre de sécurité') }}{% endif %}
+      {% if can('notifications:view') %}
+      <a class="nav-link-x {{ 'active' if page == 'notifications' }}" href="{{ url_for('admin.notifications_page') }}"><i class="bi bi-whatsapp"></i> Alertes WhatsApp</a>
       {% endif %}
       <a class="nav-link-x {{ 'active' if page == 'logs' }}" href="{{ url_for('views.logs') }}"><i class="bi bi-journal-text"></i> Journal d'activité</a>
 
       <div class="nav-section">Administration</div>
       {% if can('users:manage') %}
-      <a class="nav-link-x {{ 'active' if page == 'users' }}" href="{{ url_for('views.users') }}"><i class="bi bi-people"></i> Utilisateurs</a>
-      {% else %}
-      <span class="nav-link-x" title="Réservé aux administrateurs" style="opacity:.45;cursor:not-allowed"><i class="bi bi-people"></i> Utilisateurs <i class="bi bi-lock-fill lock"></i></span>
+      <a class="nav-link-x {{ 'active' if page == 'users' }}" href="{{ url_for('views.users') }}"><i class="bi bi-people"></i> Comptes</a>
+      {% else %}{{ locked('bi-people', 'Comptes') }}{% endif %}
+      {% if can('requests:review') %}
+      <a class="nav-link-x {{ 'active' if page == 'requests' }}" href="{{ url_for('admin.requests_page') }}"><i class="bi bi-patch-check"></i> Vérifications &amp; maisons</a>
+      {% endif %}
+      {% if current_user['role'] == 'admin' %}
+      <a class="nav-link-x {{ 'active' if page == 'espace' }}" href="{{ url_for('views.espace') }}"><i class="bi bi-person-badge"></i> Mon compte</a>
       {% endif %}
     </nav>
 
@@ -77,6 +88,7 @@
       <span class="sim-badge live-badge hide-sm"><span class="pulse"></span>ESP32 RÉEL</span>
       {% endif %}
 
+      <button class="icon-btn" id="sound-btn" title="Son de l'alarme"><i class="bi bi-volume-up"></i></button>
       <button class="icon-btn" id="refresh-btn" title="Actualiser les données"><i class="bi bi-arrow-clockwise"></i></button>
 
       <div class="dropdown">
@@ -94,9 +106,9 @@
 
       <div class="dropdown">
         <button class="user-chip" data-bs-toggle="dropdown">
-          <span class="avatar">{{ current_user['full_name'][:1] }}</span>
+          <span class="avatar">{{ current_user['prenom'][:1] }}{{ current_user['nom'][:1] }}</span>
           <span class="text-start hide-sm">
-            <span class="d-block" style="font-size:13px;font-weight:600;line-height:1.1">{{ current_user['username'] }}</span>
+            <span class="d-block" style="font-size:13px;font-weight:600;line-height:1.1">{{ current_user['full_name'] }}</span>
             <span class="d-block text-3" style="font-size:11px">{{ role_label }}</span>
           </span>
           <i class="bi bi-chevron-down text-3 hide-sm" style="font-size:11px"></i>
@@ -104,8 +116,10 @@
         <div class="dropdown-menu dropdown-menu-end dropdown-menu-x" style="width:260px">
           <div class="px-2 py-2">
             <div style="font-weight:600">{{ current_user['full_name'] }}</div>
-            <div class="text-3" style="font-size:12px">@{{ current_user['username'] }} · <span class="pill {{ 'pill-violet' if current_user['role']=='admin' else 'pill-blue' }} no-dot">{{ role_label }}</span></div>
+            <div class="text-3" style="font-size:12px">{{ current_user['email'] }}</div>
+            <span class="pill {{ 'pill-violet' if current_user['role']=='admin' else 'pill-blue' }} no-dot mt-1">{{ role_label }}</span>
           </div>
+          <a class="dropdown-item-x" href="{{ url_for('views.espace') }}"><i class="bi bi-person-badge"></i> {{ 'Mon compte' if current_user['role']=='admin' else 'Mon espace' }}</a>
           <hr style="border-color:var(--border);margin:6px 0">
           <div class="px-2 py-1 text-3" style="font-size:12px"><i class="bi bi-clock-history"></i> Session expirée après 15 min d'inactivité</div>
           <form method="post" action="{{ url_for('auth.logout') }}">

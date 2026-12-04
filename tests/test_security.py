@@ -12,19 +12,22 @@ from config import Config
 from securehome import create_app
 from securehome.security import sign_payload, verify_payload
 
+ADMIN, USER = "admin@securehome.local", "user@securehome.local"
+
 
 @pytest.fixture()
 def app(tmp_path):
     class TestConfig(Config):
         DATABASE = str(tmp_path / "test.db")
         SECRET_KEY = "test-secret"
+        UPLOAD_DIR = str(tmp_path / "docs")
 
     app = create_app(TestConfig)
     # Attendre le premier heartbeat de l'ESP32 virtuel
     deadline = time.time() + 5
     with app.test_client() as c:
         while time.time() < deadline:
-            login(c, "admin", "Admin@2026!")
+            login(c, ADMIN, "Admin@2026!")
             if all(d["online"] for d in c.get("/api/devices").get_json()["devices"]):
                 break
             time.sleep(0.3)
@@ -34,7 +37,7 @@ def app(tmp_path):
 def login(client, username, password):
     html = client.get("/login").get_data(as_text=True)
     token = re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
-    return client.post("/login", data={"username": username, "password": password, "csrf_token": token})
+    return client.post("/login", data={"email": username, "password": password, "csrf_token": token})
 
 
 def csrf(client):
@@ -61,23 +64,23 @@ def test_unauthenticated_pages_redirect_to_login(app):
 
 
 def test_wrong_password_is_rejected_with_generic_message(app):
-    r = login(app.test_client(), "admin", "mauvais")
+    r = login(app.test_client(), ADMIN, "mauvais")
     assert r.status_code == 200
-    assert "Identifiant ou mot de passe incorrect" in r.get_data(as_text=True)
+    assert "Adresse e-mail ou mot de passe incorrect" in r.get_data(as_text=True)
 
 
 def test_account_locked_after_repeated_failures(app):
     c = app.test_client()
     for _ in range(app.config["MAX_FAILED_LOGINS"]):
-        login(c, "user", "mauvais")
-    r = login(c, "user", "User@2026!")  # bon mot de passe, mais compte verrouillé
+        login(c, USER, "mauvais")
+    r = login(c, USER, "User@2026!")  # bon mot de passe, mais compte verrouillé
     assert "verrouillé" in r.get_data(as_text=True)
 
 
 def test_passwords_are_hashed(app):
     from securehome.db import connect
     conn = connect(app.config["DATABASE"])
-    hashes = [r[0] for r in conn.execute("SELECT password_hash FROM users")]
+    hashes = [r[0] for r in conn.execute("SELECT password_hash FROM administrateurs UNION ALL SELECT password_hash FROM utilisateurs")]
     conn.close()
     assert all(h.startswith(("scrypt:", "pbkdf2:")) for h in hashes)
     assert "Admin@2026!" not in "".join(hashes)
@@ -85,13 +88,13 @@ def test_passwords_are_hashed(app):
 
 # --------------------------------------------------------------------------- RBAC
 def test_standard_user_cannot_open_door(app):
-    c, h = logged_in(app, "user", "User@2026!")
+    c, h = logged_in(app, USER, "User@2026!")
     r = c.post("/api/devices/door/command", json={"action": "open"}, headers=h)
     assert r.status_code == 403
 
 
 def test_standard_user_cannot_access_admin_areas(app):
-    c, _ = logged_in(app, "user", "User@2026!")
+    c, _ = logged_in(app, USER, "User@2026!")
     assert c.get("/security").status_code == 403
     assert c.get("/users").status_code == 403
     assert c.get("/api/users").status_code == 403
@@ -99,33 +102,33 @@ def test_standard_user_cannot_access_admin_areas(app):
 
 
 def test_standard_user_only_sees_own_logs(app):
-    c, _ = logged_in(app, "user", "User@2026!")
+    c, _ = logged_in(app, USER, "User@2026!")
     items = c.get("/api/logs?size=100").get_json()["items"]
-    assert all(e["username"] == "user" for e in items)
+    assert all(e["username"] == USER for e in items)
 
 
 def test_denied_access_is_logged(app):
-    c, h = logged_in(app, "user", "User@2026!")
+    c, h = logged_in(app, USER, "User@2026!")
     c.post("/api/devices/door/command", json={"action": "open"}, headers=h)
-    a, _ = logged_in(app, "admin", "Admin@2026!")
-    items = a.get("/api/logs?result=denied&user=user").get_json()["items"]
+    a, _ = logged_in(app, ADMIN, "Admin@2026!")
+    items = a.get(f"/api/logs?result=denied&user={USER}").get_json()["items"]
     assert any("door" == e["device_key"] for e in items)
 
 
 # --------------------------------------------------------------------------- CSRF / validation
 def test_command_without_csrf_token_is_rejected(app):
-    c, _ = logged_in(app, "admin", "Admin@2026!")
+    c, _ = logged_in(app, ADMIN, "Admin@2026!")
     assert c.post("/api/devices/led/command", json={"action": "on"}).status_code == 400
 
 
 def test_unknown_action_is_rejected(app):
-    c, h = logged_in(app, "admin", "Admin@2026!")
+    c, h = logged_in(app, ADMIN, "Admin@2026!")
     r = c.post("/api/devices/led/command", json={"action": "rm -rf"}, headers=h)
     assert r.status_code == 400
 
 
 def test_weak_password_is_refused(app):
-    c, h = logged_in(app, "admin", "Admin@2026!")
+    c, h = logged_in(app, ADMIN, "Admin@2026!")
     r = c.post("/api/users", json={"username": "bob", "full_name": "Bob", "role": "user", "password": "1234"},
                headers=h)
     assert r.status_code == 400
@@ -133,7 +136,7 @@ def test_weak_password_is_refused(app):
 
 # --------------------------------------------------------------------------- Dispositifs
 def test_command_is_confirmed_by_device(app):
-    c, h = logged_in(app, "user", "User@2026!")
+    c, h = logged_in(app, USER, "User@2026!")
     r = c.post("/api/devices/led/command", json={"action": "on"}, headers=h)
     assert r.status_code == 200
     cmd_id = r.get_json()["command"]["id"]
@@ -180,23 +183,23 @@ def test_house_page_requires_login(app):
 
 
 def test_house_page_available_to_both_roles(app):
-    for user, pw in (("admin", "Admin@2026!"), ("user", "User@2026!")):
+    for user, pw in ((ADMIN, "Admin@2026!"), (USER, "User@2026!")):
         c, _ = logged_in(app, user, pw)
         assert c.get("/house").status_code == 200
 
 
 def test_standard_user_can_control_bedroom_led(app):
-    c, h = logged_in(app, "user", "User@2026!")
+    c, h = logged_in(app, USER, "User@2026!")
     assert c.post("/api/devices/led2/command", json={"action": "on"}, headers=h).status_code == 200
 
 
 def test_lcd_cannot_be_commanded(app):
-    c, h = logged_in(app, "admin", "Admin@2026!")
+    c, h = logged_in(app, ADMIN, "Admin@2026!")
     assert c.post("/api/devices/lcd/command", json={"action": "on"}, headers=h).status_code == 404
 
 
 def test_lcd_content_comes_from_device(app):
-    c, _ = logged_in(app, "admin", "Admin@2026!")
+    c, _ = logged_in(app, ADMIN, "Admin@2026!")
     lcd = next(d for d in c.get("/api/devices").get_json()["devices"] if d["key"] == "lcd")
     assert lcd["online"] and len(lcd["state"]["line1"]) <= 16 and lcd["state"]["line1"].startswith("T:")
 

@@ -78,6 +78,43 @@ class Config:
     MQTT_CA_CERT = os.environ.get("MQTT_CA_CERT", "")  # chemin vers le certificat CA
     MQTT_BASE_TOPIC = os.environ.get("MQTT_BASE_TOPIC", "securehome")
 
-    # --- Comptes de démonstration (créés au premier lancement) ----------
+    # --- Création initiale contrôlée (premier lancement uniquement) -----
+    # Le premier super-administrateur est défini par le serveur, jamais par un formulaire public.
+    SEED_ADMIN_EMAIL = os.environ.get("SEED_ADMIN_EMAIL", "admin@securehome.local")
+    SEED_ADMIN_PHONE = os.environ.get("SEED_ADMIN_PHONE", "+212600000001")
     SEED_ADMIN_PASSWORD = os.environ.get("SEED_ADMIN_PASSWORD", "Admin@2026!")
+    SEED_USER_EMAIL = os.environ.get("SEED_USER_EMAIL", "user@securehome.local")
     SEED_USER_PASSWORD = os.environ.get("SEED_USER_PASSWORD", "User@2026!")
+    SEED_TITRE_FONCIER = os.environ.get("SEED_TITRE_FONCIER", "TF-DEMO-2026/01")   # maison de démonstration
+
+    # --- Données sensibles ------------------------------------------------
+    # Clé Fernet (chiffrement des titres fonciers et justificatifs). Générée dans
+    # instance/data.key si absente (développement). En production : variable d'env.
+    DATA_ENCRYPTION_KEY = os.environ.get("DATA_ENCRYPTION_KEY", "")
+    MAX_CONTENT_LENGTH = 6 * 1024 * 1024           # taille max d'une requête (justificatif ≤ 5 Mo)
+    UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(BASE_DIR, "instance", "justificatifs"))
+
+    # URL publique de l'application (liens de vérification envoyés par e-mail)
+    APP_BASE_URL = os.environ.get("APP_BASE_URL", "http://127.0.0.1:5000")
+
+    # --- E-mail -----------------------------------------------------------
+    # Sans serveur SMTP configuré, les e-mails sont déposés dans la « boîte de développement ».
+    MAIL_SMTP_HOST = os.environ.get("MAIL_SMTP_HOST", "")
+    MAIL_SMTP_PORT = int(os.environ.get("MAIL_SMTP_PORT", 587))
+    MAIL_SMTP_USER = os.environ.get("MAIL_SMTP_USER", "")
+    MAIL_SMTP_PASSWORD = os.environ.get("MAIL_SMTP_PASSWORD", "")
+    MAIL_FROM = os.environ.get("MAIL_FROM", "SecureHome <no-reply@securehome.local>")
+    # Boîte de développement consultable sur /dev/boite (localhost uniquement). À désactiver en production.
+    DEV_OUTBOX = _bool("DEV_OUTBOX", True)
+
+    # --- WhatsApp ---------------------------------------------------------
+    # disabled | dry_run (mode test : rien n'est envoyé) | twilio | meta (WhatsApp Cloud API)
+    WHATSAPP_PROVIDER = os.environ.get("WHATSAPP_PROVIDER", "dry_run")
+    TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
+    TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
+    TWILIO_WHATSAPP_FROM = os.environ.get("TWILIO_WHATSAPP_FROM", "")     # ex. whatsapp:+14155238886
+    META_WA_TOKEN = os.environ.get("META_WA_TOKEN", "")
+    META_WA_PHONE_NUMBER_ID = os.environ.get("META_WA_PHONE_NUMBER_ID", "")
+    META_WA_TEMPLATE = os.environ.get("META_WA_TEMPLATE", "")             # modèle approuvé (5 variables)
+    META_WA_OTP_TEMPLATE = os.environ.get("META_WA_OTP_TEMPLATE", "")     # modèle d'authentification
+    META_WA_LANG = os.environ.get("META_WA_LANG", "fr")

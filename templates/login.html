@@ -95,7 +95,7 @@
       </div>
       <span class="pill pill-blue mb-3"><i class="bi bi-lock-fill"></i> Accès sécurisé</span>
       <h1 class="mb-1">Connexion</h1>
-      <p class="text-2 mb-4">Identifiez-vous pour accéder au tableau de bord de votre maison connectée.</p>
+      <p class="text-2 mb-4">Identifiez-vous : votre rôle (administrateur ou utilisateur) est reconnu automatiquement.</p>
 
       {% if error %}
       <div class="alert-x error mb-3" role="alert"><i class="bi bi-exclamation-octagon"></i><div>{{ error }}</div></div>
@@ -107,11 +107,11 @@
       <form method="post" id="login-form" class="{{ 'shake' if error }}" novalidate autocomplete="on">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
-          <label class="form-label-x" for="username">Identifiant</label>
+          <label class="form-label-x" for="email">Adresse e-mail</label>
           <div class="input-icon">
-            <i class="bi bi-person"></i>
-            <input class="input-x" id="username" name="username" value="{{ username }}" placeholder="ex. admin"
-                   maxlength="32" autocomplete="username" required autofocus>
+            <i class="bi bi-envelope"></i>
+            <input class="input-x" id="email" name="email" type="email" value="{{ email }}" placeholder="vous@exemple.com"
+                   maxlength="254" autocomplete="username" required autofocus>
           </div>
         </div>
         <div class="mb-2">
@@ -129,9 +129,17 @@
         </button>
       </form>
 
+      <div class="d-flex flex-wrap gap-2 mt-3" style="font-size:13px">
+        <span class="text-3">Pas encore de compte ?</span>
+        <a href="{{ url_for('auth.register_user') }}">Créer un compte utilisateur</a>
+        <span class="text-3">·</span>
+        <a href="{{ url_for('auth.register_admin') }}">Demander un compte administrateur</a>
+      </div>
+
       <div class="demo-box mt-4">
         <div class="mb-1" style="font-weight:600;color:var(--text)"><i class="bi bi-mortarboard"></i> Comptes de démonstration</div>
-        Administrateur : <span class="mono">admin</span> · Utilisateur : <span class="mono">user</span><br>
+        Super-administrateur : <span class="mono">admin@securehome.local</span><br>
+        Utilisateur : <span class="mono">user@securehome.local</span><br>
         <span class="text-3">Mots de passe définis dans <span class="mono">config.py</span> / README — à changer avant toute mise en production.</span>
       </div>
 

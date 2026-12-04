@@ -134,6 +134,7 @@ const SH = (() => {
   async function refreshGateway() {
     try {
       const d = await api("/api/devices");
+      syncAlarm(d.devices);
       const online = d.devices.filter((x) => x.online).length;
       const p = document.getElementById("gw-pill");
       p.className = `pill ${online ? "pill-green live" : "pill-red"}`;
@@ -142,10 +143,78 @@ const SH = (() => {
     } catch { /* ignore */ }
   }
 
-  if (role) {
-    pollNotifications(); setInterval(pollNotifications, 5000);
-    refreshGateway(); setInterval(refreshGateway, 10000);
+  // ------------------------------------------------------ Sirène d'alarme (son)
+  /*
+   * Le buzzer physique de l'ESP32 émet son propre son. Dans le navigateur, on
+   * reproduit une sirène avec la Web Audio API dès que l'état CONFIRMÉ du buzzer
+   * est "alarme active". Les navigateurs bloquent le son tant que l'utilisateur
+   * n'a pas interagi avec la page : le premier clic (n'importe où) le débloque.
+   */
+  const siren = (() => {
+    let ctx = null, nodes = null, wanted = false;
+    let muted = localStorage.getItem("sh-sound") === "off";
+    const btn = document.getElementById("sound-btn");
+
+    function ensureCtx() {
+      if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      return ctx;
+    }
+    function startTone() {
+      const c = ensureCtx(); if (!c || nodes) return;
+      // Deux oscillateurs balayés par un LFO : son de sirène « deux tons »
+      const gain = c.createGain(); gain.gain.value = 0;
+      gain.gain.linearRampToValueAtTime(0.12, c.currentTime + 0.15);
+      const osc = c.createOscillator(); osc.type = "sawtooth"; osc.frequency.value = 880;
+      const osc2 = c.createOscillator(); osc2.type = "square"; osc2.frequency.value = 880;
+      const lfo = c.createOscillator(); lfo.type = "square"; lfo.frequency.value = 2.2;   // alternance 2,2 Hz
+      const lfoGain = c.createGain(); lfoGain.gain.value = 260;
+      lfo.connect(lfoGain); lfoGain.connect(osc.frequency); lfoGain.connect(osc2.frequency);
+      const filter = c.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 2400;
+      osc.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(c.destination);
+      [osc, osc2, lfo].forEach((o) => o.start());
+      nodes = { gain, osc, osc2, lfo };
+    }
+    function stopTone() {
+      if (!nodes || !ctx) return;
+      const n = nodes; nodes = null;
+      n.gain.gain.cancelScheduledValues(ctx.currentTime);
+      n.gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.15);
+      setTimeout(() => [n.osc, n.osc2, n.lfo].forEach((o) => { try { o.stop(); } catch { /* déjà arrêté */ } }), 250);
+    }
+    function apply() {
+      if (wanted && !muted) startTone(); else stopTone();
+      if (btn) {
+        btn.innerHTML = `<i class="bi ${muted ? "bi-volume-mute" : wanted ? "bi-volume-up-fill" : "bi-volume-up"}"></i>`;
+        btn.classList.toggle("alarm-on", wanted && !muted);
+        btn.title = muted ? "Son de l'alarme coupé (cliquer pour réactiver)" : "Son de l'alarme activé (cliquer pour couper)";
+      }
+    }
+    let warned = false;
+    function set(active) {
+      if (active && !wanted && !muted && (!ctx || ctx.state !== "running") && !warned) {
+        warned = true;
+        toast("Cliquez n'importe où sur la page pour autoriser le son de la sirène.", "warning", "Alarme active");
+      }
+      wanted = !!active; apply();
+    }
+    // Premier geste de l'utilisateur → déblocage de l'audio
+    ["pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (ensureCtx() && wanted) apply(); }, { passive: true }));
+    btn?.addEventListener("click", () => { muted = !muted; localStorage.setItem("sh-sound", muted ? "off" : "on"); ensureCtx(); apply(); });
+    apply();
+    return { set };
+  })();
+
+  /** Met à jour la sirène à partir de la liste des dispositifs (état confirmé). */
+  function syncAlarm(devices) {
+    const buz = (devices || []).find((d) => d.key === "buzzer");
+    siren.set(!!(buz && buz.online && buz.state && buz.state.alarm === "on"));
   }
 
-  return { api, esc, toast, fmtDate, fmtTime, relTime, pill, withLoading, role, username, DEVICE_NAMES, CATEGORY, RESULT, SEVERITY };
+  if (role) {
+    pollNotifications(); setInterval(pollNotifications, 5000);
+    refreshGateway(); setInterval(refreshGateway, 3000);
+  }
+
+  return { syncAlarm, api, esc, toast, fmtDate, fmtTime, relTime, pill, withLoading, role, username, DEVICE_NAMES, CATEGORY, RESULT, SEVERITY };
 })();

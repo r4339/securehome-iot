@@ -52,7 +52,7 @@ Fichiers ajoutés ou modifiés :
 .venv\Scripts\python run.py
 ```
 
-Ouvrir **http://127.0.0.1:5000** et se connecter (`admin` / `Admin@2026!`).
+Ouvrir **http://127.0.0.1:5000** et se connecter (`admin@securehome.local` / `Admin@2026!`).
 
 **Vérification :** dans le menu de gauche, un lien **« Maison 3D »** apparaît sous « Dispositifs IoT ».
 
@@ -127,7 +127,7 @@ Panneau **Démonstration sécurité** :
    **sans cookie de session**, comme le ferait un attaquant présent sur le réseau.
    → Résultat : `HTTP 401 — Authentification requise`, la porte 3D ne bouge pas, et la tentative
    apparaît dans **Alertes récentes** et dans le **Journal**.
-2. **Commande hors de mes droits** (connecté en `user`) : ouverture de porte → `HTTP 403`, refus RBAC journalisé.
+2. **Commande hors de mes droits** (connecté en `user@securehome.local`) : ouverture de porte → `HTTP 403`, refus RBAC journalisé.
 3. **Message ESP32 falsifié** (admin, simulation) : un faux ACK « porte ouverte » avec une
    signature HMAC invalide est injecté → rejeté, la 3D ne change pas.
 4. Bonus — **perte de liaison** : Centre de sécurité › Laboratoire › couper « Porte ».

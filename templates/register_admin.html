@@ -1,0 +1,72 @@
+{% extends "auth_base.html" %}
+{% block title %}Demande de compte administrateur{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+{% if done %}
+  <div class="text-center py-3">
+    <div class="kpi-icon tint-green mx-auto mb-3" style="width:60px;height:60px;font-size:26px"><i class="bi bi-envelope-check"></i></div>
+    <h1 class="auth-title">Demande enregistrée</h1>
+    <p class="text-2">{{ message }}</p>
+    <ol class="text-start text-2 mx-auto" style="max-width:440px;font-size:13px">
+      <li>Vérification de votre adresse e-mail (lien reçu).</li>
+      <li>Vérification de votre téléphone (code à 6 chiffres).</li>
+      <li>Examen de votre justificatif de propriété par un vérificateur habilité.</li>
+      <li>Activation de votre compte après approbation finale.</li>
+    </ol>
+    <a class="btn-x btn-primary-x mt-2" href="{{ url_for('auth.login') }}"><i class="bi bi-arrow-left"></i> Retour à la connexion</a>
+  </div>
+{% else %}
+  <span class="pill pill-violet mb-3"><i class="bi bi-shield-lock"></i> Compte administrateur — accès sous vérification</span>
+  <h1 class="auth-title">Demander l'administration d'une maison</h1>
+  <p class="text-2 mb-3">Réservé au <strong>propriétaire</strong> ou à une personne <strong>légalement autorisée</strong> à gérer la maison.
+    Le compte n'est activé qu'après vérification de l'e-mail, du téléphone et de la propriété, puis approbation par un vérificateur.</p>
+  <div class="alert-x info mb-3"><i class="bi bi-info-circle"></i><div>La saisie d'un numéro de titre foncier ne prouve pas la propriété :
+    votre justificatif sera examiné par une personne habilitée. Toute déclaration incohérente entraîne le refus ou la suspension de la demande.</div></div>
+
+  {% if errors %}<div class="alert-x error mb-3"><i class="bi bi-exclamation-octagon"></i><div>{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate class="js-signup">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="section-label">Identité</div>
+    <div class="row g-3">
+      <div class="col-sm-6"><label class="form-label-x" for="prenom">Prénom</label>
+        <input class="input-x" id="prenom" name="prenom" value="{{ v.prenom or '' }}" maxlength="50" autocomplete="given-name" required></div>
+      <div class="col-sm-6"><label class="form-label-x" for="nom">Nom</label>
+        <input class="input-x" id="nom" name="nom" value="{{ v.nom or '' }}" maxlength="50" autocomplete="family-name" required></div>
+      <div class="col-sm-7"><label class="form-label-x" for="email">Adresse e-mail</label>
+        <input class="input-x" id="email" name="email" type="email" value="{{ v.email or '' }}" maxlength="254" autocomplete="email" required></div>
+      <div class="col-sm-5"><label class="form-label-x" for="telephone">Téléphone (WhatsApp)</label>
+        <input class="input-x" id="telephone" name="telephone" type="tel" value="{{ v.telephone or '' }}" maxlength="20" placeholder="+212612345678" autocomplete="tel" required></div>
+      <div class="col-sm-6"><label class="form-label-x" for="password">Mot de passe</label>
+        <input class="input-x" id="password" name="password" type="password" maxlength="128" autocomplete="new-password" required></div>
+      <div class="col-sm-6"><label class="form-label-x" for="password2">Confirmation</label>
+        <input class="input-x" id="password2" name="password2" type="password" maxlength="128" autocomplete="new-password" required></div>
+      <div class="col-12">
+        <div class="pw-meter"><div></div><div></div><div></div><div></div><div></div></div>
+        <div class="text-3" style="font-size:11.5px">10 caractères min., majuscule, minuscule, chiffre et caractère spécial. <span class="pw-match"></span></div>
+      </div>
+    </div>
+
+    <div class="section-label mt-4">Maison à administrer</div>
+    <div class="row g-3">
+      <div class="col-sm-6"><label class="form-label-x" for="titre_foncier">Numéro du titre foncier</label>
+        <input class="input-x mono" id="titre_foncier" name="titre_foncier" maxlength="40" placeholder="ex. TF-12345/07" autocomplete="off" required></div>
+      <div class="col-sm-6"><label class="form-label-x" for="type_demande">Votre qualité</label>
+        <select class="select-x" id="type_demande" name="type_demande" required>
+          <option value="">— Choisir —</option>
+          <option value="proprietaire">Propriétaire</option>
+          <option value="gestionnaire">Gestionnaire autorisé (mandat, tutelle…)</option>
+        </select></div>
+      <div class="col-12"><label class="form-label-x" for="justificatif">Justificatif <span class="text-3">(titre foncier, acte de propriété ou mandat de gestion — PDF, PNG ou JPG, 5 Mo max.)</span></label>
+        <input class="input-x" id="justificatif" name="justificatif" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required></div>
+      <div class="col-12"><label class="check-x"><input type="checkbox" name="declaration" value="1">
+        Je certifie sur l'honneur être propriétaire de cette maison ou légalement autorisé(e) à la gérer, et que les informations fournies sont exactes.</label></div>
+    </div>
+    <button class="btn-x btn-primary-x w-100 mt-4" style="padding:12px"><i class="bi bi-send-check"></i> Envoyer ma demande</button>
+  </form>
+  <div class="mt-4 text-center" style="font-size:13px"><a href="{{ url_for('auth.login') }}">J'ai déjà un compte</a>
+    · <a href="{{ url_for('auth.register_user') }}">Créer un compte utilisateur</a></div>
+  <p class="text-3 mt-3 mb-0" style="font-size:11.5px"><i class="bi bi-lock"></i> Le numéro de titre foncier et le justificatif sont chiffrés,
+    accessibles uniquement aux vérificateurs habilités, et chaque consultation est journalisée.</p>
+{% endif %}
+{% endblock %}

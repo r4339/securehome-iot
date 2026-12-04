@@ -23,7 +23,7 @@ const INFO = {
 };
 const ACTION_LABELS = { on: "Allumer", off: "Éteindre", open: "Ouvrir", close: "Fermer", arm: "Armer", disarm: "Désarmer" };
 
-let house, devices = [], transport = null, selected = null, busy = new Set();
+let house, devices = [], transport = null, world = null, selected = null, busy = new Set();
 
 // ------------------------------------------------------------------ Démarrage
 try {
@@ -37,8 +37,10 @@ try {
 async function refresh() {
   try {
     const d = await api("/api/devices");
-    devices = d.devices; transport = d.transport;
-    house?.update(devices, transport);
+    devices = d.devices; transport = d.transport; world = d.world;
+    house?.update(devices, transport, world);
+    renderVisitor();
+    SH.syncAlarm(devices);          // sirène sonore synchronisée avec le buzzer 3D
     renderSource(); renderControls(); renderSensors();
     if (selected) showPopup(selected, null, true);
   } catch (e) { /* message déjà géré par SH.api (session expirée → login) */ }
@@ -180,6 +182,27 @@ if (house) {
   toggle("t-wires", (v) => house.setWiresVisible(v));
   $("t-reset").addEventListener("click", () => house.resetView());
 }
+
+// ------------------------------------------------------------------ Personnage virtuel (simulation)
+function renderVisitor() {
+  const box = $("visitor-status"); if (!box || !world) return;
+  const v = world.visitor, pir = devices.find((x) => x.key === "pir"), buz = devices.find((x) => x.key === "buzzer");
+  const inZone = v.distance <= world.pir_range;
+  box.innerHTML = `Distance à la porte : <strong class="text-2">${v.distance.toFixed(1)} m</strong>
+    · zone du PIR : ${world.pir_range} m · ${inZone ? `<span style="color:var(--amber)">dans la zone</span>` : "hors zone"}<br>
+    Capteur : ${pir?.online ? (pir.state.motion ? `<span style="color:var(--red)">mouvement détecté</span>` : "aucun mouvement") : "hors ligne"}
+    · Surveillance : ${buz?.online ? (buz.state.armed ? `<span style="color:var(--violet)">armée</span> (alerte + sirène)` : "désarmée (simple notification)") : "—"}`;
+  $("visitor-approach").disabled = v.target < 1;
+  $("visitor-leave").disabled = v.target > 1 && !v.moving;
+}
+async function moveVisitor(action) {
+  try {
+    const r = await api("/api/simulation/visitor", { method: "POST", body: { action } });
+    world = r.world; house?.update(devices, transport, world); renderVisitor();
+  } catch (e) { toast(e.message, "error"); }
+}
+$("visitor-approach")?.addEventListener("click", () => moveVisitor("approach"));
+$("visitor-leave")?.addEventListener("click", () => moveVisitor("leave"));
 
 // ------------------------------------------------------------------ Démonstration sécurité
 function demoLine(ok, title, detail) {

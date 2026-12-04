@@ -64,3 +64,8 @@
   .h3d-tool span { display: none; }
   .h3d-popup { left: 12px !important; right: 12px; bottom: 12px; top: auto !important; width: auto; }
 }
+
+/* Étiquette du personnage virtuel */
+.h3d-visitor { font: 600 10.5px var(--font); color: #ffd28a; background: rgba(10,16,38,.8); border: 1px dashed rgba(245,184,65,.6);
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
+.hide-labels .h3d-visitor { display: none; }

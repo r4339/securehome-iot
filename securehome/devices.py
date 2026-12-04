@@ -69,6 +69,76 @@ class VirtualESP32:
         # Lien radio simulé par dispositif (l'admin peut le couper pour la démo).
         self.link = {k: True for k in self.state}
         self._t0 = time.time()
+        # --- Monde virtuel : un visiteur (personnage 3D) sur l'allée de l'entrée.
+        # distance = mètres entre le visiteur et la porte. Le PIR (monté à l'extérieur
+        # au-dessus de la porte) « voit » uniquement ce qui entre dans sa zone.
+        self.visitor = {"distance": self.VISITOR_START, "target": self.VISITOR_START}
+        self._last_presence = 0.0
+        self._lock = threading.Lock()
+        threading.Thread(target=self._world_loop, daemon=True, name="virtual-world").start()
+
+    # Paramètres du monde simulé (mètres, secondes)
+    VISITOR_START = 7.5      # position de départ sur l'allée
+    VISITOR_NEAR = 0.7       # arrêt devant la porte
+    VISITOR_SPEED = 1.1      # vitesse de marche
+    PIR_RANGE = 3.2          # portée utile du HC-SR501 dans l'axe de l'allée
+    PIR_HOLD = 3.0           # temporisation du HC-SR501 après la dernière détection
+
+    def set_visitor(self, action: str):
+        with self._lock:
+            self.visitor["target"] = self.VISITOR_NEAR if action == "approach" else self.VISITOR_START
+
+    def world_state(self) -> dict:
+        v = self.visitor
+        return {"visitor": {"distance": round(v["distance"], 2), "target": v["target"],
+                            "moving": abs(v["target"] - v["distance"]) > 0.01, "speed": self.VISITOR_SPEED},
+                "pir_range": self.PIR_RANGE}
+
+    def _send(self, payload: dict):
+        self.hub.handle_device_message(sign_payload({**payload, "simulated": True}, self.key))
+
+    def _world_loop(self):
+        """Fait marcher le visiteur et applique la physique (simplifiée) du capteur PIR.
+        C'est le CAPTEUR qui décide : il signale un mouvement dans sa zone, sans savoir
+        qui est la personne (un PIR ne reconnaît ni n'identifie personne)."""
+        dt = 0.2
+        while True:
+            time.sleep(dt)
+            try:
+                with self._lock:
+                    v = self.visitor
+                    step = self.VISITOR_SPEED * dt
+                    if abs(v["target"] - v["distance"]) <= step:
+                        moving = abs(v["target"] - v["distance"]) > 0
+                        v["distance"] = v["target"]
+                    else:
+                        moving = True
+                        v["distance"] += step if v["target"] > v["distance"] else -step
+                    in_zone = v["distance"] <= self.PIR_RANGE
+                if not self.link["pir"]:
+                    continue
+                now = time.time()
+                # Le PIR détecte un CHANGEMENT infrarouge : une personne qui bouge dans la zone
+                # (ou qui vient de s'y arrêter, pendant la temporisation).
+                if in_zone and moving:
+                    self._last_presence = now
+                if in_zone and (moving or now - self._last_presence < self.PIR_HOLD):
+                    if not self.state["pir"]["motion"]:
+                        self.state["pir"] = {"motion": True, "last_motion": now_iso()}
+                        self._send({"type": "telemetry", "device": "pir", **self.state["pir"]})
+                        self._local_alarm_rule()
+                elif self.state["pir"]["motion"] and now - self._last_presence >= self.PIR_HOLD:
+                    self.state["pir"]["motion"] = False
+                    self._send({"type": "telemetry", "device": "pir", **self.state["pir"]})
+            except Exception:
+                log.exception("Erreur dans le monde virtuel")
+
+    def _local_alarm_rule(self):
+        """Même règle que le firmware : mouvement + surveillance armée → sirène locale."""
+        buz = self.state["buzzer"]
+        if buz["armed"] and buz["alarm"] != "on" and self.link["buzzer"]:
+            buz["alarm"] = "on"
+            self._send({"type": "state", "device": "buzzer", "state": dict(buz), "reason": "pir"})
 
     def _lcd_lines(self) -> dict:
         """Texte affiché par l'écran LCD 16x2, calculé (comme sur le vrai ESP32)
@@ -134,15 +204,10 @@ class VirtualESP32:
         if self.link["lcd"]:
             self.hub.handle_device_message(sign_payload(
                 {"type": "telemetry", "device": "lcd", **self._lcd_lines(), "simulated": True}, self.key))
-        if self.link["pir"]:
-            motion = random.random() < 0.08
-            if motion:
-                self.state["pir"] = {"motion": True, "last_motion": now_iso()}
-            elif self.state["pir"]["motion"]:
-                self.state["pir"]["motion"] = False
-            if motion or n % 2 == 0:
-                self.hub.handle_device_message(sign_payload(
-                    {"type": "telemetry", "device": "pir", **self.state["pir"], "simulated": True}, self.key))
+        # PIR : plus de mouvements aléatoires. Les détections viennent uniquement du
+        # visiteur virtuel (voir _world_loop). Ici, simple rappel périodique de l'état.
+        if self.link["pir"] and n % 2 == 0:
+            self._send({"type": "telemetry", "device": "pir", **self.state["pir"]})
 
 
 class MqttTransport:
@@ -178,6 +243,7 @@ class MqttTransport:
             client.subscribe(f"{self.base}/ack/+", qos=1)
             client.subscribe(f"{self.base}/telemetry/+", qos=1)
             client.subscribe(f"{self.base}/heartbeat", qos=1)
+            client.subscribe(f"{self.base}/state/+", qos=1)
 
     def _on_message(self, _client, _userdata, msg):
         try:
@@ -207,6 +273,8 @@ class DeviceHub:
         self.lock = threading.Lock()
         self.conn = connect(self.db_path)
         self.stats = {"published": 0, "received": 0, "rejected": 0, "last_message": None}
+        self.notifier = app.extensions["notifier"]
+        self._online = {}            # dernier état de connexion connu (détection des déconnexions)
 
         if cfg["MQTT_ENABLED"] and not self.simulation:
             self.transport = MqttTransport(self, cfg)
@@ -226,6 +294,7 @@ class DeviceHub:
             try:
                 self.transport.tick(n)
                 self._expire_commands()
+                self._check_connectivity()
                 if n % 60 == 0:
                     self._purge_old_readings()
             except Exception:  # la boucle ne doit jamais mourir
@@ -261,16 +330,44 @@ class DeviceHub:
                                      (limit,)).fetchall()
             for r in rows:
                 self.conn.execute("UPDATE commands SET status='timeout' WHERE id=?", (r["id"],))
-                log_event(self.conn, "command", "Commande non confirmée (timeout)", "info", "suspect",
-                          username=r["username"], device_key=r["device_key"],
-                          details={"command_id": r["id"]})
+                self.alert("anomalie_dispositif", f"Commande n°{r['id']} de {r['username']} non confirmée par le "
+                                                  f"dispositif après {self.ack_timeout} s.", r["device_key"])
             self.conn.commit()
 
     # -- messages entrants -------------------------------------------------
-    def security_event(self, action, details=None):
+    def alert(self, alert_type, description, device_key=None, gravite=None):
+        """Alerte de sécurité (journal + WhatsApp selon les règles). À appeler sous self.lock."""
+        self.notifier.raise_alert(self.conn, alert_type, description, device_key=device_key, gravite=gravite,
+                                  simulated=self.simulation)
+
+    def security_event(self, action, details=None, forged=False):
         with self.lock:
             self.stats["rejected"] += 1
-            log_event(self.conn, "security", action, "denied", "suspect", details=details)
+            device = (details or {}).get("device") if isinstance(details, dict) else None
+            device = device if isinstance(device, str) and device in self._keys() else None
+            if forged:
+                # Signature invalide / rejeu : quelqu'un tente d'injecter de faux messages
+                self.alert("securite", f"{action}. Message ignoré (intégrité HMAC non vérifiée).", device)
+            else:
+                self.alert("anomalie_dispositif", action, device, gravite="faible")
+
+    def _keys(self):
+        return {r[0] for r in self.conn.execute("SELECT key FROM devices")}
+
+    def _check_connectivity(self):
+        """Détecte les DÉCONNEXIONS inattendues : passage « en ligne » → « hors ligne »."""
+        with self.lock:
+            rows = self.conn.execute("SELECT key, name, last_seen FROM devices").fetchall()
+            for r in rows:
+                online = self.is_online(r["last_seen"])
+                prev = self._online.get(r["key"])
+                self._online[r["key"]] = online
+                if prev is True and not online:
+                    self.alert("deconnexion", f"{r['name']} ne répond plus (aucun signal depuis "
+                                              f"{self.online_timeout} s).", r["key"])
+                elif prev is False and online:
+                    log_event(self.conn, "system", f"{r['name']} : liaison rétablie", "info", "normal",
+                              device_key=r["key"])
 
     def handle_device_message(self, msg: dict, verified: bool = False):
         """Point d'entrée UNIQUE des données provenant des dispositifs.
@@ -283,7 +380,7 @@ class DeviceHub:
         ok, reason = (True, "ok") if verified else verify_payload(dict(msg), self.hmac_key, self.max_skew)
         if not ok:
             return self.security_event(f"Message dispositif rejeté : {reason}",
-                                       {"device": msg.get("device"), "type": msg.get("type")})
+                                       {"device": msg.get("device"), "type": msg.get("type")}, forged=True)
         self.stats["received"] += 1
         self.stats["last_message"] = now_iso()
         mtype = msg.get("type")
@@ -301,8 +398,8 @@ class DeviceHub:
                                         (msg.get("cmd_nonce"),)).fetchone()
                 if row is None:
                     self.stats["rejected"] += 1
-                    log_event(self.conn, "security", "ACK sans commande correspondante", "denied", "suspect",
-                              device_key=device)
+                    self.alert("securite", "Acquittement reçu sans commande correspondante (rejeu ou injection ?).",
+                               device if device in self._keys() else None, gravite="moyen")
                 else:
                     status = "acked" if msg.get("ok") else "failed"
                     self.conn.execute("UPDATE commands SET status=?, acked_at=? WHERE id=?", (status, ts, row["id"]))
@@ -317,6 +414,15 @@ class DeviceHub:
                     if device == "buzzer" and msg.get("state", {}).get("alarm") == "on":
                         log_event(self.conn, "security", "Alarme sonore déclenchée", "info", "suspect",
                                   username=row["username"], device_key="buzzer")
+            elif mtype == "state":
+                # Changement d'état décidé localement par l'ESP32 (ex. sirène déclenchée par le PIR)
+                device, state = msg.get("device"), msg.get("state")
+                if device in ("led", "led2", "door", "servo", "buzzer") and isinstance(state, dict):
+                    self.conn.execute("UPDATE devices SET state=?, last_seen=? WHERE key=?",
+                                      (json.dumps(state), ts, device))
+                    if device == "buzzer" and state.get("alarm") == "on":
+                        log_event(self.conn, "security", "Sirène déclenchée localement par l'ESP32 (détection PIR)",
+                                  "info", "suspect", device_key="buzzer")
             elif mtype == "telemetry":
                 device = msg.get("device")
                 if device == "dht11":
@@ -324,8 +430,8 @@ class DeviceHub:
                     if not (isinstance(t, (int, float)) and isinstance(h, (int, float))
                             and -40 <= t <= 85 and 0 <= h <= 100):
                         self.stats["rejected"] += 1
-                        log_event(self.conn, "security", "Mesure DHT11 hors plage rejetée", "denied",
-                                  "suspect", device_key="dht11", details={"t": t, "h": h})
+                        self.alert("anomalie_dispositif", f"Mesure DHT11 hors plage rejetée (T={t}, H={h}) : capteur "
+                                                          "défaillant ou données falsifiées.", "dht11")
                     else:
                         self.conn.execute(
                             "INSERT INTO sensor_readings (ts, temperature, humidity, simulated) VALUES (?,?,?,?)",
@@ -342,8 +448,8 @@ class DeviceHub:
                                           (json.dumps({"line1": l1, "line2": l2}), ts))
                     else:
                         self.stats["rejected"] += 1
-                        log_event(self.conn, "security", "Contenu LCD invalide rejeté", "denied", "suspect",
-                                  device_key="lcd")
+                        self.alert("anomalie_dispositif", "Contenu LCD invalide rejeté (plus de 16 caractères).",
+                                   "lcd", gravite="faible")
                 elif device == "pir":
                     state = {"motion": bool(msg.get("motion")), "last_motion": msg.get("last_motion")}
                     prev = self.conn.execute("SELECT state FROM devices WHERE key='pir'").fetchone()
@@ -353,9 +459,14 @@ class DeviceHub:
                     if state["motion"] and not prev_state.get("motion"):
                         buzzer = self.conn.execute("SELECT state FROM devices WHERE key='buzzer'").fetchone()
                         armed = json.loads(buzzer["state"]).get("armed", False) if buzzer else False
-                        log_event(self.conn, "sensor", "Mouvement détecté (PIR)" +
-                                  (" — alarme armée" if armed else ""), "info",
-                                  "suspect" if armed else "normal", device_key="pir")
+                        origin = "PIR virtuel (simulation)" if msg.get("simulated") else "capteur PIR"
+                        if armed:
+                            # Règle : mouvement pendant la surveillance → intrusion potentielle
+                            self.alert("intrusion", f"Mouvement détecté devant l'entrée par le {origin} alors que la "
+                                                    "surveillance est armée.", "pir")
+                        else:
+                            log_event(self.conn, "sensor", f"Mouvement détecté devant l'entrée ({origin})",
+                                      "info", "normal", device_key="pir")
             self.conn.commit()
 
     # -- lecture -----------------------------------------------------------
@@ -392,6 +503,15 @@ class DeviceHub:
             return False
         self.transport.link[device_key] = up
         return True
+
+    def set_visitor(self, action: str) -> bool:
+        if not isinstance(self.transport, VirtualESP32) or action not in ("approach", "leave"):
+            return False
+        self.transport.set_visitor(action)
+        return True
+
+    def world_state(self):
+        return self.transport.world_state() if isinstance(self.transport, VirtualESP32) else None
 
     def sim_links(self) -> dict:
         return dict(self.transport.link) if isinstance(self.transport, VirtualESP32) else {}

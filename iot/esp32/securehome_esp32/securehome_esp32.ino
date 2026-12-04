@@ -8,7 +8,7 @@
  *   LED salon ...... GPIO 2      Buzzer actif ..... GPIO 25
  *   LED chambre .... GPIO 26     Servo SG90 ....... GPIO 18 (porte)
  *   DHT11 .......... GPIO 4      LCD 16x2 I2C ..... SDA 21 / SCL 22 (adresse 0x27)
- *   PIR HC-SR501 ... GPIO 27
+ *   PIR HC-SR501 ... GPIO 27     (monté à l'EXTÉRIEUR, au-dessus de la porte, orienté vers l'allée)
  *
  * Bibliothèques (Gestionnaire de bibliothèques Arduino) :
  *   PubSubClient (Nick O'Leary), ArduinoJson v7, DHT sensor library (Adafruit),
@@ -183,6 +183,20 @@ void updateLcd() {
   publishSigned(String(BASE) + "/telemetry/lcd", doc);
 }
 
+/* Signale un changement d'état décidé localement par l'ESP32 (ex. sirène
+   déclenchée par le PIR). Clés triées : device, nonce, state{alarm, armed}, ts, type. */
+void sendBuzzerState() {
+  JsonDocument doc;
+  doc["device"] = "buzzer";
+  doc["nonce"] = newNonce();
+  JsonObject st = doc["state"].to<JsonObject>();
+  st["alarm"] = alarmOn ? "on" : "off";
+  st["armed"] = armed;
+  doc["ts"] = (long)time(nullptr);
+  doc["type"] = "state";
+  publishSigned(String(BASE) + "/state/buzzer", doc);
+}
+
 void sendPir() {
   JsonDocument doc;
   doc["device"] = "pir";
@@ -288,7 +302,10 @@ void loop() {
     motion = m;
     if (motion) {
       lastMotionIso = isoNow();
-      if (armed) { alarmOn = true; digitalWrite(PIN_BUZZER, HIGH); }   // intrusion → alarme locale
+      if (armed && !alarmOn) {                // intrusion → sirène locale immédiate (même sans réseau)
+        alarmOn = true; digitalWrite(PIN_BUZZER, HIGH);
+        sendBuzzerState();
+      }
     }
     sendPir();
   }

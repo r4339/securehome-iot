@@ -12,12 +12,13 @@ import json
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, Response, current_app, g, jsonify, request
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
+from .crypto import mask_phone
 from .db import get_db, log_event, now_iso
 from .devices import ACTIONS
-from .security import (PERMISSIONS, ROLE_LABELS, clean_text, client_ip, has_permission,
-                       password_policy_errors, permission_required, validate_username, verify_payload)
+from .security import (PERMISSIONS, ROLE_LABELS, clean_text, client_ip, has_permission, password_policy_errors,
+                       perm_role, permission_required, verify_payload)
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -36,6 +37,11 @@ def fail(message, status=400):
     return resp
 
 
+def my_devices(db):
+    """Dispositifs des maisons auxquelles le compte a accès (périmètre vérifié côté serveur)."""
+    return [d for d in hub().snapshot(db) if d["maison_id"] in g.user["maisons"]]
+
+
 def since(**delta) -> str:
     return (datetime.now(timezone.utc) - timedelta(**delta)).replace(microsecond=0).isoformat()
 
@@ -47,9 +53,46 @@ def since(**delta) -> str:
 @permission_required("dashboard:view")
 def me():
     u = g.user
-    return ok(user={"username": u["username"], "full_name": u["full_name"], "role": u["role"],
-                    "role_label": ROLE_LABELS[u["role"]],
-                    "permissions": sorted(PERMISSIONS[u["role"]])})
+    db = get_db()
+    houses = [dict(h) for h in db.execute(
+        f"SELECT maison_id, libelle, adresse, titre_masque FROM maisons WHERE maison_id IN ({','.join('?' * len(u['maisons'])) or 'NULL'})",
+        u["maisons"])]
+    if u["role"] == "admin":
+        r = db.execute("SELECT email_verified, telephone_verified, date_creation, last_login, whatsapp_alertes"
+                       " FROM administrateurs WHERE admin_id=?", (u["id"],)).fetchone()
+    else:
+        r = db.execute("SELECT email_verified, 0 AS telephone_verified, date_creation, last_login, 0 AS whatsapp_alertes"
+                       " FROM utilisateurs WHERE user_id=?", (u["id"],)).fetchone()
+    return ok(user={"email": u["email"], "nom": u["nom"], "prenom": u["prenom"], "full_name": u["full_name"],
+                    "telephone": mask_phone(u["telephone"]) if u["telephone"] else None,
+                    "role": u["role"], "role_label": ROLE_LABELS[perm_role(u)], "niveau": u["niveau"],
+                    "email_verified": bool(r["email_verified"]), "telephone_verified": bool(r["telephone_verified"]),
+                    "whatsapp_alertes": bool(r["whatsapp_alertes"]),
+                    "date_creation": r["date_creation"], "last_login": r["last_login"], "maisons": houses,
+                    "permissions": sorted(PERMISSIONS[perm_role(u)])})
+
+
+@bp.put("/me/password")
+@permission_required("account:self")
+def change_password():
+    db, u = get_db(), g.user
+    body = request.get_json(silent=True) or {}
+    table, idcol = ("administrateurs", "admin_id") if u["role"] == "admin" else ("utilisateurs", "user_id")
+    row = db.execute(f"SELECT password_hash FROM {table} WHERE {idcol}=?", (u["id"],)).fetchone()
+    if not check_password_hash(row["password_hash"], str(body.get("current", ""))[:128]):
+        log_event(db, "auth", "Changement de mot de passe refusé (mot de passe actuel incorrect)", "denied", "suspect",
+                  username=u["username"], ip=client_ip())
+        return fail("Mot de passe actuel incorrect.", 403)
+    new = str(body.get("new", ""))[:128]
+    errs = password_policy_errors(new)
+    if errs:
+        return fail("Mot de passe trop faible : " + ", ".join(errs) + ".")
+    if new != body.get("confirm"):
+        return fail("Les deux mots de passe ne correspondent pas.")
+    db.execute(f"UPDATE {table} SET password_hash=? WHERE {idcol}=?", (generate_password_hash(new), u["id"]))
+    db.commit()
+    log_event(db, "auth", "Mot de passe modifié", "authorized", "normal", username=u["username"], ip=client_ip())
+    return ok()
 
 
 # ---------------------------------------------------------------------------
@@ -63,7 +106,8 @@ def security_posture(db, devices):
                         (since(hours=24),)).fetchone()[0]
     suspect = db.execute("SELECT COUNT(*) FROM events WHERE severity='suspect' AND acknowledged=0 AND ts>=?",
                          (since(hours=24),)).fetchone()[0]
-    locked = db.execute("SELECT COUNT(*) FROM users WHERE locked_until > ?", (now_iso(),)).fetchone()[0]
+    locked = db.execute("SELECT (SELECT COUNT(*) FROM administrateurs WHERE locked_until > ?)"
+                        " + (SELECT COUNT(*) FROM utilisateurs WHERE locked_until > ?)", (now_iso(), now_iso())).fetchone()[0]
     offline = sum(1 for d in devices if not d["online"])
     if denied:
         score -= min(25, denied * 3)
@@ -91,7 +135,7 @@ def security_posture(db, devices):
 @permission_required("dashboard:view")
 def dashboard():
     db = get_db()
-    devices = hub().snapshot(db)
+    devices = my_devices(db)
     dht = next((d for d in devices if d["key"] == "dht11"), None)
     last = db.execute("SELECT ts, username, device_key, action, result, severity FROM events "
                       "ORDER BY id DESC LIMIT 1").fetchone()
@@ -119,6 +163,8 @@ def readings():
     delta = {"15m": {"minutes": 15}, "1h": {"hours": 1}, "6h": {"hours": 6}, "24h": {"hours": 24}}.get(window)
     if delta is None:
         return fail("Plage invalide.")
+    if not any(d["key"] == "dht11" for d in my_devices(get_db())):
+        return ok(points=[], simulated=hub().simulation)
     rows = get_db().execute("SELECT ts, temperature, humidity FROM sensor_readings WHERE ts>=? ORDER BY ts",
                             (since(**delta),)).fetchall()
     # Sous-échantillonnage pour garder des graphiques fluides (≤ 180 points)
@@ -133,11 +179,10 @@ def readings():
 @bp.get("/devices")
 @permission_required("devices:view")
 def devices():
-    role = g.user["role"]
-    items = hub().snapshot(get_db())
+    items = my_devices(get_db())
     for d in items:
-        d["can_control"] = bool(d["actions"]) and has_permission(role, f"devices:control:{d['key']}")
-    return ok(devices=items, transport=hub().transport_status())
+        d["can_control"] = bool(d["actions"]) and has_permission(g.user, f"devices:control:{d['key']}")
+    return ok(devices=items, transport=hub().transport_status(), world=hub().world_state())
 
 
 @bp.post("/devices/<key>/command")
@@ -151,7 +196,7 @@ def device_command(key):
                   "denied", "suspect", username=user, ip=client_ip())
         return fail("Dispositif inconnu ou non pilotable.", 404)
     # 2) RBAC : permission spécifique au dispositif
-    if not has_permission(g.user["role"], f"devices:control:{key}"):
+    if not has_permission(g.user, f"devices:control:{key}"):
         log_event(db, "command", f"Commande refusée (droits insuffisants) → {key}", "denied", "denied",
                   username=user, device_key=key, ip=client_ip())
         return fail("Votre rôle ne permet pas de piloter ce dispositif.", 403)
@@ -164,6 +209,10 @@ def device_command(key):
         return fail("Action non autorisée pour ce dispositif.")
     # 4) Le dispositif doit être confirmé en ligne
     dev = next((d for d in hub().snapshot(db) if d["key"] == key), None)
+    if dev and dev["maison_id"] not in g.user["maisons"]:
+        log_event(db, "command", f"Commande refusée : maison non autorisée → {key}", "denied", "denied",
+                  username=user, device_key=key, ip=client_ip())
+        return fail("Vous n'avez pas d'autorisation sur la maison de ce dispositif.", 403)
     if not dev or not dev["online"]:
         log_event(db, "command", "Commande non envoyée : dispositif hors ligne", "denied", "normal",
                   username=user, device_key=key, ip=client_ip())
@@ -207,7 +256,7 @@ def device_ingest():
 @permission_required("security:view")
 def security_center():
     db = get_db()
-    devices = hub().snapshot(db)
+    devices = my_devices(db)
     day = since(hours=24)
     att = db.execute("SELECT SUM(success), SUM(1-success), COUNT(DISTINCT ip) FROM login_attempts WHERE ts>=?",
                      (day,)).fetchone()
@@ -224,8 +273,9 @@ def security_center():
     hourly = db.execute(
         "SELECT substr(ts,1,13) h, SUM(result='authorized') a, SUM(result='denied') d FROM events "
         "WHERE ts>=? GROUP BY h ORDER BY h", (since(hours=12),)).fetchall()
-    sessions = db.execute("SELECT username, role, last_login, locked_until, failed_attempts FROM users ORDER BY username"
-                          ).fetchall()
+    sessions = db.execute("SELECT email AS username, 'admin' AS role, last_login, locked_until, failed_attempts"
+                          " FROM administrateurs WHERE statut='actif' UNION ALL SELECT email, 'user', last_login,"
+                          " locked_until, failed_attempts FROM utilisateurs WHERE statut='actif' ORDER BY 1").fetchall()
     return ok(
         posture=security_posture(db, devices),
         auth={"method": "Session serveur + mot de passe haché (scrypt)", "rbac": True, "csrf": True,
@@ -298,6 +348,23 @@ def sim_link():
     log_event(get_db(), "system", f"[SIMULATION] Liaison {'rétablie' if up else 'coupée'}", "info", "normal",
               username=g.user["username"], device_key=key, ip=client_ip())
     return ok(links=hub().sim_links())
+
+
+@bp.post("/simulation/visitor")
+@permission_required("devices:view")
+def sim_visitor():
+    """Simulation uniquement : fait approcher / éloigner le personnage virtuel.
+    Le serveur ne crée PAS d'événement de détection : c'est le PIR virtuel qui
+    signalera un mouvement s'il entre dans sa zone (même chemin qu'un vrai capteur)."""
+    action = (request.get_json(silent=True) or {}).get("action")
+    if not hub().simulation:
+        return fail("Mode réel : la détection provient uniquement du capteur PIR physique.", 409)
+    if not hub().set_visitor(str(action)):
+        return fail("Action invalide.")
+    log_event(get_db(), "system", "[SIMULATION] Personnage virtuel : " +
+              ("s'approche de la porte" if action == "approach" else "s'éloigne de la porte"),
+              "info", "normal", username=g.user["username"], ip=client_ip())
+    return ok(world=hub().world_state())
 
 
 @bp.post("/simulation/forge")
@@ -384,45 +451,72 @@ def logs_export():
 
 
 # ---------------------------------------------------------------------------
-# Gestion des utilisateurs (administrateur uniquement)
+# Gestion des utilisateurs standards (administrateur, limité à SES maisons)
 # ---------------------------------------------------------------------------
-def _user_row(r):
-    return {"id": r["id"], "username": r["username"], "full_name": r["full_name"], "role": r["role"],
-            "role_label": ROLE_LABELS[r["role"]], "active": bool(r["active"]), "last_login": r["last_login"],
-            "created_at": r["created_at"], "locked": bool(r["locked_until"] and r["locked_until"] > now_iso())}
+def _visible_user(db, uid):
+    """Un administrateur gère les utilisateurs de ses maisons et les inscriptions en attente
+    sans maison ; le super-administrateur voit tout."""
+    u = db.execute("SELECT * FROM utilisateurs WHERE user_id=?", (uid,)).fetchone()
+    if u is None:
+        return None
+    if has_permission(g.user, "admins:manage") or u["maison_id"] in g.user["maisons"] \
+            or (u["maison_id"] is None and u["statut"] == "en_attente"):
+        return u
+    return None
+
+
+def _user_row(db, r):
+    m = db.execute("SELECT libelle FROM maisons WHERE maison_id=?", (r["maison_id"],)).fetchone() if r["maison_id"] else None
+    return {"id": r["user_id"], "nom": r["nom"], "prenom": r["prenom"], "full_name": f"{r['prenom']} {r['nom']}",
+            "email": r["email"], "telephone": mask_phone(r["telephone"]) if r["telephone"] else None,
+            "statut": r["statut"], "email_verified": bool(r["email_verified"]), "maison_id": r["maison_id"],
+            "maison": m["libelle"] if m else None, "last_login": r["last_login"], "date_creation": r["date_creation"],
+            "locked": bool(r["locked_until"] and r["locked_until"] > now_iso())}
 
 
 @bp.get("/users")
 @permission_required("users:manage")
 def users_list():
-    rows = get_db().execute("SELECT * FROM users ORDER BY role, username").fetchall()
-    return ok(users=[_user_row(r) for r in rows],
+    db = get_db()
+    marks = ",".join("?" * len(g.user["maisons"])) or "NULL"
+    if has_permission(g.user, "admins:manage"):
+        rows = db.execute("SELECT * FROM utilisateurs ORDER BY statut='actif', date_creation DESC").fetchall()
+    else:
+        rows = db.execute(f"SELECT * FROM utilisateurs WHERE maison_id IN ({marks})"
+                          f" OR (maison_id IS NULL AND statut='en_attente') ORDER BY statut='actif', date_creation DESC",
+                          g.user["maisons"]).fetchall()
+    houses = [dict(h) for h in db.execute(f"SELECT maison_id, libelle FROM maisons WHERE maison_id IN ({marks})",
+                                          g.user["maisons"])]
+    return ok(users=[_user_row(db, r) for r in rows], houses=houses,
               permissions={role: sorted(p) for role, p in PERMISSIONS.items()})
 
 
 @bp.post("/users")
 @permission_required("users:manage")
 def users_create():
+    """Création directe d'un utilisateur STANDARD par un administrateur, pour une de ses maisons.
+    Aucun compte administrateur ne peut être créé ici (processus de vérification dédié)."""
+    from .auth import EMAIL_RE, NAME_RE, email_taken
     db = get_db()
     body = request.get_json(silent=True) or {}
-    username = str(body.get("username", "")).strip()
-    full_name = clean_text(body.get("full_name"), 60)
-    role = body.get("role")
-    password = str(body.get("password", ""))
-    if not validate_username(username):
-        return fail("Identifiant invalide (3-32 caractères : lettres, chiffres, . _ -).")
-    if role not in PERMISSIONS:
-        return fail("Rôle invalide.")
-    if not full_name:
-        return fail("Le nom complet est obligatoire.")
+    nom, prenom = clean_text(body.get("nom"), 50), clean_text(body.get("prenom"), 50)
+    email = clean_text(body.get("email"), 254).lower()
+    password, maison_id = str(body.get("password", "")), body.get("maison_id")
+    if not NAME_RE.match(nom) or not NAME_RE.match(prenom):
+        return fail("Nom et prénom invalides (2 à 50 lettres).")
+    if not EMAIL_RE.match(email):
+        return fail("Adresse e-mail invalide.")
+    if maison_id not in g.user["maisons"]:
+        return fail("Vous ne pouvez rattacher un utilisateur qu'à une maison que vous administrez.", 403)
     errs = password_policy_errors(password)
     if errs:
         return fail("Mot de passe trop faible : " + ", ".join(errs) + ".")
-    if db.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
-        return fail("Cet identifiant existe déjà.", 409)
-    db.execute("INSERT INTO users (username, full_name, password_hash, role, created_at) VALUES (?,?,?,?,?)",
-               (username, full_name, generate_password_hash(password), role, now_iso()))
-    log_event(db, "admin", f"Création du compte '{username}' ({ROLE_LABELS[role]})", "authorized", "normal",
+    if email_taken(db, email):
+        return fail("Cette adresse e-mail est déjà utilisée.", 409)
+    db.execute("INSERT INTO utilisateurs (nom, prenom, email, password_hash, email_verified, date_creation, statut,"
+               " maison_id, approuve_par) VALUES (?,?,?,?,0,?, 'actif', ?, ?)",
+               (nom, prenom, email, generate_password_hash(password), now_iso(), maison_id, g.user["id"]))
+    log_event(db, "admin", f"Création de l'utilisateur {email}", "authorized", "normal",
               username=g.user["username"], ip=client_ip())
     return ok()
 
@@ -431,47 +525,41 @@ def users_create():
 @permission_required("users:manage")
 def users_update(uid):
     db = get_db()
-    target = db.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
-    if not target:
+    u = _visible_user(db, uid)
+    if u is None:
         return fail("Utilisateur introuvable.", 404)
     body = request.get_json(silent=True) or {}
-    is_self = target["id"] == g.user["id"]
     changes = []
-    if "full_name" in body:
-        name = clean_text(body["full_name"], 60)
-        if not name:
-            return fail("Le nom complet est obligatoire.")
-        db.execute("UPDATE users SET full_name=? WHERE id=?", (name, uid))
-        changes.append("nom")
-    if "role" in body:
-        if body["role"] not in PERMISSIONS:
-            return fail("Rôle invalide.")
-        if is_self and body["role"] != "admin":
-            return fail("Vous ne pouvez pas retirer votre propre rôle administrateur.")
-        db.execute("UPDATE users SET role=? WHERE id=?", (body["role"], uid))
-        changes.append(f"rôle={body['role']}")
-    if "active" in body:
-        if not isinstance(body["active"], bool):
-            return fail("Valeur invalide.")
-        if is_self and not body["active"]:
-            return fail("Vous ne pouvez pas désactiver votre propre compte.")
-        db.execute("UPDATE users SET active=? WHERE id=?", (1 if body["active"] else 0, uid))
-        changes.append("activé" if body["active"] else "désactivé")
+    if "maison_id" in body:
+        if body["maison_id"] not in g.user["maisons"]:
+            return fail("Maison non autorisée.", 403)
+        db.execute("UPDATE utilisateurs SET maison_id=? WHERE user_id=?", (body["maison_id"], uid))
+        changes.append("maison attribuée")
+    if "statut" in body:
+        st = body["statut"]
+        if st not in ("actif", "suspendu", "refuse"):
+            return fail("Statut invalide.")
+        if st == "actif":
+            maison = body.get("maison_id", u["maison_id"])
+            if maison not in g.user["maisons"]:
+                return fail("Attribuez d'abord une de vos maisons à cet utilisateur.", 409)
+            if u["statut"] == "en_attente" and not u["email_verified"]:
+                return fail("L'utilisateur doit d'abord vérifier son adresse e-mail.", 409)
+            db.execute("UPDATE utilisateurs SET approuve_par=? WHERE user_id=?", (g.user["id"], uid))
+        db.execute("UPDATE utilisateurs SET statut=? WHERE user_id=?", (st, uid))
+        changes.append(st)
     if body.get("password"):
         errs = password_policy_errors(str(body["password"]))
         if errs:
             return fail("Mot de passe trop faible : " + ", ".join(errs) + ".")
-        db.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(str(body["password"])), uid))
+        db.execute("UPDATE utilisateurs SET password_hash=? WHERE user_id=?",
+                   (generate_password_hash(str(body["password"])), uid))
         changes.append("mot de passe réinitialisé")
     if body.get("unlock"):
-        db.execute("UPDATE users SET locked_until=NULL, failed_attempts=0 WHERE id=?", (uid,))
+        db.execute("UPDATE utilisateurs SET locked_until=NULL, failed_attempts=0 WHERE user_id=?", (uid,))
         changes.append("déverrouillé")
-    # Garde-fou : il doit toujours rester au moins un administrateur actif.
-    if db.execute("SELECT COUNT(*) FROM users WHERE role='admin' AND active=1").fetchone()[0] == 0:
-        db.rollback()
-        return fail("Il doit rester au moins un administrateur actif.")
     db.commit()
-    log_event(db, "admin", f"Modification du compte '{target['username']}' : {', '.join(changes) or 'aucune'}",
+    log_event(db, "admin", f"Utilisateur {u['email']} : {', '.join(changes) or 'aucun changement'}",
               "authorized", "normal", username=g.user["username"], ip=client_ip())
     return ok()
 
@@ -480,15 +568,10 @@ def users_update(uid):
 @permission_required("users:manage")
 def users_delete(uid):
     db = get_db()
-    target = db.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
-    if not target:
+    u = _visible_user(db, uid)
+    if u is None:
         return fail("Utilisateur introuvable.", 404)
-    if target["id"] == g.user["id"]:
-        return fail("Vous ne pouvez pas supprimer votre propre compte.")
-    if target["role"] == "admin" and db.execute(
-            "SELECT COUNT(*) FROM users WHERE role='admin' AND active=1").fetchone()[0] <= 1:
-        return fail("Impossible de supprimer le dernier administrateur.")
-    db.execute("DELETE FROM users WHERE id=?", (uid,))
-    log_event(db, "admin", f"Suppression du compte '{target['username']}'", "authorized", "normal",
+    db.execute("DELETE FROM utilisateurs WHERE user_id=?", (uid,))
+    log_event(db, "admin", f"Suppression de l'utilisateur {u['email']}", "authorized", "normal",
               username=g.user["username"], ip=client_ip())
     return ok()

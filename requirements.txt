@@ -1,3 +1,4 @@
 Flask>=3.0
+cryptography>=42.0 # chiffrement des titres fonciers et justificatifs
 paho-mqtt>=2.0   # requis uniquement avec MQTT_ENABLED=true
 pytest>=8.0      # tests automatisés

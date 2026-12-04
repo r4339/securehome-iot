@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Alertes WhatsApp{% endblock %}
+{% block heading %}Alertes WhatsApp{% endblock %}
+{% block subheading %}Notifications de sécurité envoyées aux administrateurs vérifiés — historique, règles et anti-spam{% endblock %}
+
+{% block content %}
+<div class="row g-3 g-xl-4 mb-4">
+  <div class="col-xl-4">
+    <div class="card-x h-100">
+      <div class="card-head"><h3 class="card-title"><i class="bi bi-whatsapp" style="color:var(--green)"></i> Canal d'envoi</h3><span id="provider-pill"></span></div>
+      <div id="channel-box"></div>
+      <button class="btn-x w-100 mt-3" id="test-btn"><i class="bi bi-send"></i> M'envoyer une alerte de test</button>
+      <p class="text-3 mt-3 mb-0" style="font-size:11.5px"><i class="bi bi-lock"></i> Les identifiants Twilio / Meta sont lus côté serveur
+        (variables d'environnement) et ne sont jamais transmis au navigateur.</p>
+    </div>
+  </div>
+  <div class="col-xl-8">
+    <div class="card-x h-100">
+      <div class="card-head flex-wrap"><h3 class="card-title"><i class="bi bi-sliders" style="color:var(--violet)"></i> Règles d'envoi</h3>
+        <span class="text-3" id="rules-note" style="font-size:12px"></span></div>
+      <div class="table-wrap"><table class="table-x"><thead><tr><th>Type d'alerte</th><th>Gravité</th><th class="text-center">WhatsApp</th><th>Délai anti-spam</th></tr></thead>
+        <tbody id="rules-body"></tbody></table></div>
+      <div class="row g-3 mt-1 align-items-end" id="params-box">
+        <div class="col-sm-5"><label class="form-label-x">Gravité minimale envoyée</label>
+          <select class="select-x" id="p-grav"><option value="faible">Faible</option><option value="moyen">Moyen</option><option value="critique">Critique</option></select></div>
+        <div class="col-sm-4"><label class="form-label-x">Max. messages / admin / heure</label><input class="input-x" id="p-cap" type="number" min="1" max="100"></div>
+        <div class="col-sm-3"><button class="btn-x btn-primary-x w-100" id="save-rules"><i class="bi bi-check2"></i> Enregistrer</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card-x">
+  <div class="card-head flex-wrap"><h3 class="card-title"><i class="bi bi-clock-history" style="color:var(--blue-2)"></i> Historique des notifications</h3>
+    <div class="d-flex gap-2 flex-wrap"><span class="pill pill-green">Envoyée</span><span class="pill pill-blue">En attente</span>
+      <span class="pill pill-red">Échouée</span><span class="pill pill-amber">Mode test</span></div></div>
+  <div class="table-wrap" style="max-height:520px"><table class="table-x"><thead><tr><th>Date</th><th>Type</th><th>Gravité</th><th>Dispositif</th>
+    <th>Description</th><th>Destinataire</th><th>Statut</th></tr></thead><tbody id="notif-body"></tbody></table></div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/notifications.js') }}"></script>{% endblock %}

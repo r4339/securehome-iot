@@ -420,3 +420,28 @@ a:hover { color: var(--cyan); }
 
 /* Pas de ré-animation d'entrée lors des rafraîchissements périodiques */
 .settled .card-x, .settled > * { animation: none !important; }
+
+/* Bouton son : rouge clignotant quand la sirène retentit */
+.icon-btn.alarm-on { color: #fff; border-color: var(--red); background: rgba(240,80,110,.25); animation: alarm 1s infinite; }
+
+/* ------------------------------------------------ Pages publiques (inscription, vérification) */
+.auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; }
+.auth-card { width: 100%; max-width: 520px; padding: 32px; }
+.auth-card.wide { max-width: 720px; }
+.auth-title { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 6px; }
+.section-label { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--text-3); margin-bottom: 10px; font-weight: 600; }
+.check-x { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.check-x input { margin-top: 3px; accent-color: var(--blue); width: 16px; height: 16px; flex-shrink: 0; }
+.pw-meter { display: flex; gap: 4px; margin-bottom: 4px; }
+.pw-meter > div { flex: 1; height: 4px; border-radius: 4px; background: var(--border); transition: background .2s; }
+.dev-msg { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: rgba(6,10,24,.5); }
+.dev-body { white-space: pre-wrap; font-family: var(--mono); font-size: 12.5px; color: var(--text-2); margin: 6px 0 0; }
+.dev-body a { word-break: break-all; }
+input[type=file].input-x { padding: 9px 12px; }
+input[type=file].input-x::file-selector-button { border: 0; border-radius: 8px; padding: 6px 12px; margin-right: 12px; background: rgba(61,123,255,.2); color: var(--text); font-weight: 600; }
+.tab-x { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(6,10,24,.6); border: 1px solid var(--border); flex-wrap: wrap; }
+.tab-x button { border: 0; background: none; color: var(--text-2); font-weight: 600; font-size: 13px; padding: 7px 14px; border-radius: 9px; }
+.tab-x button.active { background: rgba(61,123,255,.22); color: #fff; }
+.tab-x .count { margin-left: 6px; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(240,80,110,.25); color: #ffc2cf; }
+.ctrl-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dashed rgba(120,150,255,.08); font-size: 13px; }
+.ctrl-row:last-child { border-bottom: 0; }

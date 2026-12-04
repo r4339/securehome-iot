@@ -11,10 +11,10 @@
   });
 
   form.addEventListener("submit", (e) => {
-    const u = form.username.value.trim();
+    const u = form.email.value.trim();
     if (!u || !pw.value) {
       e.preventDefault();
-      err.textContent = "Veuillez renseigner l'identifiant et le mot de passe.";
+      err.textContent = "Veuillez renseigner l'adresse e-mail et le mot de passe.";
       err.classList.remove("d-none");
       form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
       return;

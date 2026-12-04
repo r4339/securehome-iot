@@ -7,11 +7,13 @@ from flask import Flask, g, jsonify, redirect, render_template, request, url_for
 
 from config import Config
 
-from . import api, auth, views
+from . import admin, api, auth, views
+from .crypto import init_crypto
 from .db import close_db, init_db
 from .devices import DeviceHub
-from .security import (ROLE_LABELS, apply_security_headers, csrf_token, has_permission,
-                       load_current_user, verify_csrf)
+from .notifications import Notifier
+from .security import (ROLE_LABELS, apply_security_headers, csrf_token, has_permission, load_current_user,
+                       perm_role, verify_csrf)
 
 
 def create_app(config_class=Config, start_hub: bool = True) -> Flask:
@@ -19,13 +21,19 @@ def create_app(config_class=Config, start_hub: bool = True) -> Flask:
     app.config.from_object(config_class)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
+    init_crypto(app)                 # chiffrement des données sensibles (titres fonciers, justificatifs)
     init_db(app)
     app.teardown_appcontext(close_db)
+
+    # Alertes de sécurité et notifications WhatsApp
+    notifier = Notifier(app)
+    app.extensions["notifier"] = notifier
 
     # Hub des dispositifs (simulation ou MQTT)
     hub = DeviceHub(app)
     app.extensions["device_hub"] = hub
     if start_hub:
+        notifier.start()
         hub.start()
 
     # Chaîne de sécurité exécutée avant CHAQUE requête
@@ -44,8 +52,8 @@ def create_app(config_class=Config, start_hub: bool = True) -> Flask:
         user = g.get("user")
         return {
             "current_user": user,
-            "role_label": ROLE_LABELS.get(user["role"]) if user else None,
-            "can": (lambda perm: bool(user) and has_permission(user["role"], perm)),
+            "role_label": ROLE_LABELS.get(perm_role(user)) if user else None,
+            "can": (lambda perm: bool(user) and has_permission(user, perm)),
             "csrf_token": csrf_token,
             "simulation": app.config["SIMULATION_MODE"],
         }
@@ -53,6 +61,12 @@ def create_app(config_class=Config, start_hub: bool = True) -> Flask:
     app.register_blueprint(auth.bp)
     app.register_blueprint(views.bp)
     app.register_blueprint(api.bp)
+    app.register_blueprint(admin.bp)
+
+    @app.errorhandler(413)
+    def _too_large(_e):
+        return render_template("error.html", code=413, title="Fichier trop volumineux",
+                               message="Le justificatif ne doit pas dépasser 5 Mo."), 413
 
     # Pages d'erreur cohérentes avec le design
     def _error(code, title, message):
