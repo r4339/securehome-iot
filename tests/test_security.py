@@ -171,3 +171,39 @@ def test_forged_ingest_message_is_rejected(app):
     r = c.post("/api/devices/ingest", json={"type": "ack", "device": "door", "sig": "0" * 64,
                                              "ts": int(time.time()), "nonce": "abc"})
     assert r.status_code == 401
+
+
+# --------------------------------------------------------------------------- Maison 3D / nouveaux dispositifs
+def test_house_page_requires_login(app):
+    r = app.test_client().get("/house")
+    assert r.status_code == 302 and "/login" in r.headers["Location"]
+
+
+def test_house_page_available_to_both_roles(app):
+    for user, pw in (("admin", "Admin@2026!"), ("user", "User@2026!")):
+        c, _ = logged_in(app, user, pw)
+        assert c.get("/house").status_code == 200
+
+
+def test_standard_user_can_control_bedroom_led(app):
+    c, h = logged_in(app, "user", "User@2026!")
+    assert c.post("/api/devices/led2/command", json={"action": "on"}, headers=h).status_code == 200
+
+
+def test_lcd_cannot_be_commanded(app):
+    c, h = logged_in(app, "admin", "Admin@2026!")
+    assert c.post("/api/devices/lcd/command", json={"action": "on"}, headers=h).status_code == 404
+
+
+def test_lcd_content_comes_from_device(app):
+    c, _ = logged_in(app, "admin", "Admin@2026!")
+    lcd = next(d for d in c.get("/api/devices").get_json()["devices"] if d["key"] == "lcd")
+    assert lcd["online"] and len(lcd["state"]["line1"]) <= 16 and lcd["state"]["line1"].startswith("T:")
+
+
+def test_oversized_lcd_text_is_rejected(app):
+    hub = app.extensions["device_hub"]
+    before = hub.stats["rejected"]
+    hub.handle_device_message(sign_payload({"type": "telemetry", "device": "lcd", "line1": "X" * 40, "line2": ""},
+                                           app.config["DEVICE_HMAC_KEY"]))
+    assert hub.stats["rejected"] == before + 1

@@ -4,8 +4,8 @@
   const grid = document.getElementById("device-grid");
   const waiting = new Set(); // dispositifs dont on attend l'ACK côté UI
 
-  const ICONS = { led: "bi-lightbulb-fill", door: "bi-door-closed-fill", dht11: "bi-thermometer-sun", pir: "bi-person-walking", buzzer: "bi-megaphone-fill", servo: "bi-gear-wide-connected" };
-  const TINT = { led: "tint-amber", door: "tint-blue", dht11: "tint-cyan", pir: "tint-violet", buzzer: "tint-red", servo: "tint-blue" };
+  const ICONS = { led: "bi-lightbulb-fill", led2: "bi-lightbulb-fill", lcd: "bi-display", door: "bi-door-closed-fill", dht11: "bi-thermometer-sun", pir: "bi-person-walking", buzzer: "bi-megaphone-fill", servo: "bi-gear-wide-connected" };
+  const TINT = { led: "tint-amber", led2: "tint-amber", lcd: "tint-cyan", door: "tint-blue", dht11: "tint-cyan", pir: "tint-violet", buzzer: "tint-red", servo: "tint-blue" };
 
   function gauge(value, max, color, unit, label) {
     const c = 2 * Math.PI * 46, pct = value == null ? 0 : Math.min(1, value / max);
@@ -32,7 +32,10 @@
     const s = d.state || {};
     const unconfirmed = `<div class="device-state text-3">État non confirmé</div>`;
     switch (d.key) {
-      case "led": return `
+      case "lcd": return `
+        <div class="mono p-3" style="border-radius:10px;background:#0b2a3a;border:2px solid #123c52;color:#7ff3ff;font-size:15px;line-height:1.5;letter-spacing:.06em;white-space:pre;text-shadow:0 0 8px rgba(34,211,238,.6)">${d.online ? esc((s.line1 || "").padEnd(16)) + "\n" + esc((s.line2 || "").padEnd(16)) : " \n "}</div>
+        <div class="lock-note"><i class="bi bi-eye"></i> Texte calculé et envoyé par l'ESP32 (lecture seule)</div>`;
+      case "led": case "led2": return `
         <div class="device-state">${d.online ? (s.power === "on" ? "Allumée" : "Éteinte") : unconfirmed}</div>
         ${controls(d, [["on", "ON", "bi-power", s.power === "on"], ["off", "OFF", "bi-circle", s.power === "off"]])}`;
       case "door": return `
@@ -66,7 +69,7 @@
 
   function card(d) {
     const s = d.state || {};
-    const lit = d.online && ((d.key === "led" && s.power === "on"));
+    const lit = d.online && ((d.key === "led" || d.key === "led2") && s.power === "on");
     const alarm = d.online && d.key === "buzzer" && s.alarm === "on";
     const icon = d.key === "door" && s.door === "open" ? "bi-door-open-fill" : ICONS[d.key];
     return `<div class="col-md-6 col-xxl-4">

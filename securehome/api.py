@@ -242,7 +242,7 @@ def security_center():
         hourly=[dict(h) for h in hourly],
         mqtt=hub().transport_status(),
         protection=[{"key": d["key"], "name": d["name"], "online": d["online"], "signed": d["protected"],
-                     "acl": "admin" if d["key"] in ("door", "buzzer") else ("admin + user" if d["key"] == "led" else "lecture"),
+                     "acl": "admin" if d["key"] in ("door", "buzzer") else ("admin + user" if d["key"] in ("led", "led2") else "lecture"),
                      "simulated": d["simulated"]} for d in devices],
         sim_links=hub().sim_links(),
     )

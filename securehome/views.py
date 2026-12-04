@@ -27,6 +27,13 @@ def devices():
     return render_template("devices.html", page="devices")
 
 
+@bp.get("/house")
+@permission_required("devices:view")
+def house():
+    """Jumeau numérique 3D de la maison (module Three.js)."""
+    return render_template("house.html", page="house")
+
+
 @bp.get("/security")
 @permission_required("security:view")
 def security():

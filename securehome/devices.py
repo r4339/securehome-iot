@@ -28,7 +28,8 @@ log = logging.getLogger("securehome.devices")
 
 # Liste blanche des actions par dispositif (toute autre valeur est rejetée).
 ACTIONS = {
-    "led":    {"on", "off"},
+    "led":    {"on", "off"},      # LED plafond du salon
+    "led2":   {"on", "off"},      # LED plafond de la chambre
     "door":   {"open", "close"},
     "buzzer": {"on", "off", "arm", "disarm"},
 }
@@ -57,6 +58,8 @@ class VirtualESP32:
         self.key = hub.hmac_key
         self.state = {
             "led": {"power": "off"},
+            "led2": {"power": "off"},
+            "lcd": {"line1": "", "line2": ""},
             "door": {"door": "closed"},
             "servo": {"angle": 0, "position": "closed"},
             "buzzer": {"alarm": "off", "armed": True},
@@ -66,6 +69,20 @@ class VirtualESP32:
         # Lien radio simulé par dispositif (l'admin peut le couper pour la démo).
         self.link = {k: True for k in self.state}
         self._t0 = time.time()
+
+    def _lcd_lines(self) -> dict:
+        """Texte affiché par l'écran LCD 16x2, calculé (comme sur le vrai ESP32)
+        à partir des valeurs que le microcontrôleur connaît réellement."""
+        dht, door, buz = self.state["dht11"], self.state["door"], self.state["buzzer"]
+        if self.link["dht11"]:
+            line1 = f"T:{dht['temperature']:.1f}C H:{dht['humidity']:.0f}%"
+        else:
+            line1 = "DHT11: ERREUR"
+        if buz["alarm"] == "on":
+            line2 = "!! ALARME !!"
+        else:
+            line2 = ("Porte:OUVERTE" if door["door"] == "open" else "Porte:FERMEE") + (" A" if buz["armed"] else "")
+        return {"line1": line1[:16], "line2": line2[:16]}
 
     # Réception d'une commande (équivalent du callback MQTT sur l'ESP32)
     def publish(self, payload: dict):
@@ -81,8 +98,8 @@ class VirtualESP32:
             log.warning("ESP32 virtuel : commande rejetée (%s)", reason)
             return
         action = payload["action"]
-        if device == "led":
-            self.state["led"]["power"] = action
+        if device in ("led", "led2"):
+            self.state[device]["power"] = action
         elif device == "door":
             self.state["door"]["door"] = "open" if action == "open" else "closed"
             self.state["servo"] = {"angle": 90 if action == "open" else 0,
@@ -114,6 +131,9 @@ class VirtualESP32:
             self.state["dht11"] = {"temperature": round(temp, 1), "humidity": round(hum, 1)}
             self.hub.handle_device_message(sign_payload(
                 {"type": "telemetry", "device": "dht11", **self.state["dht11"], "simulated": True}, self.key))
+        if self.link["lcd"]:
+            self.hub.handle_device_message(sign_payload(
+                {"type": "telemetry", "device": "lcd", **self._lcd_lines(), "simulated": True}, self.key))
         if self.link["pir"]:
             motion = random.random() < 0.08
             if motion:
@@ -273,7 +293,7 @@ class DeviceHub:
                 for key in msg.get("devices", []):
                     self.conn.execute("UPDATE devices SET last_seen=? WHERE key=?", (ts, key))
                 for key, state in (msg.get("states") or {}).items():
-                    if key in ("led", "door", "servo", "buzzer"):
+                    if key in ("led", "led2", "door", "servo", "buzzer"):
                         self.conn.execute("UPDATE devices SET state=? WHERE key=?", (json.dumps(state), key))
             elif mtype == "ack":
                 device = msg.get("device")
@@ -315,6 +335,15 @@ class DeviceHub:
                         if t >= 35:
                             log_event(self.conn, "sensor", f"Température élevée : {t} °C", "info", "suspect",
                                       device_key="dht11")
+                elif device == "lcd":
+                    l1, l2 = msg.get("line1"), msg.get("line2")
+                    if isinstance(l1, str) and isinstance(l2, str) and len(l1) <= 16 and len(l2) <= 16:
+                        self.conn.execute("UPDATE devices SET state=?, last_seen=? WHERE key='lcd'",
+                                          (json.dumps({"line1": l1, "line2": l2}), ts))
+                    else:
+                        self.stats["rejected"] += 1
+                        log_event(self.conn, "security", "Contenu LCD invalide rejeté", "denied", "suspect",
+                                  device_key="lcd")
                 elif device == "pir":
                     state = {"motion": bool(msg.get("motion")), "last_motion": msg.get("last_motion")}
                     prev = self.conn.execute("SELECT state FROM devices WHERE key='pir'").fetchone()

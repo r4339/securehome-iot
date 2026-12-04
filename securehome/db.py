@@ -90,11 +90,13 @@ CREATE INDEX IF NOT EXISTS idx_attempts_ts     ON login_attempts(ts);
 # Inventaire des dispositifs câblés sur l'ESP32.
 DEVICES = [
     ("led",    "LED d'éclairage",      "actuator", "LED 5 mm",        "Salon",       "GPIO 2",  {"power": "off"}),
+    ("led2",   "LED chambre",          "actuator", "LED 5 mm",        "Chambre",     "GPIO 26", {"power": "off"}),
     ("door",   "Porte intelligente",   "actuator", "Serrure + servo", "Entrée",      "GPIO 18", {"door": "closed"}),
     ("dht11",  "Capteur DHT11",        "sensor",   "DHT11",           "Salon",       "GPIO 4",  {"temperature": None, "humidity": None}),
     ("pir",    "Détecteur PIR",        "sensor",   "HC-SR501",        "Couloir",     "GPIO 27", {"motion": False, "last_motion": None}),
     ("buzzer", "Buzzer d'alarme",      "actuator", "Buzzer actif 5V", "Entrée",      "GPIO 25", {"alarm": "off", "armed": True}),
     ("servo",  "Servo-moteur",         "actuator", "SG90",            "Entrée",      "GPIO 18", {"angle": 0, "position": "closed"}),
+    ("lcd",    "Écran LCD 16×2",       "actuator", "LCD 1602 I2C",    "Salon",       "I2C 21/22", {"line1": "", "line2": ""}),
 ]
 
 

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Maison 3D{% endblock %}
+{% block heading %}Maison 3D{% endblock %}
+{% block subheading %}Jumeau numérique de la maison : dispositifs IoT à leur emplacement réel, état synchronisé{% endblock %}
+
+{% block head %}<link href="{{ url_for('static', filename='css/house3d.css') }}" rel="stylesheet">{% endblock %}
+
+{% block content %}
+<div class="row g-3 g-xl-4">
+  <!-- =========================== Vue 3D =========================== -->
+  <div class="col-xl-9">
+    <div class="card-x p-0 h3d-card">
+      <div id="house3d" class="h3d-viewport" aria-label="Maquette 3D interactive de la maison">
+        <div class="h3d-loading" id="h3d-loading"><span class="spinner-border spinner-border-sm"></span> Chargement de la maison 3D…</div>
+      </div>
+
+      <!-- Barre d'outils -->
+      <div class="h3d-toolbar">
+        <button class="h3d-tool" id="t-roof" title="Afficher / retirer le toit"><i class="bi bi-house"></i><span>Toit</span></button>
+        <button class="h3d-tool" id="t-cut" title="Vue en coupe : abaisse les murs"><i class="bi bi-layers-half"></i><span>Coupe</span></button>
+        <button class="h3d-tool active" id="t-labels" title="Étiquettes des dispositifs"><i class="bi bi-tags"></i><span>Étiquettes</span></button>
+        <button class="h3d-tool active" id="t-wires" title="Liaisons ESP32 → dispositifs"><i class="bi bi-diagram-3"></i><span>Liaisons</span></button>
+        <button class="h3d-tool" id="t-reset" title="Vue initiale"><i class="bi bi-arrows-fullscreen"></i><span>Vue</span></button>
+      </div>
+
+      <!-- Bandeau source des données -->
+      <div class="h3d-source" id="h3d-source"></div>
+
+      <!-- Légende -->
+      <div class="h3d-legend hide-sm">
+        <span><i class="dot ok"></i>Connecté (confirmé)</span>
+        <span><i class="dot off"></i>Hors ligne</span>
+        <span><i class="dot wait"></i>Commande en attente</span>
+        <span class="text-3"><i class="bi bi-mouse"></i> Glisser : tourner · Molette : zoom · Clic droit : déplacer · Clic : détails</span>
+      </div>
+
+      <!-- Fenêtre d'information d'un dispositif -->
+      <div class="h3d-popup d-none" id="h3d-popup" role="dialog" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- ========================= Panneau latéral ========================= -->
+  <div class="col-xl-3 d-flex flex-column gap-3">
+    <div class="card-x">
+      <div class="card-head mb-3"><h3 class="card-title"><i class="bi bi-sliders" style="color:var(--blue-2)"></i> Commandes</h3></div>
+      <div class="d-grid gap-2" id="quick-controls"></div>
+      <div class="lock-note mt-2"><i class="bi bi-shield-check"></i> Chaque commande est vérifiée par le serveur (session, rôle, CSRF) puis signée HMAC.</div>
+    </div>
+
+    <div class="card-x">
+      <div class="card-head mb-3"><h3 class="card-title"><i class="bi bi-broadcast" style="color:var(--cyan)"></i> Capteurs</h3></div>
+      <div class="row g-2 text-center" id="sensor-box"></div>
+    </div>
+
+    <div class="card-x">
+      <div class="card-head mb-2"><h3 class="card-title"><i class="bi bi-shield-lock" style="color:var(--violet)"></i> Démonstration sécurité</h3></div>
+      <p class="text-2 mb-3" style="font-size:12.5px">Envoie une commande d'ouverture de porte <strong>sans session</strong> (comme un attaquant sur le réseau). Le serveur doit la refuser et la journaliser ; la porte 3D ne doit pas bouger.</p>
+      <div class="d-grid gap-2">
+        <button class="btn-x btn-danger-x" id="demo-unauth"><i class="bi bi-incognito"></i> Commande sans authentification</button>
+        {% if not can('devices:control:door') %}
+        <button class="btn-x" id="demo-forbidden"><i class="bi bi-person-x"></i> Commande hors de mes droits</button>
+        {% endif %}
+        {% if can('users:manage') and simulation %}
+        <button class="btn-x" id="demo-forge"><i class="bi bi-bug"></i> Message ESP32 falsifié</button>
+        {% endif %}
+      </div>
+      <div id="demo-result" class="mt-3"></div>
+    </div>
+
+    <div class="card-x flex-fill">
+      <div class="card-head mb-2"><h3 class="card-title"><i class="bi bi-bell" style="color:var(--red)"></i> Alertes récentes</h3></div>
+      <ul class="feed" id="alert-feed" style="max-height:260px;overflow:auto"></ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/house3d/house-page.js') }}"></script>{% endblock %}

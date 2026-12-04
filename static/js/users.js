@@ -8,7 +8,7 @@
 
   const PERM_LABELS = {
     "dashboard:view": "Consulter le tableau de bord", "devices:view": "Voir les dispositifs",
-    "devices:control:led": "Piloter la LED", "devices:control:door": "Ouvrir / fermer la porte",
+    "devices:control:led": "Piloter la LED du salon", "devices:control:led2": "Piloter la LED de la chambre", "devices:control:door": "Ouvrir / fermer la porte",
     "devices:control:buzzer": "Piloter l'alarme", "security:view": "Centre de sécurité",
     "logs:view": "Voir son historique", "logs:view_all": "Voir tout le journal",
     "users:manage": "Gérer les utilisateurs", "system:refresh": "Actualiser les données",

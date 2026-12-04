@@ -1,0 +1,66 @@
+/* ==========================================================================
+   Maison 3D — styles propres au module (n'affecte pas le reste du dashboard)
+   ========================================================================== */
+.h3d-card { position: relative; overflow: hidden; }
+.h3d-viewport { position: relative; isolation: isolate; z-index: 0; width: 100%; height: calc(100vh - 150px); min-height: 520px; border-radius: var(--radius); overflow: hidden; }
+.h3d-viewport canvas { display: block; }
+.h3d-label-layer { position: absolute; inset: 0; cursor: grab; }
+.h3d-label-layer:active { cursor: grabbing; }
+.h3d-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2); font-size: 14px; gap: 8px; }
+
+/* Étiquettes flottantes des dispositifs */
+.h3d-label {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 7px; border-radius: 999px;
+  background: rgba(10, 16, 38, .82); border: 1px solid rgba(120,150,255,.28); color: var(--text); font: 600 11px var(--font);
+  white-space: nowrap; backdrop-filter: blur(6px); cursor: pointer; transition: transform .15s, border-color .15s; margin-top: -14px;
+}
+.h3d-label:hover { transform: scale(1.06); border-color: var(--cyan); }
+.h3d-label .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+.h3d-label .val { color: var(--cyan); font-weight: 500; }
+.h3d-label .val:empty { display: none; }
+.h3d-label.offline .dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.h3d-label.offline .val { color: var(--red); }
+.h3d-label.pending .dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: pulse 1s infinite; }
+.hide-labels .h3d-label { display: none; }
+.h3d-room { font: 700 11px var(--font); letter-spacing: .14em; text-transform: uppercase; color: rgba(20, 26, 40, .55); pointer-events: none; }
+
+/* Barre d'outils, source, légende */
+.h3d-toolbar { position: absolute; top: 14px; left: 14px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 5; }
+.h3d-tool {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 11px; font: 600 12.5px var(--font);
+  background: rgba(10,16,38,.82); border: 1px solid var(--border-strong); color: var(--text-2); backdrop-filter: blur(8px); transition: all .2s;
+}
+.h3d-tool:hover { color: #fff; border-color: var(--blue-2); }
+.h3d-tool.active { color: #fff; background: linear-gradient(135deg, rgba(61,123,255,.55), rgba(106,92,255,.45)); border-color: transparent; }
+.h3d-source { position: absolute; top: 14px; right: 14px; z-index: 5; }
+.h3d-legend {
+  position: absolute; left: 14px; bottom: 12px; z-index: 5; display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-2);
+  background: rgba(10,16,38,.75); padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); backdrop-filter: blur(6px);
+}
+.h3d-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.h3d-legend .dot.ok { background: var(--green); } .h3d-legend .dot.off { background: var(--red); } .h3d-legend .dot.wait { background: var(--amber); }
+
+/* Fenêtre d'information */
+.h3d-popup {
+  position: absolute; z-index: 10; width: 300px; max-width: calc(100% - 24px); padding: 16px; border-radius: 16px;
+  background: rgba(13,20,45,.97); border: 1px solid var(--border-strong); box-shadow: 0 24px 60px -12px rgba(0,0,0,.85);
+  animation: rise .2s ease both; font-size: 13px;
+}
+.h3d-popup .close { position: absolute; top: 10px; right: 10px; background: none; border: 0; color: var(--text-3); font-size: 18px; }
+.h3d-popup .close:hover { color: var(--text); }
+.h3d-popup .desc { color: var(--text-2); font-size: 12.5px; margin: 6px 0 12px; }
+.h3d-popup .kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 12.5px; margin-bottom: 12px; }
+.h3d-popup .kv span:nth-child(odd) { color: var(--text-3); }
+.h3d-lcd { font-family: var(--mono); white-space: pre; background: #2f5fd6; color: #e9f1ff; padding: 6px 10px; border-radius: 6px; letter-spacing: .08em; font-size: 13px; }
+
+/* Résultat de la démo sécurité */
+.demo-line { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; font-size: 12.5px; margin-bottom: 8px; animation: rise .3s ease both; }
+.demo-line.denied { background: rgba(34,197,139,.08); border: 1px solid rgba(34,197,139,.3); }
+.demo-line.fail   { background: rgba(240,80,110,.1);  border: 1px solid rgba(240,80,110,.35); }
+.demo-line code { color: var(--cyan); }
+
+@media (max-width: 767.98px) {
+  .h3d-viewport { height: 70vh; min-height: 420px; }
+  .h3d-tool span { display: none; }
+  .h3d-popup { left: 12px !important; right: 12px; bottom: 12px; top: auto !important; width: auto; }
+}

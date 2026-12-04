@@ -28,6 +28,7 @@ PERMISSIONS = {
         "dashboard:view",
         "devices:view",
         "devices:control:led",
+        "devices:control:led2",
         "devices:control:door",
         "devices:control:buzzer",
         "security:view",
@@ -40,6 +41,7 @@ PERMISSIONS = {
         "dashboard:view",
         "devices:view",
         "devices:control:led",   # l'utilisateur standard ne pilote que l'éclairage
+        "devices:control:led2",
         "logs:view",             # uniquement ses propres actions
         "system:refresh",
     },

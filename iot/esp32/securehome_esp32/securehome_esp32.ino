@@ -5,13 +5,14 @@
  *        via MQTT sur TLS, avec des messages signés HMAC-SHA256.
  *
  * Câblage (identique à l'inventaire de la plateforme) :
- *   LED ............ GPIO 2      Buzzer actif ..... GPIO 25
- *   DHT11 .......... GPIO 4      Servo SG90 ....... GPIO 18 (porte)
+ *   LED salon ...... GPIO 2      Buzzer actif ..... GPIO 25
+ *   LED chambre .... GPIO 26     Servo SG90 ....... GPIO 18 (porte)
+ *   DHT11 .......... GPIO 4      LCD 16x2 I2C ..... SDA 21 / SCL 22 (adresse 0x27)
  *   PIR HC-SR501 ... GPIO 27
  *
  * Bibliothèques (Gestionnaire de bibliothèques Arduino) :
  *   PubSubClient (Nick O'Leary), ArduinoJson v7, DHT sensor library (Adafruit),
- *   ESP32Servo. mbedtls est fourni par le core ESP32.
+ *   ESP32Servo, LiquidCrystal_I2C. mbedtls est fourni par le core ESP32.
  *
  * Sécurité implémentée côté dispositif :
  *   - TLS vers le broker (certificat CA vérifié) + identifiants MQTT propres à l'ESP32
@@ -29,12 +30,15 @@
 #include <ArduinoJson.h>
 #include <DHT.h>
 #include <ESP32Servo.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
 #include <time.h>
 #include "mbedtls/md.h"
 #include "secrets.h"   // WIFI_SSID, WIFI_PASS, MQTT_HOST, MQTT_PORT, MQTT_USER, MQTT_PASS, HMAC_KEY, CA_CERT
 
 // ----------------------------------------------------------------- Broches
 #define PIN_LED     2
+#define PIN_LED2    26
 #define PIN_DHT     4
 #define PIN_SERVO   18
 #define PIN_BUZZER  25
@@ -49,11 +53,13 @@ WiFiClientSecure net;
 PubSubClient mqtt(net);
 DHT dht(PIN_DHT, DHT11);
 Servo servo;
+LiquidCrystal_I2C lcd(0x27, 16, 2);     // adresse 0x27 (parfois 0x3F)
 
 // État CONFIRMÉ des actionneurs (source de vérité renvoyée à la plateforme)
-bool ledOn = false, doorOpen = false, alarmOn = false, armed = true, motion = false;
+bool ledOn = false, led2On = false, doorOpen = false, alarmOn = false, armed = true, motion = false;
 int  servoAngle = 0;
 String lastMotionIso = "";
+float lastT = NAN, lastH = NAN;
 
 // Mémoire anti-rejeu
 String seenNonces[16];
@@ -124,6 +130,7 @@ void sendAck(const String& device, const String& cmdNonce, bool ok) {
   doc["ok"] = ok;
   JsonObject st = doc["state"].to<JsonObject>();
   if (device == "led")    { st["power"] = ledOn ? "on" : "off"; }
+  if (device == "led2")   { st["power"] = led2On ? "on" : "off"; }
   if (device == "door")   { st["door"] = doorOpen ? "open" : "closed"; }
   if (device == "buzzer") { st["alarm"] = alarmOn ? "on" : "off"; st["armed"] = armed; }
   doc["ts"] = (long)time(nullptr);
@@ -134,7 +141,7 @@ void sendAck(const String& device, const String& cmdNonce, bool ok) {
 void sendHeartbeat() {
   JsonDocument doc;
   JsonArray d = doc["devices"].to<JsonArray>();
-  for (const char* k : {"led", "door", "dht11", "pir", "buzzer", "servo"}) d.add(k);
+  for (const char* k : {"led", "led2", "door", "dht11", "pir", "buzzer", "servo", "lcd"}) d.add(k);
   doc["nonce"] = newNonce();
   doc["ts"] = (long)time(nullptr);
   doc["type"] = "heartbeat";
@@ -143,6 +150,7 @@ void sendHeartbeat() {
 
 void sendDht() {
   float t = dht.readTemperature(), h = dht.readHumidity();
+  lastT = t; lastH = h;
   if (isnan(t) || isnan(h)) return;      // lecture invalide : rien n'est envoyé
   JsonDocument doc;
   doc["device"] = "dht11";
@@ -152,6 +160,27 @@ void sendDht() {
   doc["ts"] = (long)time(nullptr);
   doc["type"] = "telemetry";
   publishSigned(String(BASE) + "/telemetry/dht11", doc);
+}
+
+/* Met à jour l'écran LCD physique puis publie son contenu (signé) pour la maison 3D.
+   Le texte est calculé à partir de ce que l'ESP32 mesure réellement. */
+void updateLcd() {
+  char l1[17], l2[17];
+  if (isnan(lastT) || isnan(lastH)) snprintf(l1, sizeof(l1), "DHT11: ERREUR");
+  else snprintf(l1, sizeof(l1), "T:%.1fC H:%.0f%%", lastT, lastH);
+  if (alarmOn) snprintf(l2, sizeof(l2), "!! ALARME !!");
+  else snprintf(l2, sizeof(l2), "%s%s", doorOpen ? "Porte:OUVERTE" : "Porte:FERMEE", armed ? " A" : "");
+  lcd.setCursor(0, 0); lcd.print(String(l1) + String("                ").substring(strlen(l1)));
+  lcd.setCursor(0, 1); lcd.print(String(l2) + String("                ").substring(strlen(l2)));
+
+  JsonDocument doc;                       // clés triées : device, line1, line2, nonce, ts, type
+  doc["device"] = "lcd";
+  doc["line1"] = l1;
+  doc["line2"] = l2;
+  doc["nonce"] = newNonce();
+  doc["ts"] = (long)time(nullptr);
+  doc["type"] = "telemetry";
+  publishSigned(String(BASE) + "/telemetry/lcd", doc);
 }
 
 void sendPir() {
@@ -170,6 +199,8 @@ void applyCommand(const String& device, const String& action, const String& nonc
   bool ok = true;
   if (device == "led" && (action == "on" || action == "off")) {
     ledOn = action == "on"; digitalWrite(PIN_LED, ledOn);
+  } else if (device == "led2" && (action == "on" || action == "off")) {
+    led2On = action == "on"; digitalWrite(PIN_LED2, led2On);
   } else if (device == "door" && (action == "open" || action == "close")) {
     doorOpen = action == "open"; servoAngle = doorOpen ? 90 : 0; servo.write(servoAngle);
   } else if (device == "buzzer" && (action == "on" || action == "off")) {
@@ -232,7 +263,8 @@ void connectMqtt() {
 // ============================================================ Setup / loop
 void setup() {
   Serial.begin(115200);
-  pinMode(PIN_LED, OUTPUT); pinMode(PIN_BUZZER, OUTPUT); pinMode(PIN_PIR, INPUT);
+  pinMode(PIN_LED, OUTPUT); pinMode(PIN_LED2, OUTPUT); pinMode(PIN_BUZZER, OUTPUT);
+  lcd.init(); lcd.backlight(); lcd.print("SecureHome..."); pinMode(PIN_PIR, INPUT);
   dht.begin();
   servo.attach(PIN_SERVO); servo.write(0);
 
@@ -263,5 +295,5 @@ void loop() {
 
   unsigned long now = millis();
   if (now - lastHb > HEARTBEAT_MS) { lastHb = now; sendHeartbeat(); }
-  if (now - lastTel > TELEMETRY_MS) { lastTel = now; sendDht(); }
+  if (now - lastTel > TELEMETRY_MS) { lastTel = now; sendDht(); updateLcd(); }
 }

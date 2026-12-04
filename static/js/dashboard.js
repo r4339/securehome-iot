@@ -5,12 +5,13 @@
   let range = "1h";
   let chart;
 
-  const DEVICE_ICONS = { led: "bi-lightbulb", door: "bi-door-closed", dht11: "bi-thermometer-sun", pir: "bi-person-walking", buzzer: "bi-megaphone", servo: "bi-gear-wide-connected" };
+  const DEVICE_ICONS = { led: "bi-lightbulb", led2: "bi-lightbulb", lcd: "bi-display", door: "bi-door-closed", dht11: "bi-thermometer-sun", pir: "bi-person-walking", buzzer: "bi-megaphone", servo: "bi-gear-wide-connected" };
 
   function stateText(d) {
     const s = d.state || {};
     switch (d.key) {
-      case "led": return s.power === "on" ? "Allumée" : "Éteinte";
+      case "led": case "led2": return s.power === "on" ? "Allumée" : "Éteinte";
+      case "lcd": return s.line1 ? `${s.line1}` : "—";
       case "door": return s.door === "open" ? "Ouverte" : "Fermée";
       case "dht11": return s.temperature != null ? `${s.temperature} °C · ${s.humidity} %` : "—";
       case "pir": return s.motion ? "Mouvement !" : "Aucun mouvement";

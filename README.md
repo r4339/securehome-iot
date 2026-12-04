@@ -35,7 +35,7 @@ Changez ces mots de passe via la page *Utilisateurs* ou les variables `SEED_*_PA
 python -m pytest -v
 ```
 
-16 tests vérifient les exigences de sécurité : refus des commandes non authentifiées (401),
+22 tests vérifient les exigences de sécurité : refus des commandes non authentifiées (401),
 RBAC côté serveur (403), CSRF, validation des actions, verrouillage anti-force brute,
 hachage des mots de passe, en-têtes HTTP, signature HMAC et anti-rejeu, cycle commande → ACK.
 
@@ -79,9 +79,11 @@ securehome/
   devices.py           DeviceHub, ESP32 virtuel, transport MQTT
   views.py             pages HTML
   db.py                schéma SQLite, journal d'audit
-templates/             Jinja2 (login, dashboard, devices, security, users, logs)
+templates/             Jinja2 (login, dashboard, devices, house, security, users, logs)
 static/css/app.css     design system (thème sombre)
 static/js/             un module JS par page (aucun script inline → CSP stricte)
+static/js/house3d/     maison 3D Three.js (module indépendant + page)
+docs/                  guide pas à pas de la maison 3D
 iot/esp32/             firmware Arduino ESP32
 iot/node-red/          flow Node-RED importable
 iot/mosquitto/         configuration broker TLS + ACL
@@ -116,7 +118,18 @@ la commande passe en « Non confirmée » et l'interface conserve l'ancien état
 
 ---
 
-## 4. Scénarios de démonstration (soutenance)
+## 4. Maison 3D
+
+La page **Maison 3D** affiche un jumeau numérique de la maison (Three.js) : entrée, salon, cuisine,
+chambre, toit amovible et vue en coupe. Les 9 dispositifs (ESP32, PIR, DHT11, 2 LED, servo, porte,
+buzzer, LCD 16×2) sont placés à leur emplacement réel, cliquables, et animés selon leur **état confirmé**.
+Elle intègre une démonstration où une commande sans authentification est refusée (401).
+
+Guide détaillé pour débutant : [docs/GUIDE_MAISON_3D.md](docs/GUIDE_MAISON_3D.md).
+
+---
+
+## 5. Scénarios de démonstration (soutenance)
 
 1. **Connexion** : 5 mauvais mots de passe sur `user` → compte verrouillé, alerte « suspect » dans le Centre de sécurité.
 2. **RBAC** : connecté en `user`, les commandes Porte/Buzzer sont verrouillées. Pour prouver que le serveur refuse
@@ -134,7 +147,7 @@ la commande passe en « Non confirmée » et l'interface conserve l'ancien état
 
 ---
 
-## 5. Passage au matériel réel
+## 6. Passage au matériel réel
 
 1. **Broker** : installer Mosquitto, générer une CA + certificat serveur (OpenSSL), copier
    `iot/mosquitto/mosquitto.conf` et `acl`, créer les comptes `platform`, `esp32`, `nodered` avec `mosquitto_passwd`.
@@ -167,7 +180,7 @@ Signature : `HMAC-SHA256(clé, JSON trié sans espaces et sans "sig")`.
 
 ---
 
-## 6. Limites connues / pistes d'amélioration
+## 7. Limites connues / pistes d'amélioration
 
 - Le serveur de développement Flask ne sert pas en HTTPS : en production, utiliser gunicorn/waitress derrière nginx + certificat.
 - `SECRET_KEY` est générée aléatoirement à chaque démarrage si elle n'est pas définie (les sessions sont alors invalidées au redémarrage).

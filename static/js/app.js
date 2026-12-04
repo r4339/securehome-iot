@@ -39,7 +39,7 @@ const SH = (() => {
     return `il y a ${Math.floor(s / 86400)} j`;
   }
 
-  const DEVICE_NAMES = { led: "LED", door: "Porte", dht11: "DHT11", pir: "PIR", buzzer: "Buzzer", servo: "Servo" };
+  const DEVICE_NAMES = { led: "LED salon", led2: "LED chambre", lcd: "LCD", door: "Porte", dht11: "DHT11", pir: "PIR", buzzer: "Buzzer", servo: "Servo" };
   const CATEGORY = {
     auth: ["Authentification", "bi-person-lock", "tint-violet"], command: ["Commande", "bi-terminal", "tint-blue"],
     security: ["Sécurité", "bi-shield-exclamation", "tint-red"], sensor: ["Capteur", "bi-broadcast", "tint-cyan"],
