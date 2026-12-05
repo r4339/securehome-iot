@@ -22,6 +22,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from .db import connect, log_event, now_iso
+from .keypad import EntryControl
 from .security import sign_payload, verify_payload
 
 log = logging.getLogger("securehome.devices")
@@ -65,6 +66,7 @@ class VirtualESP32:
             "buzzer": {"alarm": "off", "armed": True},
             "pir": {"motion": False, "last_motion": None},
             "dht11": {"temperature": 22.5, "humidity": 48.0},
+            "keypad": {"ready": True},
         }
         # Lien radio simulé par dispositif (l'admin peut le couper pour la démo).
         self.link = {k: True for k in self.state}
@@ -126,19 +128,19 @@ class VirtualESP32:
                     if not self.state["pir"]["motion"]:
                         self.state["pir"] = {"motion": True, "last_motion": now_iso()}
                         self._send({"type": "telemetry", "device": "pir", **self.state["pir"]})
-                        self._local_alarm_rule()
+                        # Plus de sirène immédiate : le serveur ouvre un « délai d'entrée » pour saisir le code.
                 elif self.state["pir"]["motion"] and now - self._last_presence >= self.PIR_HOLD:
                     self.state["pir"]["motion"] = False
                     self._send({"type": "telemetry", "device": "pir", **self.state["pir"]})
             except Exception:
                 log.exception("Erreur dans le monde virtuel")
 
-    def _local_alarm_rule(self):
-        """Même règle que le firmware : mouvement + surveillance armée → sirène locale."""
-        buz = self.state["buzzer"]
-        if buz["armed"] and buz["alarm"] != "on" and self.link["buzzer"]:
-            buz["alarm"] = "on"
-            self._send({"type": "state", "device": "buzzer", "state": dict(buz), "reason": "pir"})
+    def press_code(self, code: str) -> bool:
+        """Saisie sur le clavier virtuel : envoyée signée, exactement comme le ferait le vrai clavier."""
+        if not self.link["keypad"]:
+            return False
+        self._send({"type": "keypad", "device": "keypad", "code": code})
+        return True
 
     def _lcd_lines(self) -> dict:
         """Texte affiché par l'écran LCD 16x2, calculé (comme sur le vrai ESP32)
@@ -244,6 +246,7 @@ class MqttTransport:
             client.subscribe(f"{self.base}/telemetry/+", qos=1)
             client.subscribe(f"{self.base}/heartbeat", qos=1)
             client.subscribe(f"{self.base}/state/+", qos=1)
+            client.subscribe(f"{self.base}/keypad", qos=1)
 
     def _on_message(self, _client, _userdata, msg):
         try:
@@ -275,6 +278,7 @@ class DeviceHub:
         self.stats = {"published": 0, "received": 0, "rejected": 0, "last_message": None}
         self.notifier = app.extensions["notifier"]
         self._online = {}            # dernier état de connexion connu (détection des déconnexions)
+        self.entry = EntryControl(self)  # clavier à code + délai d'entrée
 
         if cfg["MQTT_ENABLED"] and not self.simulation:
             self.transport = MqttTransport(self, cfg)
@@ -286,7 +290,43 @@ class DeviceHub:
 
     # -- cycle de vie ------------------------------------------------------
     def start(self):
+        with self.lock:
+            self.entry.persist()
+            self.conn.commit()
         threading.Thread(target=self._loop, daemon=True, name="device-hub").start()
+
+    # -- clavier à code / délai d'entrée -------------------------------------
+    def schedule(self, delay, fn):
+        t = threading.Timer(delay, fn)
+        t.daemon = True
+        t.start()
+
+    def check_entry_deadline(self):
+        with self.lock:
+            actions = self.entry.check_deadline()
+            self.conn.commit()
+        self.run_actions(actions)
+
+    def run_actions(self, actions):
+        """Commandes décidées par le contrôle d'accès, envoyées SIGNÉES comme toute commande."""
+        if not actions:
+            return
+
+        def worker():
+            for a in actions:
+                device, action = a[0], a[1]
+                if len(a) > 2:                    # action différée (ex. refermeture de la porte)
+                    time.sleep(a[2])
+                    with self.lock:
+                        row = self.conn.execute("SELECT state FROM devices WHERE key=?", (device,)).fetchone()
+                    if device == "door" and row and json.loads(row["state"]).get("door") != "open":
+                        continue
+                self.send_command("clavier d'entrée (système)", device, action, "ESP32")
+                time.sleep(0.4)
+        threading.Thread(target=worker, daemon=True, name="entry-actions").start()
+
+    def press_code(self, code: str) -> bool:
+        return isinstance(self.transport, VirtualESP32) and self.transport.press_code(code)
 
     def _loop(self):
         n = 0
@@ -358,16 +398,25 @@ class DeviceHub:
         """Détecte les DÉCONNEXIONS inattendues : passage « en ligne » → « hors ligne »."""
         with self.lock:
             rows = self.conn.execute("SELECT key, name, last_seen FROM devices").fetchall()
+            lost = []
             for r in rows:
                 online = self.is_online(r["last_seen"])
                 prev = self._online.get(r["key"])
                 self._online[r["key"]] = online
                 if prev is True and not online:
-                    self.alert("deconnexion", f"{r['name']} ne répond plus (aucun signal depuis "
-                                              f"{self.online_timeout} s).", r["key"])
+                    lost.append(r)
                 elif prev is False and online:
                     log_event(self.conn, "system", f"{r['name']} : liaison rétablie", "info", "normal",
                               device_key=r["key"])
+            if len(lost) >= 2:
+                # Plusieurs dispositifs perdus en même temps → c'est l'ESP32 (ou le réseau) :
+                # UNE seule alerte au lieu d'une par dispositif (anti-spam).
+                names = ", ".join(r["name"] for r in lost)
+                self.alert("deconnexion", f"ESP32 injoignable : {len(lost)} dispositifs ne répondent plus "
+                                          f"depuis {self.online_timeout} s ({names}).", lost[0]["key"])
+            elif lost:
+                self.alert("deconnexion", f"{lost[0]['name']} ne répond plus (aucun signal depuis "
+                                          f"{self.online_timeout} s).", lost[0]["key"])
 
     def handle_device_message(self, msg: dict, verified: bool = False):
         """Point d'entrée UNIQUE des données provenant des dispositifs.
@@ -385,6 +434,7 @@ class DeviceHub:
         self.stats["last_message"] = now_iso()
         mtype = msg.get("type")
         ts = now_iso()
+        actions = []
         with self.lock:
             if mtype == "heartbeat":
                 for key in msg.get("devices", []):
@@ -457,17 +507,20 @@ class DeviceHub:
                     self.conn.execute("UPDATE devices SET state=?, last_seen=? WHERE key='pir'",
                                       (json.dumps(state), ts))
                     if state["motion"] and not prev_state.get("motion"):
-                        buzzer = self.conn.execute("SELECT state FROM devices WHERE key='buzzer'").fetchone()
-                        armed = json.loads(buzzer["state"]).get("armed", False) if buzzer else False
                         origin = "PIR virtuel (simulation)" if msg.get("simulated") else "capteur PIR"
-                        if armed:
-                            # Règle : mouvement pendant la surveillance → intrusion potentielle
-                            self.alert("intrusion", f"Mouvement détecté devant l'entrée par le {origin} alors que la "
-                                                    "surveillance est armée.", "pir")
-                        else:
-                            log_event(self.conn, "sensor", f"Mouvement détecté devant l'entrée ({origin})",
-                                      "info", "normal", device_key="pir")
+                        # Surveillance armée → délai d'entrée (code attendu) ; sinon simple information
+                        actions += self.entry.on_motion(origin)
+            elif mtype == "keypad":
+                code = msg.get("code")
+                origin = "clavier virtuel (simulation)" if msg.get("simulated") else "clavier physique"
+                if isinstance(code, str) and code.isdigit() and 1 <= len(code) <= 12:
+                    self.conn.execute("UPDATE devices SET last_seen=? WHERE key='keypad'", (ts,))
+                    actions += self.entry.on_code(code, origin)
+                else:
+                    self.stats["rejected"] += 1
+                    self.alert("anomalie_dispositif", "Saisie du clavier invalide rejetée.", "keypad", gravite="faible")
             self.conn.commit()
+        self.run_actions(actions)
 
     # -- lecture -----------------------------------------------------------
     def is_online(self, last_seen) -> bool:

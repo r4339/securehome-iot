@@ -42,7 +42,7 @@
       <a class="nav-link-x {{ 'active' if page == 'security' }}" href="{{ url_for('views.security') }}"><i class="bi bi-shield-lock"></i> Centre de sécurité</a>
       {% else %}{{ locked('bi-shield-lock', 'Centre de sécurité') }}{% endif %}
       {% if can('notifications:view') %}
-      <a class="nav-link-x {{ 'active' if page == 'notifications' }}" href="{{ url_for('admin.notifications_page') }}"><i class="bi bi-whatsapp"></i> Alertes WhatsApp</a>
+      <a class="nav-link-x {{ 'active' if page == 'notifications' }}" href="{{ url_for('admin.notifications_page') }}"><i class="bi bi-bell"></i> Alertes e-mail &amp; WhatsApp</a>
       {% endif %}
       <a class="nav-link-x {{ 'active' if page == 'logs' }}" href="{{ url_for('views.logs') }}"><i class="bi bi-journal-text"></i> Journal d'activité</a>
 

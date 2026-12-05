@@ -16,13 +16,14 @@
         row("E-mail", `${esc(u.email)} ${yes(u.email_verified)}`) +
         row("Téléphone", u.telephone ? `<span class="mono">${esc(u.telephone)}</span> ${u.role === "admin" ? yes(u.telephone_verified) : ""}` : `<span class="text-3">non renseigné</span>`) +
         row("Rôle", `<span class="pill ${u.role === "admin" ? "pill-violet" : "pill-blue"} no-dot">${esc(u.role_label)}</span>`) +
-        (u.role === "admin" ? row("Alertes WhatsApp", `<label class="check-x mb-0"><input type="checkbox" id="wa-toggle" ${u.whatsapp_alertes ? "checked" : ""} ${u.telephone_verified ? "" : "disabled"}> recevoir les alertes importantes</label>`) : "") +
+        (u.role === "admin" ? row("Alertes par e-mail", `<label class="check-x mb-0"><input type="checkbox" class="alert-toggle" data-canal="email" ${u.email_alertes ? "checked" : ""} ${u.email_verified ? "" : "disabled"}> recevoir les alertes importantes</label>`)
+          + row("Alertes WhatsApp", `<label class="check-x mb-0"><input type="checkbox" class="alert-toggle" data-canal="whatsapp" ${u.whatsapp_alertes ? "checked" : ""} ${u.telephone_verified ? "" : "disabled"}> recevoir les alertes importantes</label>`) : "") +
         row("Compte créé", fmtDate(u.date_creation)) + row("Dernière connexion", fmtDate(u.last_login)) +
         `<div class="text-3 mt-2" style="font-size:11.5px">${u.permissions.length} permissions accordées par votre rôle, vérifiées par le serveur à chaque requête.</div>`;
-      $("wa-toggle")?.addEventListener("change", async (e) => {
-        try { await api("/api/me/whatsapp", { method: "PUT", body: { enabled: e.target.checked } }); toast("Préférence enregistrée.", "success"); }
+      document.querySelectorAll(".alert-toggle").forEach((el) => el.addEventListener("change", async (e) => {
+        try { await api("/api/me/whatsapp", { method: "PUT", body: { enabled: e.target.checked, canal: e.target.dataset.canal } }); toast("Préférence enregistrée.", "success"); }
         catch (err) { toast(err.message, "error"); e.target.checked = !e.target.checked; }
-      });
+      }));
       $("houses-box").innerHTML = u.maisons.length ? u.maisons.map((m) => `
         <div class="ctrl-row"><i class="bi bi-house" style="color:var(--cyan);font-size:18px"></i>
           <div class="flex-fill"><div style="font-weight:600">${esc(m.libelle)}</div><div class="text-3" style="font-size:12px">${esc(m.adresse)}</div></div>

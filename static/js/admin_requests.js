@@ -82,14 +82,23 @@
       $("house-body").innerHTML = d.items.map((h) => `<tr>
         <td><div style="font-weight:600">${esc(h.libelle)}</div><div class="text-3" style="font-size:12px">${esc(h.adresse)}</div></td>
         <td class="mono text-3" style="font-size:12px">${esc(h.titre_masque)}</td><td>${esc(h.proprietaire || "—")}</td>
-        <td>${h.nb_admins}</td><td>${h.nb_users}</td><td>${pill(HOUSE, h.statut_verification)}</td>
-        <td class="text-end">${h.statut_verification === "suspendue"
+        <td>${h.nb_admins}</td><td>${h.nb_users}</td><td>${h.nb_devices ? `<span class="pill pill-green no-dot"><i class="bi bi-cpu"></i> ESP32</span>` : "—"}</td>
+        <td>${pill(HOUSE, h.statut_verification)}</td>
+        <td class="text-end" style="white-space:nowrap">${!h.nb_devices && h.statut_verification === "verifiee"
+          ? `<button class="btn-x btn-sm-x" data-esp="${h.maison_id}" title="Rattacher l'ESP32 à cette maison"><i class="bi bi-cpu"></i> Rattacher l'ESP32</button> ` : ""}${h.statut_verification === "suspendue"
           ? `<button class="btn-x btn-sm-x" data-house="${h.maison_id}" data-st="${h.proprietaire ? "verifiee" : "non_verifiee"}">Réactiver</button>`
           : `<button class="btn-x btn-sm-x btn-danger-x" data-house="${h.maison_id}" data-st="suspendue">Suspendre</button>`}</td></tr>`).join("");
     } catch (e) { toast(e.message, "error"); }
   }
 
   $("house-body").addEventListener("click", async (e) => {
+    const esp = e.target.closest("[data-esp]");
+    if (esp) {
+      if (!confirm("Rattacher l'ESP32 et tous ses dispositifs à cette maison ? La maison actuelle n'y aura plus accès.")) return;
+      try { await api(`/api/admin/maisons/${esp.dataset.esp}`, { method: "PUT", body: { esp32: true } }); toast("ESP32 rattaché à la maison.", "success"); loadHouses(); }
+      catch (err) { toast(err.message, "error"); }
+      return;
+    }
     const b = e.target.closest("[data-house]"); if (!b) return;
     if (b.dataset.st === "suspendue" && !confirm("Suspendre cette maison ? Ses administrateurs et utilisateurs perdront l'accès.")) return;
     try { await api(`/api/admin/maisons/${b.dataset.house}`, { method: "PUT", body: { statut: b.dataset.st } }); toast("Statut mis à jour.", "success"); loadHouses(); }

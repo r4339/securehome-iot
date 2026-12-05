@@ -102,6 +102,13 @@ def sha256(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
+def mask_email(email: str | None) -> str:
+    if not email or "@" not in email:
+        return "—"
+    user, dom = email.split("@", 1)
+    return (user[:2] + "•" * max(1, len(user) - 2)) + "@" + dom
+
+
 def mask_phone(phone: str | None) -> str:
     if not phone:
         return "—"

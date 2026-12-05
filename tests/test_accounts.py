@@ -162,8 +162,10 @@ def test_unauthenticated_command_triggers_whatsapp_alert_with_antispam(app):
     for _ in range(3):
         assert c.post("/api/devices/door/command", json={"action": "open"}).status_code == 401
     conn = db(app)
-    rows = conn.execute("SELECT * FROM notifications WHERE alert_type='commande_non_authentifiee'").fetchall()
+    rows = conn.execute("SELECT * FROM notifications WHERE alert_type='commande_non_authentifiee' AND canal='whatsapp'").fetchall()
     assert len(rows) == 1                               # anti-spam : 3 tentatives → 1 message
+    mails = conn.execute("SELECT * FROM notifications WHERE alert_type='commande_non_authentifiee' AND canal='email'").fetchall()
+    assert len(mails) == 1 and "@" in mails[0]["destinataire"]   # même alerte, aussi par e-mail
     assert rows[0]["gravite"] == "moyen" and rows[0]["destinataire"].startswith("+212")
     for _ in range(15):                                 # le thread d'envoi traite la file (mode test)
         st = conn.execute("SELECT statut FROM notifications WHERE id=?", (rows[0]["id"],)).fetchone()[0]
@@ -181,11 +183,13 @@ def test_unverified_admin_receives_no_whatsapp(app):
     conn.execute("UPDATE administrateurs SET telephone_verified=0")
     conn.commit()
     app.test_client().post("/api/devices/led/command", json={"action": "on"})
-    assert conn.execute("SELECT COUNT(*) FROM notifications").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM notifications WHERE canal='whatsapp'").fetchone()[0] == 0
+    # l'e-mail, lui, est vérifié : l'alerte part quand même par e-mail
+    assert conn.execute("SELECT COUNT(*) FROM notifications WHERE canal='email'").fetchone()[0] == 1
 
 
 # --------------------------------------------------------------------------- Présence simulée
-def test_visitor_triggers_pir_and_intrusion_alert(app):
+def _approach_and_wait_motion(app):
     assert app.test_client().post("/api/simulation/visitor", json={"action": "approach"}).status_code == 401
     c, h = logged_in(app, USER, "User@2026!")
     assert c.post("/api/simulation/visitor", json={"action": "approach"}, headers=h).status_code == 200
@@ -197,5 +201,108 @@ def test_visitor_triggers_pir_and_intrusion_alert(app):
         time.sleep(0.25)
     assert '"motion": true' in pir
     time.sleep(0.5)
-    assert conn.execute("SELECT COUNT(*) FROM events WHERE action LIKE 'Intrusion potentielle%'").fetchone()[0] == 1
+    return c, h, conn
+
+
+def _intrusions(conn):
+    return conn.execute("SELECT COUNT(*) FROM events WHERE action LIKE 'Intrusion potentielle%'").fetchone()[0]
+
+
+def _set_code(app, code="4826"):
+    s, h = logged_in(app, ADMIN, "Admin@2026!")
+    r = s.put("/api/door-code", json={"code": code, "confirm": code, "password": "Admin@2026!"}, headers=h)
+    assert r.status_code == 200, r.get_json()
+
+
+def _press(c, h, code):
+    assert c.post("/api/simulation/keypad", json={"code": code}, headers=h).status_code == 200
+    time.sleep(0.4)
+
+
+def test_motion_opens_entry_delay_instead_of_immediate_alarm(app):
+    _c, _h, conn = _approach_and_wait_motion(app)
+    assert _intrusions(conn) == 0                                         # pas d'alarme immédiate
+    kp = conn.execute("SELECT state FROM devices WHERE key='keypad'").fetchone()[0]
+    assert '"entry_deadline": "' in kp                                    # le code est attendu
+    assert '"alarm": "off"' in conn.execute("SELECT state FROM devices WHERE key='buzzer'").fetchone()[0]
+
+
+def test_correct_code_opens_door_without_alarm(app):
+    _set_code(app)
+    c, h, conn = _approach_and_wait_motion(app)
+    _press(c, h, "4826")
+    for _ in range(20):
+        door = conn.execute("SELECT state FROM devices WHERE key='door'").fetchone()[0]
+        buz = conn.execute("SELECT state FROM devices WHERE key='buzzer'").fetchone()[0]
+        if '"open"' in door and '"armed": false' in buz:
+            break
+        time.sleep(0.3)
+    assert '"open"' in door and '"armed": false' in buz                   # désarmée + porte ouverte
+    app.extensions["device_hub"].check_entry_deadline()
+    assert _intrusions(conn) == 0                                         # aucune alerte
+    assert "4826" not in "".join(r[0] for r in conn.execute("SELECT action || COALESCE(details,'') FROM events"))
+
+
+def test_three_wrong_codes_trigger_alarm_and_email_alert(app):
+    _set_code(app)
+    c, h, conn = _approach_and_wait_motion(app)
+    for code in ("1111", "2222", "3333"):
+        _press(c, h, code)
+    for _ in range(20):
+        if '"alarm": "on"' in conn.execute("SELECT state FROM devices WHERE key='buzzer'").fetchone()[0]:
+            break
+        time.sleep(0.3)
+    assert _intrusions(conn) == 1
     assert '"alarm": "on"' in conn.execute("SELECT state FROM devices WHERE key='buzzer'").fetchone()[0]
+    mail = conn.execute("SELECT description FROM notifications WHERE alert_type='intrusion' AND canal='email'").fetchone()
+    assert mail and "codes erronés" in mail[0]
+    _press(c, h, "4826")                                                  # clavier bloqué : même le bon code est refusé
+    assert '"locked_until": "' in conn.execute("SELECT state FROM devices WHERE key='keypad'").fetchone()[0]
+    assert '"door": "closed"' in conn.execute("SELECT state FROM devices WHERE key='door'").fetchone()[0]
+
+
+def test_entry_delay_expiry_triggers_intrusion(app):
+    _c, _h, conn = _approach_and_wait_motion(app)
+    hub = app.extensions["device_hub"]
+    hub.entry.deadline = time.time() - 1                                  # délai écoulé sans code
+    hub.check_entry_deadline()
+    assert _intrusions(conn) == 1
+
+
+def test_door_code_rules(app):
+    s, h = logged_in(app, ADMIN, "Admin@2026!")
+    assert s.put("/api/door-code", json={"code": "1234", "confirm": "1234", "password": "Admin@2026!"}, headers=h).status_code == 400
+    assert s.put("/api/door-code", json={"code": "4826", "confirm": "4826", "password": "faux"}, headers=h).status_code == 403
+    c, ch = logged_in(app, USER, "User@2026!")
+    assert c.put("/api/door-code", json={"code": "4826", "confirm": "4826", "password": "User@2026!"}, headers=ch).status_code == 403
+    _set_code(app)
+    assert "4826" not in (db(app).execute("SELECT valeur FROM parametres WHERE cle='code_porte_hash'").fetchone()[0])
+
+
+# --------------------------------------------------------------------------- Rattachement de l'ESP32
+def test_esp32_can_be_attached_to_approved_house(app):
+    s, h = logged_in(app, ADMIN, "Admin@2026!")
+    s.post("/api/admin/maisons", json={"libelle": "Villa test", "adresse": "1 rue Test", "titre_foncier": "RMAH-2027/10"},
+           headers=h)
+    conn = db(app)
+    mid = conn.execute("SELECT MAX(maison_id) FROM maisons").fetchone()[0]
+    # Maison non vérifiée (pas de propriétaire approuvé) → refus
+    assert s.put(f"/api/admin/maisons/{mid}", json={"esp32": True}, headers=h).status_code == 409
+    conn.execute("UPDATE maisons SET statut_verification='verifiee' WHERE maison_id=?", (mid,))
+    conn.commit()
+    assert s.put(f"/api/admin/maisons/{mid}", json={"esp32": True}, headers=h).status_code == 200
+    assert s.get("/api/devices").get_json()["devices"] == []        # le super-admin n'est pas autorisé sur cette maison
+    c, ch = logged_in(app, USER, "User@2026!")
+    assert c.put("/api/admin/maisons/1", json={"esp32": True}, headers=ch).status_code == 403
+
+
+def test_esp32_outage_sends_single_alert(app):
+    hub = app.extensions["device_hub"]
+    for k in hub.sim_links():
+        hub.set_sim_link(k, False)
+    conn = db(app)
+    conn.execute("UPDATE devices SET last_seen='2020-01-01T00:00:00+00:00'")
+    conn.commit()
+    hub._check_connectivity()
+    rows = conn.execute("SELECT description FROM notifications WHERE alert_type='deconnexion' AND canal='email'").fetchall()
+    assert len(rows) == 1 and "ESP32 injoignable" in rows[0][0]

@@ -28,7 +28,10 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from .crypto import mask_phone
+import smtplib
+from email.message import EmailMessage
+
+from .crypto import mask_email, mask_phone
 from .db import connect, log_event, now_iso
 
 log = logging.getLogger("securehome.notifications")
@@ -140,6 +143,9 @@ class Notifier:
         except ValueError as e:              # configuration incomplète → on reste en mode test
             log.error("WhatsApp : %s — passage en mode test", e)
             self.provider, self.provider_error = DryRunProvider(), str(e)
+        # Canal e-mail (Gmail…) : actif si ALERT_EMAIL=true. Sans SMTP configuré → boîte de développement.
+        self.email_enabled = app.config["ALERT_EMAIL"]
+        self.smtp_ready = bool(app.config["MAIL_SMTP_HOST"])
         self.lock = threading.Lock()
         self._cooldown = {}                  # (type, dispositif) → {"last": ts, "suppressed": n}
         self._stop = threading.Event()
@@ -175,9 +181,21 @@ class Notifier:
         row = conn.execute("SELECT valeur FROM parametres WHERE cle=?", (key,)).fetchone()
         return row["valeur"] if row else default
 
-    def _recipients(self, conn, device_key):
-        base = ("SELECT a.admin_id, a.telephone FROM administrateurs a WHERE a.statut='actif'"
-                " AND a.telephone_verified=1 AND a.email_verified=1 AND a.whatsapp_alertes=1")
+    @property
+    def channels(self):
+        """Canaux d'alerte actifs : WhatsApp (si un fournisseur est configuré) et/ou e-mail."""
+        ch = []
+        if self.provider is not None:
+            ch.append("whatsapp")
+        if self.email_enabled:
+            ch.append("email")
+        return ch
+
+    def _recipients(self, conn, device_key, canal="whatsapp"):
+        # WhatsApp : numéro ET e-mail vérifiés ; e-mail : adresse vérifiée. Toujours compte actif.
+        cond = (" AND a.telephone_verified=1 AND a.email_verified=1 AND a.whatsapp_alertes=1" if canal == "whatsapp"
+                else " AND a.email_verified=1 AND a.email_alertes=1")
+        base = "SELECT a.admin_id, a.telephone, a.email FROM administrateurs a WHERE a.statut='actif'" + cond
         if device_key:
             return conn.execute(base + " AND EXISTS (SELECT 1 FROM autorisations_maison am JOIN devices d"
                                        " ON d.maison_id=am.maison_id WHERE am.admin_id=a.admin_id"
@@ -186,7 +204,7 @@ class Notifier:
 
     def _enqueue(self, conn, rule, gravite, description, device_key, event_id, simulated, force=False,
                  only_admin=None):
-        if self.provider is None:
+        if not self.channels:
             return 0
         if not force:
             if not rule["whatsapp"]:
@@ -220,24 +238,47 @@ class Notifier:
 
         cap = int(self._param(conn, "max_par_heure", "10"))
         hour_ago = (datetime.now(timezone.utc) - timedelta(hours=1)).replace(microsecond=0).isoformat()
-        recipients = self._recipients(conn, device_key)
-        if only_admin is not None:
-            recipients = [r for r in recipients if r["admin_id"] == only_admin]
         n = 0
-        for r in recipients:
-            sent_last_hour = conn.execute("SELECT COUNT(*) FROM notifications WHERE admin_id=? AND ts>=?",
-                                          (r["admin_id"], hour_ago)).fetchone()[0]
-            if not force and sent_last_hour >= cap:
-                continue                     # plafond atteint : l'alerte reste visible dans le dashboard
-            conn.execute(
-                "INSERT INTO notifications (ts, alert_type, gravite, device_key, description, message, admin_id,"
-                " destinataire, fournisseur, statut, event_id) VALUES (?,?,?,?,?,?,?,?,?, 'en_attente', ?)",
-                (now_iso(), rule["alert_type"], gravite, device_key, description,
-                 json.dumps({"text": text, "fields": fields}, ensure_ascii=False), r["admin_id"],
-                 mask_phone(r["telephone"]), self.provider_name, event_id))
-            n += 1
+        for canal in self.channels:
+            recipients = self._recipients(conn, device_key, canal)
+            if only_admin is not None:
+                recipients = [r for r in recipients if r["admin_id"] == only_admin]
+            for r in recipients:
+                sent_last_hour = conn.execute("SELECT COUNT(*) FROM notifications WHERE admin_id=? AND canal=? AND ts>=?",
+                                              (r["admin_id"], canal, hour_ago)).fetchone()[0]
+                if not force and sent_last_hour >= cap:
+                    continue                 # plafond atteint : l'alerte reste visible dans le dashboard
+                if canal == "whatsapp":
+                    dest, provider = mask_phone(r["telephone"]), self.provider_name
+                else:
+                    dest, provider = mask_email(r["email"]), ("smtp" if self.smtp_ready else "dev")
+                conn.execute(
+                    "INSERT INTO notifications (ts, alert_type, gravite, device_key, description, message, admin_id,"
+                    " destinataire, canal, fournisseur, statut, event_id) VALUES (?,?,?,?,?,?,?,?,?,?, 'en_attente', ?)",
+                    (now_iso(), rule["alert_type"], gravite, device_key, description,
+                     json.dumps({"text": text, "fields": fields}, ensure_ascii=False), r["admin_id"],
+                     dest, canal, provider, event_id))
+                n += 1
         conn.commit()
         return n
+
+    def _send_email(self, to, fields, text):
+        """Alerte par e-mail (SMTP + STARTTLS, ex. Gmail). Retourne (statut, id, erreur)."""
+        if not self.smtp_ready:
+            return "mode_test", None, None
+        msg = EmailMessage()
+        msg["From"], msg["To"] = self.cfg["MAIL_FROM"], to
+        msg["Subject"] = f"[SecureHome] Alerte {fields['gravite'].upper()} — {fields['type']}"
+        msg.set_content(text.replace("🚨 ", "") + "\n\n— Message automatique de la plateforme SecureHome.")
+        try:
+            with smtplib.SMTP(self.cfg["MAIL_SMTP_HOST"], self.cfg["MAIL_SMTP_PORT"], timeout=15) as s:
+                s.starttls()
+                if self.cfg["MAIL_SMTP_USER"]:
+                    s.login(self.cfg["MAIL_SMTP_USER"], self.cfg["MAIL_SMTP_PASSWORD"])
+                s.send_message(msg)
+            return "envoyee", None, None
+        except (smtplib.SMTPException, OSError) as e:
+            return "echouee", None, f"SMTP : {type(e).__name__} {str(e)[:150]}"
 
     def send_test(self, conn, admin_id):
         rule = conn.execute("SELECT * FROM regles_alerte WHERE alert_type='securite'").fetchone()
@@ -250,11 +291,16 @@ class Notifier:
         while not self._stop.is_set():
             try:
                 rows = conn.execute(
-                    "SELECT n.*, a.telephone FROM notifications n JOIN administrateurs a ON a.admin_id=n.admin_id"
+                    "SELECT n.*, a.telephone, a.email FROM notifications n JOIN administrateurs a ON a.admin_id=n.admin_id"
                     " WHERE n.statut='en_attente' ORDER BY n.id LIMIT 20").fetchall()
                 for n in rows:
                     payload = json.loads(n["message"])
-                    statut, pid, err = self.provider.send(n["telephone"], payload["text"], payload["fields"])
+                    if n["canal"] == "email":
+                        statut, pid, err = self._send_email(n["email"], payload["fields"], payload["text"])
+                    elif self.provider is not None:
+                        statut, pid, err = self.provider.send(n["telephone"], payload["text"], payload["fields"])
+                    else:
+                        statut, pid, err = "echouee", None, "Canal WhatsApp désactivé"
                     tries = n["tentatives"] + 1
                     if statut == "echouee" and tries < 3:
                         statut = "en_attente"          # nouvel essai au prochain passage
@@ -263,9 +309,10 @@ class Notifier:
                                  (statut, tries, pid, err, now_iso() if statut in ("envoyee", "mode_test") else None,
                                   n["id"]))
                     if statut == "mode_test" and self.dev_outbox:
+                        email = n["canal"] == "email"
                         conn.execute("INSERT INTO boite_dev (ts, canal, destinataire, sujet, corps) VALUES (?,?,?,?,?)",
-                                     (now_iso(), "whatsapp", mask_phone(n["telephone"]), "Alerte WhatsApp (mode test)",
-                                      payload["text"]))
+                                     (now_iso(), n["canal"], n["email"] if email else mask_phone(n["telephone"]),
+                                      f"Alerte {'e-mail' if email else 'WhatsApp'} (mode test)", payload["text"]))
                     conn.commit()
             except Exception:
                 log.exception("Erreur du thread d'envoi WhatsApp")

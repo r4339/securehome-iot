@@ -122,9 +122,18 @@ def create_verification(db, account_type, account_id, canal, minutes):
 
 def send_email_verification(db, account_type, account_id, email, prenom):
     token = create_verification(db, account_type, account_id, "email", 24 * 60)
-    link = f"{current_app.config['APP_BASE_URL']}{url_for('auth.verify_email', token=token)}"
+    path = url_for("auth.verify_email", token=token)
+    # Lien principal : l'ordinateur qui héberge SecureHome (fonctionne toujours, même pare-feu fermé).
+    port = request.host.rsplit(":", 1)[1] if ":" in request.host else "80"
+    local = current_app.config["APP_BASE_URL"] or f"{request.scheme}://127.0.0.1:{port}"
+    lines = [f"Sur l'ordinateur où fonctionne SecureHome :\n{local}{path}"]
+    # Lien secondaire : téléphone sur le même Wi-Fi (nécessite d'autoriser l'application dans le pare-feu).
+    lan = current_app.config["APP_LAN_URL"]
+    if lan:
+        lines.append(f"Depuis un téléphone connecté au même Wi-Fi :\n{lan}{path}")
     send_email(db, email, "SecureHome — vérifiez votre adresse e-mail",
-               f"Bonjour {prenom},\n\nPour vérifier votre adresse e-mail, ouvrez ce lien (valable 24 h) :\n{link}\n\n"
+               f"Bonjour {prenom},\n\nPour vérifier votre adresse e-mail, ouvrez l'un de ces liens (valables 24 h, "
+               f"utilisables une seule fois) :\n\n" + "\n\n".join(lines) + "\n\n"
                "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.")
 
 
@@ -293,7 +302,12 @@ def login():
                                                f"{n_ip} échecs de connexion en 15 min depuis l'adresse {client_ip()}.",
                                                ip=client_ip())
 
-    return render_template("login.html", error=error, info=info, email=email)
+    # Comptes de démonstration affichés seulement s'ils existent encore
+    db = get_db()
+    demo = {k: bool(db.execute(f"SELECT 1 FROM {t} WHERE email=?", (current_app.config[c],)).fetchone())
+            for k, t, c in (("admin", "administrateurs", "SEED_ADMIN_EMAIL"), ("user", "utilisateurs", "SEED_USER_EMAIL"))}
+    return render_template("login.html", error=error, info=info, email=email, demo=demo,
+                           demo_admin=current_app.config["SEED_ADMIN_EMAIL"], demo_user=current_app.config["SEED_USER_EMAIL"])
 
 
 def home_for(user):

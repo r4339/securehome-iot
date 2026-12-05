@@ -18,6 +18,7 @@ const INFO = {
   pir:    { icon: "bi-person-walking", fn: "Détecteur infrarouge passif : détecte les mouvements près de l'entrée." },
   dht11:  { icon: "bi-thermometer-half", fn: "Mesure la température et l'humidité du salon toutes les 5 s." },
   buzzer: { icon: "bi-megaphone", fn: "Alarme sonore : signale une intrusion ou un événement suspect." },
+  keypad: { icon: "bi-grid-3x3-gap", fn: "Clavier à code de la porte : le bon code désarme la surveillance et ouvre la porte ; trop d'erreurs déclenchent l'alarme." },
   lcd:    { icon: "bi-display", fn: "Écran 16×2 : affiche les informations système calculées par l'ESP32." },
   esp32:  { icon: "bi-cpu", fn: "Microcontrôleur central : pilote les équipements et dialogue avec la plateforme (messages signés HMAC)." },
 };
@@ -40,6 +41,7 @@ async function refresh() {
     devices = d.devices; transport = d.transport; world = d.world;
     house?.update(devices, transport, world);
     renderVisitor();
+    renderKeypad();
     SH.syncAlarm(devices);          // sirène sonore synchronisée avec le buzzer 3D
     renderSource(); renderControls(); renderSensors();
     if (selected) showPopup(selected, null, true);
@@ -121,6 +123,9 @@ function stateRows(d) {
     case "pir": return `<span>Mouvement</span><span>${s.motion ? "Détecté" : "Aucun"}</span><span>Dernière détection</span><span>${s.last_motion ? relTime(s.last_motion) : "aucune"}</span>`;
     case "dht11": return `<span>Température</span><span>${Number(s.temperature).toFixed(1)} °C</span><span>Humidité</span><span>${Number(s.humidity).toFixed(1)} %</span>`;
     case "buzzer": return `<span>Alarme</span><span>${s.alarm === "on" ? "En cours" : "Silencieuse"}</span><span>Surveillance</span><span>${s.armed ? "Armée" : "Désarmée"}</span>`;
+    case "keypad": return `<span>Code configuré</span><span>${s.code_defined ? "oui (empreinte)" : "non"}</span>
+      <span>Erreurs</span><span>${s.failures ?? 0} / ${s.max ?? 3}</span>
+      <span>État</span><span>${s.locked_until ? "bloqué" : s.entry_deadline ? "code attendu" : "prêt"}</span>`;
     case "lcd": return `<span>Affichage</span><span><div class="h3d-lcd">${esc((s.line1 || "").padEnd(16))}\n${esc((s.line2 || "").padEnd(16))}</div></span>`;
     case "esp32": return `<span>Liaison</span><span>${esc(d.transport?.name || "—")}</span>
       <span>Dispositifs</span><span>${devices.filter((x) => x.online).length}/${devices.length} confirmés</span>
@@ -204,6 +209,63 @@ async function moveVisitor(action) {
 $("visitor-approach")?.addEventListener("click", () => moveVisitor("approach"));
 $("visitor-leave")?.addEventListener("click", () => moveVisitor("leave"));
 
+// ------------------------------------------------------------------ Clavier à code
+let kpInput = "", kpTimer = null;
+function renderKeypad() {
+  const kp = devices.find((x) => x.key === "keypad"), buz = devices.find((x) => x.key === "buzzer");
+  if (!kp || !$("kp-status")) return;
+  const s = kp.state || {};
+  const pillHtml = !kp.online ? `<span class="pill pill-red">Hors ligne</span>`
+    : s.locked_until ? `<span class="pill pill-red">Bloqué</span>`
+    : s.entry_deadline ? `<span class="pill pill-amber live">Code attendu</span>`
+    : !s.code_defined ? `<span class="pill pill-amber">Aucun code</span>` : `<span class="pill pill-green">Prêt</span>`;
+  $("kp-pill").innerHTML = pillHtml;
+  const remaining = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 1000));
+  const lines = [];
+  if (s.entry_deadline) lines.push(`<span style="color:var(--amber)"><i class="bi bi-hourglass-split"></i> Saisie du code attendue : <strong id="kp-count">${remaining(s.entry_deadline)}</strong> s</span>`);
+  if (s.locked_until) lines.push(`<span style="color:var(--red)"><i class="bi bi-lock-fill"></i> Clavier bloqué encore ${Math.ceil(remaining(s.locked_until) / 60)} min (alarme déclenchée)</span>`);
+  lines.push(`Erreurs : <strong>${s.failures ?? 0}</strong> / ${s.max ?? 3} · Surveillance : ${buz?.state?.armed ? `<span style="color:var(--violet)">armée</span>` : "désarmée"}`
+    + (buz?.state?.alarm === "on" ? ` · <span style="color:var(--red)">sirène active</span>` : ""));
+  if (!s.code_defined) lines.push(`<span style="color:var(--amber)">Aucun code défini : toute saisie est refusée.</span>`);
+  $("kp-status").innerHTML = lines.join("<br>");
+  clearInterval(kpTimer);
+  if (s.entry_deadline) kpTimer = setInterval(() => { const el = $("kp-count"); if (el) el.textContent = remaining(s.entry_deadline); }, 500);
+}
+function kpScreen(msg, cls = "") {
+  const el = $("kp-screen"); if (!el) return;
+  el.className = `kp-screen mono ${cls}`;
+  el.textContent = msg ?? ("•".repeat(kpInput.length) || " ");
+}
+$("kp-grid")?.addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-k]"); if (!b) return;
+  const k = b.dataset.k;
+  if (k === "⌫") { kpInput = kpInput.slice(0, -1); return kpScreen(); }
+  if (k !== "✓") { if (kpInput.length < 8) kpInput += k; return kpScreen(); }
+  if (!kpInput) return;
+  const code = kpInput; kpInput = "";
+  kpScreen("…");
+  try {
+    await api("/api/simulation/keypad", { method: "POST", body: { code } });
+    await new Promise((r) => setTimeout(r, 500));
+    await refresh();
+    const s = devices.find((x) => x.key === "keypad")?.state || {};
+    if (s.last === "ok") { kpScreen("ACCÈS OK", "ok"); toast("Code correct : surveillance désarmée, porte ouverte.", "success", "Clavier"); }
+    else if (s.last === "alarme") { kpScreen("ALARME", "err"); toast("Trop de codes erronés : alarme et alerte d'intrusion.", "error", "Clavier"); }
+    else if (s.last === "bloque") { kpScreen("BLOQUÉ", "err"); }
+    else { kpScreen("ERREUR", "err"); toast(`Code erroné (${s.failures}/${s.max}).`, "warning", "Clavier"); }
+  } catch (err) { kpScreen("ERREUR", "err"); toast(err.message, "error"); }
+  setTimeout(() => kpScreen(), 1800);
+});
+$("kp-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    await api("/api/door-code", { method: "PUT", body: { code: f.code.value, confirm: f.confirm.value, password: f.password.value,
+      essais_max: parseInt(f.essais_max.value, 10), delai_entree_s: parseInt(f.delai.value, 10) } });
+    toast("Code d'accès enregistré.", "success", "Clavier"); f.reset(); f.closest("details").open = false; refresh();
+  } catch (err) { toast(err.message, "error"); }
+});
+
 // ------------------------------------------------------------------ Démonstration sécurité
 function demoLine(ok, title, detail) {
   $("demo-result").insertAdjacentHTML("afterbegin", `<div class="demo-line ${ok ? "denied" : "fail"}">
@@ -252,8 +314,8 @@ async function loadAlerts() {
     $("alert-feed").innerHTML = items.length ? items.map((n) => {
       const [, icon, tint] = CATEGORY[n.category] || ["", "bi-info", "tint-blue"];
       return `<li><div class="ic ${tint}"><i class="bi ${icon}"></i></div><div class="flex-fill" style="min-width:0">
-        <div class="t text-truncate" title="${esc(n.action)}">${esc(n.action)}</div>
-        <div class="s">${esc(n.username || "système")} · ${relTime(n.ts)}</div></div>${pill(SEVERITY, n.severity)}</li>`;
+        <div class="t clamp-2" title="${esc(n.action)}">${esc(n.action)}</div>
+        <div class="s d-flex align-items-center gap-2 flex-wrap mt-1">${pill(SEVERITY, n.severity)}<span>${esc(n.username || "système")} · ${relTime(n.ts)}</span></div></div></li>`;
     }).join("") : `<li class="text-3" style="font-size:12.5px">Aucune alerte récente</li>`;
   } catch { /* ignore */ }
 }

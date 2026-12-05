@@ -94,8 +94,12 @@ class Config:
     MAX_CONTENT_LENGTH = 6 * 1024 * 1024           # taille max d'une requête (justificatif ≤ 5 Mo)
     UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(BASE_DIR, "instance", "justificatifs"))
 
-    # URL publique de l'application (liens de vérification envoyés par e-mail)
-    APP_BASE_URL = os.environ.get("APP_BASE_URL", "http://127.0.0.1:5000")
+    # URL de l'application utilisée dans les liens envoyés par e-mail. Pour ouvrir ces liens depuis
+    # un téléphone, mettre l'adresse du PC sur le réseau local (ex. http://192.168.1.5:5000) et HOST=0.0.0.0.
+    # Vide → adresse avec laquelle la page d'inscription a été ouverte.
+    APP_BASE_URL = os.environ.get("APP_BASE_URL", "").rstrip("/")
+    # Adresse du PC sur le Wi-Fi (ex. http://192.168.1.5:5000) : second lien, pour ouvrir l'e-mail sur un téléphone.
+    APP_LAN_URL = os.environ.get("APP_LAN_URL", "").rstrip("/")
 
     # --- E-mail -----------------------------------------------------------
     # Sans serveur SMTP configuré, les e-mails sont déposés dans la « boîte de développement ».
@@ -106,6 +110,9 @@ class Config:
     MAIL_FROM = os.environ.get("MAIL_FROM", "SecureHome <no-reply@securehome.local>")
     # Boîte de développement consultable sur /dev/boite (localhost uniquement). À désactiver en production.
     DEV_OUTBOX = _bool("DEV_OUTBOX", True)
+
+    # Alertes de sécurité aussi envoyées par e-mail (Gmail via SMTP) aux administrateurs vérifiés.
+    ALERT_EMAIL = _bool("ALERT_EMAIL", True)
 
     # --- WhatsApp ---------------------------------------------------------
     # disabled | dry_run (mode test : rien n'est envoyé) | twilio | meta (WhatsApp Cloud API)

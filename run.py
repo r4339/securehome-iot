@@ -11,6 +11,8 @@ from securehome import create_app
 app = create_app()
 
 if __name__ == "__main__":
-    # use_reloader=False : évite de démarrer deux fois le thread des dispositifs.
+    # HTTPS si un certificat est configuré (SSL_CERT_FILE / SSL_KEY_FILE dans .env)
+    cert, key = os.environ.get("SSL_CERT_FILE"), os.environ.get("SSL_KEY_FILE")
+    ssl_context = (cert, key) if cert and key else None
     app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)),
-            debug=False, use_reloader=False, threaded=True)
+            debug=False, use_reloader=False, threaded=True, ssl_context=ssl_context)

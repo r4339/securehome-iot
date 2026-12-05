@@ -136,12 +136,14 @@
         <a href="{{ url_for('auth.register_admin') }}">Demander un compte administrateur</a>
       </div>
 
+      {% if demo.admin or demo.user %}
       <div class="demo-box mt-4">
-        <div class="mb-1" style="font-weight:600;color:var(--text)"><i class="bi bi-mortarboard"></i> Comptes de démonstration</div>
-        Super-administrateur : <span class="mono">admin@securehome.local</span><br>
-        Utilisateur : <span class="mono">user@securehome.local</span><br>
-        <span class="text-3">Mots de passe définis dans <span class="mono">config.py</span> / README — à changer avant toute mise en production.</span>
+        <div class="mb-1" style="font-weight:600;color:var(--text)"><i class="bi bi-mortarboard"></i> Compte{{ 's' if demo.admin and demo.user }} de démonstration</div>
+        {% if demo.admin %}Super-administrateur : <span class="mono">{{ demo_admin }}</span><br>{% endif %}
+        {% if demo.user %}Utilisateur standard : <span class="mono">{{ demo_user }}</span><br>{% endif %}
+        <span class="text-3">Mot de passe défini dans <span class="mono">config.py</span> / README — à changer avant toute mise en production.</span>
       </div>
+      {% endif %}
 
       <div class="d-flex gap-3 mt-4 text-3" style="font-size:12px">
         <span><i class="bi bi-check2-circle"></i> Mots de passe hachés</span>

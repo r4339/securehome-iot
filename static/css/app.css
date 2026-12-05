@@ -445,3 +445,7 @@ input[type=file].input-x::file-selector-button { border: 0; border-radius: 8px; 
 .tab-x .count { margin-left: 6px; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(240,80,110,.25); color: #ffc2cf; }
 .ctrl-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dashed rgba(120,150,255,.08); font-size: 13px; }
 .ctrl-row:last-child { border-bottom: 0; }
+
+/* Une pastille ne s'étire jamais dans une liste flex */
+.feed li > .pill, .feed li > div > .pill { align-self: center; flex-shrink: 0; height: auto; }
+.card-title { min-width: 0; }

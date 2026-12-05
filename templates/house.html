@@ -8,7 +8,7 @@
 {% block content %}
 <div class="row g-3 g-xl-4">
   <!-- =========================== Vue 3D =========================== -->
-  <div class="col-xl-9">
+  <div class="col-xxl-9">
     <div class="card-x p-0 h3d-card">
       <div id="house3d" class="h3d-viewport" aria-label="Maquette 3D interactive de la maison">
         <div class="h3d-loading" id="h3d-loading"><span class="spinner-border spinner-border-sm"></span> Chargement de la maison 3D…</div>
@@ -40,7 +40,8 @@
   </div>
 
   <!-- ========================= Panneau latéral ========================= -->
-  <div class="col-xl-3 d-flex flex-column gap-3">
+  <!-- Panneau latéral : colonne unique sur grand écran, grille de cartes sinon -->
+  <div class="col-xxl-3 h3d-side">
     <div class="card-x">
       <div class="card-head mb-3"><h3 class="card-title"><i class="bi bi-sliders" style="color:var(--blue-2)"></i> Commandes</h3></div>
       <div class="d-grid gap-2" id="quick-controls"></div>
@@ -53,18 +54,50 @@
     </div>
 
     <div class="card-x">
-      <div class="card-head mb-2"><h3 class="card-title"><i class="bi bi-person-walking" style="color:var(--amber)"></i> Détection de présence</h3>
+      <div class="card-head mb-2 flex-wrap"><h3 class="card-title"><i class="bi bi-person-walking" style="color:var(--amber)"></i> Détection de présence</h3>
         {% if simulation %}<span class="pill pill-amber no-dot" style="font-size:10px">SIMULATION</span>{% else %}<span class="pill pill-green no-dot" style="font-size:10px">CAPTEUR RÉEL</span>{% endif %}</div>
       {% if simulation %}
       <p class="text-2 mb-3" style="font-size:12.5px">Un <strong>personnage virtuel</strong> marche sur l'allée. Le PIR (virtuel) signale un mouvement
         lorsqu'il entre dans sa zone, comme le ferait le vrai HC-SR501 : il détecte un <em>mouvement</em>, il n'identifie pas la personne.</p>
-      <div class="d-flex gap-2 mb-2">
-        <button class="btn-x btn-sm-x flex-fill" id="visitor-approach"><i class="bi bi-arrow-up-circle"></i> S'approcher de la porte</button>
-        <button class="btn-x btn-sm-x flex-fill" id="visitor-leave"><i class="bi bi-arrow-down-circle"></i> S'éloigner</button>
+      <div class="h3d-btns mb-2">
+        <button class="btn-x btn-sm-x" id="visitor-approach"><i class="bi bi-arrow-up-circle"></i> S'approcher</button>
+        <button class="btn-x btn-sm-x" id="visitor-leave"><i class="bi bi-arrow-down-circle"></i> S'éloigner</button>
       </div>
       <div id="visitor-status" class="text-3" style="font-size:12px"></div>
       {% else %}
       <p class="text-2 mb-0" style="font-size:12.5px">Mode réel : les détections proviennent uniquement du capteur PIR HC-SR501 branché sur l'ESP32. Aucun personnage virtuel n'est affiché.</p>
+      {% endif %}
+    </div>
+
+    <!-- Clavier à code de la porte d'entrée -->
+    <div class="card-x">
+      <div class="card-head mb-2 flex-wrap"><h3 class="card-title"><i class="bi bi-grid-3x3-gap" style="color:var(--cyan)"></i> Clavier à code</h3>
+        <span id="kp-pill"></span></div>
+      <p class="text-2 mb-2" style="font-size:12.5px">Surveillance armée : après une détection, le bon code doit être saisi dans le délai.
+        Bon code → porte ouverte, sans alarme. Trop d'erreurs ou délai écoulé → sirène + alerte d'intrusion par e-mail.</p>
+      <div id="kp-status" class="kp-status mb-2"></div>
+      {% if simulation %}
+      <div class="kp-device">
+        <div class="kp-screen mono" id="kp-screen">&nbsp;</div>
+        <div class="kp-grid" id="kp-grid">
+          {% for k in ['1','2','3','4','5','6','7','8','9','⌫','0','✓'] %}<button type="button" data-k="{{ k }}" class="{{ 'kp-ok' if k == '✓' else 'kp-del' if k == '⌫' else '' }}">{{ k }}</button>{% endfor %}
+        </div>
+        <div class="text-3 text-center mt-1" style="font-size:11px">Clavier virtuel (simulation) — le code part signé vers le serveur</div>
+      </div>
+      {% endif %}
+      {% if can('devices:control:door') %}
+      <details class="kp-config mt-3">
+        <summary><i class="bi bi-gear"></i> Définir le code d'accès (administrateur)</summary>
+        <form id="kp-form" class="row g-2 mt-1" autocomplete="off" novalidate>
+          <div class="col-6"><input class="input-x mono" name="code" type="password" inputmode="numeric" maxlength="8" placeholder="Nouveau code"></div>
+          <div class="col-6"><input class="input-x mono" name="confirm" type="password" inputmode="numeric" maxlength="8" placeholder="Confirmation"></div>
+          <div class="col-6"><select class="select-x" name="essais_max"><option value="2">2 essais</option><option value="3" selected>3 essais</option><option value="4">4 essais</option><option value="5">5 essais</option></select></div>
+          <div class="col-6"><select class="select-x" name="delai"><option value="20">20 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">60 s</option></select></div>
+          <div class="col-12"><input class="input-x" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="Mot de passe de votre compte (confirmation)"></div>
+          <div class="col-12"><button class="btn-x btn-primary-x w-100" type="submit"><i class="bi bi-shield-check"></i> Enregistrer le code</button></div>
+          <div class="col-12 text-3" style="font-size:11px">4 à 8 chiffres, pas de suite évidente. Seule une empreinte (scrypt) est stockée ; le code n'apparaît dans aucun journal.</div>
+        </form>
+      </details>
       {% endif %}
     </div>
 
@@ -85,7 +118,7 @@
 
     <div class="card-x flex-fill">
       <div class="card-head mb-2"><h3 class="card-title"><i class="bi bi-bell" style="color:var(--red)"></i> Alertes récentes</h3></div>
-      <ul class="feed" id="alert-feed" style="max-height:260px;overflow:auto"></ul>
+      <ul class="feed feed-compact" id="alert-feed" style="max-height:320px;overflow:auto"></ul>
     </div>
   </div>
 </div>

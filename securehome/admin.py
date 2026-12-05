@@ -266,10 +266,11 @@ def list_houses():
         "SELECT m.*, (SELECT a.prenom || ' ' || a.nom FROM proprietaires p JOIN administrateurs a ON a.admin_id=p.admin_id"
         " WHERE p.proprietaire_id=m.proprietaire_id) AS proprietaire,"
         " (SELECT COUNT(*) FROM autorisations_maison am WHERE am.maison_id=m.maison_id AND am.statut='active') AS nb_admins,"
-        " (SELECT COUNT(*) FROM utilisateurs u WHERE u.maison_id=m.maison_id AND u.statut='actif') AS nb_users"
+        " (SELECT COUNT(*) FROM utilisateurs u WHERE u.maison_id=m.maison_id AND u.statut='actif') AS nb_users,"
+        " (SELECT COUNT(*) FROM devices d WHERE d.maison_id=m.maison_id) AS nb_devices"
         " FROM maisons m ORDER BY m.maison_id").fetchall()
     return ok(items=[{k: r[k] for k in ("maison_id", "libelle", "adresse", "titre_masque", "statut_verification",
-                                        "date_creation", "proprietaire", "nb_admins", "nb_users")} for r in rows])
+                                        "date_creation", "proprietaire", "nb_admins", "nb_users", "nb_devices")} for r in rows])
 
 
 @bp.post("/api/admin/maisons")
@@ -299,7 +300,21 @@ def add_house():
 @permission_required("houses:manage")
 def update_house(mid):
     db = get_db()
-    statut = (request.get_json(silent=True) or {}).get("statut")
+    body = request.get_json(silent=True) or {}
+    if body.get("esp32") is True:
+        # Rattache l'ESP32 (tous ses dispositifs) à cette maison : seuls ses administrateurs
+        # autorisés et ses utilisateurs y auront accès. Réservé au super-administrateur.
+        m = db.execute("SELECT libelle, statut_verification FROM maisons WHERE maison_id=?", (mid,)).fetchone()
+        if m is None:
+            return fail("Maison introuvable.", 404)
+        if m["statut_verification"] != "verifiee":
+            return fail("L'ESP32 ne peut être rattaché qu'à une maison vérifiée (propriétaire approuvé).", 409)
+        db.execute("UPDATE devices SET maison_id=?", (mid,))
+        db.commit()
+        log_event(db, "admin", f"ESP32 et ses dispositifs rattachés à la maison « {m['libelle']} »", "authorized",
+                  "normal", username=g.user["username"], ip=client_ip())
+        return ok()
+    statut = body.get("statut")
     if statut not in ("verifiee", "suspendue", "non_verifiee"):
         return fail("Statut invalide.")
     if statut == "verifiee" and not db.execute("SELECT proprietaire_id FROM maisons WHERE maison_id=?", (mid,)).fetchone()[0]:
@@ -370,7 +385,7 @@ def update_admin(aid):
 def list_notifications():
     db, me = get_db(), g.user
     see_all = has_permission(me, "alerts:configure")
-    q = ("SELECT n.id, n.ts, n.alert_type, n.gravite, n.device_key, n.description, n.destinataire, n.fournisseur,"
+    q = ("SELECT n.id, n.ts, n.alert_type, n.gravite, n.device_key, n.description, n.destinataire, n.fournisseur, n.canal,"
          " n.statut, n.tentatives, n.erreur, n.envoyee_le, r.libelle, a.email AS admin_email"
          " FROM notifications n JOIN regles_alerte r ON r.alert_type=n.alert_type"
          " JOIN administrateurs a ON a.admin_id=n.admin_id")
@@ -381,12 +396,14 @@ def list_notifications():
     rows = db.execute(q + " ORDER BY n.id DESC LIMIT 200", params).fetchall()
     rules = [dict(r) for r in db.execute("SELECT * FROM regles_alerte ORDER BY alert_type")]
     params_ = {r["cle"]: r["valeur"] for r in db.execute("SELECT * FROM parametres")}
-    a = db.execute("SELECT telephone, telephone_verified, whatsapp_alertes FROM administrateurs WHERE admin_id=?",
-                   (me["id"],)).fetchone()
+    a = db.execute("SELECT telephone, telephone_verified, whatsapp_alertes, email, email_verified, email_alertes"
+                   " FROM administrateurs WHERE admin_id=?", (me["id"],)).fetchone()
     return ok(items=[dict(r) for r in rows], rules=rules, params=params_, can_configure=see_all,
               provider=notifier().provider_name, provider_error=notifier().provider_error,
+              channels=notifier().channels, smtp_ready=notifier().smtp_ready,
               me={"telephone": crypto.mask_phone(a["telephone"]), "telephone_verified": bool(a["telephone_verified"]),
-                  "whatsapp_alertes": bool(a["whatsapp_alertes"])})
+                  "whatsapp_alertes": bool(a["whatsapp_alertes"]), "email": crypto.mask_email(a["email"]),
+                  "email_verified": bool(a["email_verified"]), "email_alertes": bool(a["email_alertes"])})
 
 
 @bp.put("/api/admin/notifications/rules")
@@ -425,21 +442,24 @@ def test_notification():
     db = get_db()
     n = notifier().send_test(db, g.user["id"])
     if not n:
-        return fail("Aucun envoi : votre numéro doit être vérifié et les alertes WhatsApp activées.", 409)
+        return fail("Aucun envoi : activez les alertes (e-mail ou WhatsApp) dans « Mon compte » et vérifiez vos coordonnées.", 409)
     return ok(count=n)
 
 
 @bp.put("/api/me/whatsapp")
 @permission_required("alerts:receive")
 def toggle_my_whatsapp():
+    """Préférences d'alerte de l'administrateur connecté : {"enabled": bool, "canal": "whatsapp" | "email"}."""
     db = get_db()
-    on = (request.get_json(silent=True) or {}).get("enabled")
-    if not isinstance(on, bool):
+    body = request.get_json(silent=True) or {}
+    on, canal = body.get("enabled"), body.get("canal", "whatsapp")
+    if not isinstance(on, bool) or canal not in ("whatsapp", "email"):
         return fail("Valeur invalide.")
-    db.execute("UPDATE administrateurs SET whatsapp_alertes=? WHERE admin_id=?", (1 if on else 0, g.user["id"]))
+    col = "whatsapp_alertes" if canal == "whatsapp" else "email_alertes"
+    db.execute(f"UPDATE administrateurs SET {col}=? WHERE admin_id=?", (1 if on else 0, g.user["id"]))
     db.commit()
-    log_event(db, "admin", f"Alertes WhatsApp {'activées' if on else 'désactivées'}", "authorized", "normal",
-              username=g.user["username"], ip=client_ip())
+    log_event(db, "admin", f"Alertes {'WhatsApp' if canal == 'whatsapp' else 'e-mail'} {'activées' if on else 'désactivées'}",
+              "authorized", "normal", username=g.user["username"], ip=client_ip())
     return ok()
 
 

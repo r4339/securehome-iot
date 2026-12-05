@@ -21,6 +21,10 @@ def app(tmp_path):
         DATABASE = str(tmp_path / "test.db")
         SECRET_KEY = "test-secret"
         UPLOAD_DIR = str(tmp_path / "docs")
+        # Les tests n'envoient JAMAIS de vrai e-mail ni de WhatsApp, quel que soit le contenu du .env
+        MAIL_SMTP_HOST = ""
+        WHATSAPP_PROVIDER = "dry_run"
+        DEV_OUTBOX = True
 
     app = create_app(TestConfig)
     # Attendre le premier heartbeat de l'ESP32 virtuel

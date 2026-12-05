@@ -297,6 +297,7 @@ export class SmartHouse3D {
     this._door();
     this._servo();
     this._pir();
+    this._keypad();
     this._human();
     this._dht();
     this._buzzer();
@@ -375,6 +376,33 @@ export class SmartHouse3D {
         target = d.online ? THREE.MathUtils.degToRad(d.state.angle || 0) : 0;
       },
       tick: () => { horn.rotation.z += (target - horn.rotation.z) * 0.08; },
+    });
+  }
+
+  /** Clavier à code 4×4 sur la façade, à droite de la porte, avec voyant d'état. */
+  _keypad() {
+    const g = new THREE.Group(); g.position.set(-3.5, 1.3, 4.1);
+    const panelMat = new THREE.MeshStandardMaterial({ color: 0x1b1f27, roughness: 0.4, metalness: 0.3 });
+    box(g, 0, 0, 0, 0.14, 0.2, 0.025, panelMat);
+    const keyMat = new THREE.MeshStandardMaterial({ color: 0xc9ced8, roughness: 0.5 });
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) box(g, -0.04 + c * 0.04, 0.045 - r * 0.035, 0.015, 0.03, 0.025, 0.01, keyMat, false);
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x000000 });
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), ledMat); led.position.set(0, 0.085, 0.016); g.add(led);
+    const glow = new THREE.PointLight(0x22c58b, 0, 1.2, 2); glow.position.set(0, 0.08, 0.15); g.add(glow);
+    let st = {}, online = false;
+    this._register("keypad", g, {
+      anchorY: 0.2,
+      apply: (d) => { st = d.state || {}; online = d.online; panelMat.color.set(online ? 0x1b1f27 : 0x3b3f47); },
+      tick: (t) => {
+        let c = 0x000000, k = 0;
+        if (!online) { c = 0x000000; }
+        else if (st.locked_until || st.last === "alarme") { c = Math.sin(t * 10) > 0 ? 0xf0506e : 0x3a0a14; k = 1.5; }
+        else if (st.entry_deadline) { c = Math.sin(t * 6) > 0 ? 0xf5b841 : 0x2a1d05; k = 1.2; }   // code attendu
+        else if (st.last === "ok") { c = 0x22c58b; k = 1.5; }
+        else if (st.last === "erreur") { c = 0xf0506e; k = 1.2; }
+        else { c = 0x1f6fff; k = 0.6; }                                                          // prêt
+        ledMat.emissive.set(c); glow.color.set(c); glow.intensity = k;
+      },
     });
   }
 
@@ -593,9 +621,9 @@ export class SmartHouse3D {
   // ======================================================== Câblage animé (ESP32 → dispositifs)
   _buildWires() {
     const from = new THREE.Vector3(-5.8, 1.75, 1.2);
-    const targets = { led: [1.9, 2.1], led2: [3.95, -2.2], pir: [-4.2, 3.9], servo: [-4.5, 3.86], buzzer: [-3.2, 3.88],
+    const targets = { led: [1.9, 2.1], led2: [3.95, -2.2], pir: [-4.2, 3.9], keypad: [-3.5, 3.95], servo: [-4.5, 3.86], buzzer: [-3.2, 3.88],
       door: [-4.6, 3.9], dht11: [0.3, 0.1], lcd: [-1.2, 0.1] };
-    const ys = { pir: 2.42, dht11: 1.62, lcd: 1.56, buzzer: 1.66, servo: 2.32, door: 2.15 };
+    const ys = { keypad: 1.35, pir: 2.42, dht11: 1.62, lcd: 1.56, buzzer: 1.66, servo: 2.32, door: 2.15 };
     for (const [key, [x, z]] of Object.entries(targets)) {
       const y = H - 0.08;
       const pts = [from, new THREE.Vector3(-5.8, y, 1.2), new THREE.Vector3(x, y, 1.2), new THREE.Vector3(x, y, z),
@@ -686,6 +714,7 @@ export class SmartHouse3D {
       case "pir": return s.motion ? "MOUVEMENT" : "calme";
       case "buzzer": return s.alarm === "on" ? "ALARME" : s.armed ? "armé" : "désarmé";
       case "lcd": return "";
+      case "keypad": return s.locked_until ? "BLOQUÉ" : s.entry_deadline ? "code attendu" : !s.code_defined ? "aucun code" : s.last === "ok" ? "accès OK" : s.last === "erreur" ? `erreur ${s.failures}/${s.max}` : "prêt";
       default: return "";
     }
   }

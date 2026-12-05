@@ -257,3 +257,43 @@ un titre inconnu est refusé, le titre n'est jamais stocké en clair, le process
 (e-mail → code → examen → approbation), l'impossibilité d'approuver sa propre demande, le périmètre par maison,
 l'alerte WhatsApp sur commande non authentifiée avec anti-spam, l'absence d'envoi aux numéros non vérifiés,
 et la chaîne visiteur → PIR → intrusion → sirène.
+
+---
+
+## 8. Clavier à code de la porte d'entrée
+
+**Principe (comme une centrale d'alarme) :**
+
+| Situation | Résultat |
+|---|---|
+| Surveillance armée + mouvement PIR devant la porte | **délai d'entrée** (30 s) : pas d'alarme, le code est attendu |
+| Bon code (dans le délai ou à tout moment) | surveillance **désarmée**, sirène coupée, **porte ouverte** (refermeture auto. 20 s) — aucune alerte |
+| 3 codes erronés (réglable 2 à 5) | **sirène** + **alerte d'intrusion** (e-mail Gmail / WhatsApp), clavier **bloqué 5 min** |
+| Délai écoulé sans bon code | sirène + alerte d'intrusion |
+| Surveillance désarmée | simple information dans le journal |
+
+| Fichier | Rôle |
+|---|---|
+| `securehome/keypad.py` | logique : délai d'entrée, vérification du code, compteur d'erreurs, blocage |
+| `securehome/devices.py` | messages `keypad` signés, exécution des commandes (désarmer, ouvrir, sirène) |
+| `securehome/api.py` | `POST /api/simulation/keypad` (clavier virtuel), `PUT /api/door-code` (réglage du code) |
+| `static/js/house3d/*`, `templates/house.html` | clavier 3D avec voyant, pavé numérique, compte à rebours |
+| `iot/esp32/.../securehome_esp32.ino` | clavier 4×4 physique (lignes 13/14/16/17, colonnes 32/33/19/23) |
+
+**Définir le code :** Maison 3D › Clavier à code › « Définir le code d'accès » (administrateur) :
+code de 4 à 8 chiffres (les suites évidentes sont refusées), confirmation, nombre d'essais, délai d'entrée,
+et **mot de passe du compte** pour confirmer.
+
+**Sécurité :** seule une empreinte scrypt du code est stockée ; le code n'apparaît dans aucun journal ;
+la saisie voyage dans un message signé HMAC (ESP32 → plateforme) ; anti force brute par blocage.
+En mode réel, si le réseau est coupé, l'ESP32 déclenche lui-même la sirène après 45 s sans désarmement.
+
+**Démonstration :** armer la surveillance → « S'approcher de la porte » → compte à rebours →
+(a) saisir le bon code : porte ouverte, pas d'alarme ; (b) saisir 3 mauvais codes : sirène + e-mail d'intrusion.
+
+## 9. Liens de vérification par e-mail
+
+L'e-mail contient deux liens :
+- **« Sur l'ordinateur où fonctionne SecureHome »** (`http://127.0.0.1:5000/…`) : fonctionne toujours, sur le PC ;
+- **« Depuis un téléphone connecté au même Wi-Fi »** (`APP_LAN_URL`, ex. `http://192.168.1.5:5000/…`) :
+  nécessite que le pare-feu Windows autorise l'application (réseau Wi-Fi en profil **Privé**).

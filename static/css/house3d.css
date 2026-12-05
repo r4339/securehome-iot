@@ -69,3 +69,31 @@
 .h3d-visitor { font: 600 10.5px var(--font); color: #ffd28a; background: rgba(10,16,38,.8); border: 1px dashed rgba(245,184,65,.6);
   padding: 2px 8px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
 .hide-labels .h3d-visitor { display: none; }
+
+/* ------------------------------------------------------------ Panneau latéral (lisibilité) */
+.h3d-side { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-content: start; }
+@media (min-width: 1400px) { .h3d-side { grid-template-columns: 1fr; } }
+.h3d-side .card-x { min-width: 0; }
+.h3d-side .card-title { flex-wrap: wrap; line-height: 1.25; min-width: 0; }
+.h3d-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.h3d-btns .btn-x { flex: 1 1 130px; white-space: nowrap; }
+#visitor-status { line-height: 1.6; }
+.feed-compact li { align-items: flex-start; }
+.feed-compact .t { line-height: 1.35; }
+.clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.feed-compact .pill { font-size: 10.5px; padding: 2px 8px; flex-shrink: 0; }
+
+/* ------------------------------------------------------------ Clavier à code */
+.kp-status { font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
+.kp-device { background: linear-gradient(180deg, #1b1f27, #12151c); border: 1px solid var(--border-strong); border-radius: 16px; padding: 12px; max-width: 260px; margin: 0 auto; }
+.kp-screen { background: #0b1a12; color: #7cf5b0; border-radius: 8px; padding: 8px 12px; text-align: center; font-size: 18px; letter-spacing: .3em; min-height: 40px; margin-bottom: 10px; text-shadow: 0 0 8px rgba(34,197,139,.5); }
+.kp-screen.ok { color: #7cf5b0; letter-spacing: .08em; }
+.kp-screen.err { color: #ff8da1; background: #1f0b10; letter-spacing: .08em; text-shadow: 0 0 8px rgba(240,80,110,.5); }
+.kp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.kp-grid button { border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 10px 0; font: 700 17px var(--font); color: var(--text); background: linear-gradient(180deg, #2a303c, #20252f); transition: transform .08s, background .15s; }
+.kp-grid button:hover { background: #343b4a; }
+.kp-grid button:active { transform: scale(.95); }
+.kp-grid .kp-ok { background: linear-gradient(135deg, #1f9d6c, #22c58b); color: #fff; }
+.kp-grid .kp-del { color: var(--amber); }
+.kp-config summary { cursor: pointer; font-size: 13px; color: var(--text-2); font-weight: 600; }
+.kp-config summary:hover { color: var(--text); }

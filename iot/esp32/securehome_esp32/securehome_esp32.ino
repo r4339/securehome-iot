@@ -8,10 +8,11 @@
  *   LED salon ...... GPIO 2      Buzzer actif ..... GPIO 25
  *   LED chambre .... GPIO 26     Servo SG90 ....... GPIO 18 (porte)
  *   DHT11 .......... GPIO 4      LCD 16x2 I2C ..... SDA 21 / SCL 22 (adresse 0x27)
+ *   Clavier 4x4 .... lignes GPIO 13/14/16/17 · colonnes GPIO 32/33/19/23 (à droite de la porte, extérieur)
  *   PIR HC-SR501 ... GPIO 27     (monté à l'EXTÉRIEUR, au-dessus de la porte, orienté vers l'allée)
  *
  * Bibliothèques (Gestionnaire de bibliothèques Arduino) :
- *   PubSubClient (Nick O'Leary), ArduinoJson v7, DHT sensor library (Adafruit),
+ *   Keypad (Mark Stanley / Alexander Brevig), PubSubClient (Nick O'Leary), ArduinoJson v7, DHT sensor library (Adafruit),
  *   ESP32Servo, LiquidCrystal_I2C. mbedtls est fourni par le core ESP32.
  *
  * Sécurité implémentée côté dispositif :
@@ -32,6 +33,7 @@
 #include <ESP32Servo.h>
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
+#include <Keypad.h>
 #include <time.h>
 #include "mbedtls/md.h"
 #include "secrets.h"   // WIFI_SSID, WIFI_PASS, MQTT_HOST, MQTT_PORT, MQTT_USER, MQTT_PASS, HMAC_KEY, CA_CERT
@@ -43,6 +45,20 @@
 #define PIN_SERVO   18
 #define PIN_BUZZER  25
 #define PIN_PIR     27
+
+// Clavier 4x4 : '#' = valider, '*' = effacer. Le code est vérifié par la PLATEFORME (empreinte scrypt),
+// jamais stocké sur l'ESP32 ; la saisie part dans un message signé HMAC sur MQTT/TLS.
+const byte KP_ROWS = 4, KP_COLS = 4;
+char kpKeys[KP_ROWS][KP_COLS] = {{'1','2','3','A'},{'4','5','6','B'},{'7','8','9','C'},{'*','0','#','D'}};
+byte kpRowPins[KP_ROWS] = {13, 14, 16, 17};
+byte kpColPins[KP_COLS] = {32, 33, 19, 23};
+Keypad keypad = Keypad(makeKeymap(kpKeys), kpRowPins, kpColPins, KP_ROWS, KP_COLS);
+String kpBuffer = "";
+
+// Délai d'entrée LOCAL de secours : si le réseau est coupé, la plateforme ne peut pas décider ;
+// l'ESP32 déclenche alors lui-même la sirène si la surveillance n'est pas désarmée à temps.
+const unsigned long LOCAL_ENTRY_DELAY_MS = 45000;
+unsigned long entryStartedAt = 0;
 
 const char* BASE = "securehome";
 const long  MAX_SKEW = 60;           // secondes
@@ -141,7 +157,7 @@ void sendAck(const String& device, const String& cmdNonce, bool ok) {
 void sendHeartbeat() {
   JsonDocument doc;
   JsonArray d = doc["devices"].to<JsonArray>();
-  for (const char* k : {"led", "led2", "door", "dht11", "pir", "buzzer", "servo", "lcd"}) d.add(k);
+  for (const char* k : {"led", "led2", "door", "dht11", "pir", "buzzer", "servo", "lcd", "keypad"}) d.add(k);
   doc["nonce"] = newNonce();
   doc["ts"] = (long)time(nullptr);
   doc["type"] = "heartbeat";
@@ -197,6 +213,17 @@ void sendBuzzerState() {
   publishSigned(String(BASE) + "/state/buzzer", doc);
 }
 
+/* Saisie du clavier → plateforme. Clés triées : code, device, nonce, ts, type. */
+void sendKeypad(const String& code) {
+  JsonDocument doc;
+  doc["code"] = code;
+  doc["device"] = "keypad";
+  doc["nonce"] = newNonce();
+  doc["ts"] = (long)time(nullptr);
+  doc["type"] = "keypad";
+  publishSigned(String(BASE) + "/keypad", doc);
+}
+
 void sendPir() {
   JsonDocument doc;
   doc["device"] = "pir";
@@ -220,7 +247,7 @@ void applyCommand(const String& device, const String& action, const String& nonc
   } else if (device == "buzzer" && (action == "on" || action == "off")) {
     alarmOn = action == "on"; digitalWrite(PIN_BUZZER, alarmOn);
   } else if (device == "buzzer" && (action == "arm" || action == "disarm")) {
-    armed = action == "arm"; if (!armed) { alarmOn = false; digitalWrite(PIN_BUZZER, LOW); }
+    armed = action == "arm"; if (!armed) { alarmOn = false; digitalWrite(PIN_BUZZER, LOW); entryStartedAt = 0; }
   } else {
     ok = false;                            // action hors liste blanche
   }
@@ -302,12 +329,24 @@ void loop() {
     motion = m;
     if (motion) {
       lastMotionIso = isoNow();
-      if (armed && !alarmOn) {                // intrusion → sirène locale immédiate (même sans réseau)
-        alarmOn = true; digitalWrite(PIN_BUZZER, HIGH);
-        sendBuzzerState();
-      }
+      // Pas de sirène immédiate : la plateforme ouvre un délai d'entrée (code attendu).
+      if (armed && !alarmOn && entryStartedAt == 0) entryStartedAt = millis();
     }
     sendPir();
+  }
+
+  // Clavier : chiffres accumulés, '*' efface, '#' envoie la saisie à la plateforme
+  char k = keypad.getKey();
+  if (k) {
+    if (k == '*') kpBuffer = "";
+    else if (k == '#') { if (kpBuffer.length()) sendKeypad(kpBuffer); kpBuffer = ""; }
+    else if (isdigit(k) && kpBuffer.length() < 8) kpBuffer += k;
+  }
+
+  // Secours hors ligne : délai d'entrée local dépassé sans désarmement → sirène
+  if (entryStartedAt && armed && !alarmOn && millis() - entryStartedAt > LOCAL_ENTRY_DELAY_MS) {
+    if (!mqtt.connected()) { alarmOn = true; digitalWrite(PIN_BUZZER, HIGH); sendBuzzerState(); }
+    entryStartedAt = 0;
   }
 
   unsigned long now = millis();

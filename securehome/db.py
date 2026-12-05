@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS administrateurs (
     niveau              TEXT NOT NULL DEFAULT 'admin'
                         CHECK (niveau IN ('admin', 'super_admin')),   -- super_admin = vérificateur habilité
     whatsapp_alertes    INTEGER NOT NULL DEFAULT 1,
+    email_alertes       INTEGER NOT NULL DEFAULT 1,
     failed_attempts     INTEGER NOT NULL DEFAULT 0,
     locked_until        TEXT,
     last_login          TEXT
@@ -239,6 +240,8 @@ DEVICES = [
     ("pir",    "Détecteur PIR",        "sensor",   "HC-SR501",        "Entrée (extérieur)", "GPIO 27", {"motion": False, "last_motion": None}),
     ("buzzer", "Buzzer d'alarme",      "actuator", "Buzzer actif 5V", "Entrée",      "GPIO 25", {"alarm": "off", "armed": True}),
     ("servo",  "Servo-moteur",         "actuator", "SG90",            "Entrée",      "GPIO 18", {"angle": 0, "position": "closed"}),
+    ("keypad", "Clavier à code",       "sensor",   "Clavier 4×4",     "Entrée (extérieur)", "GPIO 13/14/16/17 · 32/33/19/23",
+     {"code_defined": False, "failures": 0}),
     ("lcd",    "Écran LCD 16×2",       "actuator", "LCD 1602 I2C",    "Salon",       "I2C 21/22", {"line1": "", "line2": ""}),
 ]
 
@@ -255,6 +258,9 @@ ALERT_RULES = [
 DEFAULT_PARAMS = {
     "gravite_minimale": "moyen",       # en dessous : pas de WhatsApp
     "max_par_heure": "10",             # plafond de messages par administrateur et par heure
+    "code_essais_max": "3",            # clavier : codes erronés avant alarme
+    "delai_entree_s": "30",            # délai pour saisir le code après une détection (surveillance armée)
+    "blocage_clavier_min": "5",        # blocage du clavier après l'alarme
 }
 
 
@@ -374,6 +380,8 @@ def init_db(app):
         # Migration : colonne maison_id sur une base créée avant la v2
         if "maison_id" not in _columns(conn, "devices"):
             conn.execute("ALTER TABLE devices ADD COLUMN maison_id INTEGER NOT NULL DEFAULT 1")
+        if "email_alertes" not in _columns(conn, "administrateurs"):
+            conn.execute("ALTER TABLE administrateurs ADD COLUMN email_alertes INTEGER NOT NULL DEFAULT 1")
 
         if conn.execute("SELECT COUNT(*) FROM maisons").fetchone()[0] == 0:
             _create_demo_house(conn, app, ts)
@@ -384,15 +392,18 @@ def init_db(app):
                 _seed_accounts(conn, app, ts)
         _link_demo_owner(conn, ts)
 
+        # Maison de l'ESP32 : celle de ses dispositifs existants (sinon la première maison du registre)
+        row = conn.execute("SELECT maison_id FROM devices LIMIT 1").fetchone() or             conn.execute("SELECT MIN(maison_id) FROM maisons").fetchone()
+        esp_house = row[0] if row and row[0] else 1
         for key, name, dtype, model, loc, gpio, state in DEVICES:
             # Insère les nouveaux dispositifs ; met à jour la fiche (nom, emplacement…) des existants
             # sans toucher à leur dernier état confirmé.
             conn.execute(
-                "INSERT INTO devices (key, name, type, model, location, gpio, state, simulated)"
-                " VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET name=excluded.name,"
+                "INSERT INTO devices (key, name, type, model, location, gpio, state, simulated, maison_id)"
+                " VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET name=excluded.name,"
                 " type=excluded.type, model=excluded.model, location=excluded.location, gpio=excluded.gpio",
                 (key, name, dtype, model, loc, gpio, json.dumps(state),
-                 1 if app.config["SIMULATION_MODE"] else 0),
+                 1 if app.config["SIMULATION_MODE"] else 0, esp_house),
             )
         # Synchronise le drapeau "simulé" avec la configuration courante.
         conn.execute("UPDATE devices SET simulated=?", (1 if app.config["SIMULATION_MODE"] else 0,))

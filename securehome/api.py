@@ -58,16 +58,16 @@ def me():
         f"SELECT maison_id, libelle, adresse, titre_masque FROM maisons WHERE maison_id IN ({','.join('?' * len(u['maisons'])) or 'NULL'})",
         u["maisons"])]
     if u["role"] == "admin":
-        r = db.execute("SELECT email_verified, telephone_verified, date_creation, last_login, whatsapp_alertes"
-                       " FROM administrateurs WHERE admin_id=?", (u["id"],)).fetchone()
+        r = db.execute("SELECT email_verified, telephone_verified, date_creation, last_login, whatsapp_alertes,"
+                       " email_alertes FROM administrateurs WHERE admin_id=?", (u["id"],)).fetchone()
     else:
-        r = db.execute("SELECT email_verified, 0 AS telephone_verified, date_creation, last_login, 0 AS whatsapp_alertes"
-                       " FROM utilisateurs WHERE user_id=?", (u["id"],)).fetchone()
+        r = db.execute("SELECT email_verified, 0 AS telephone_verified, date_creation, last_login, 0 AS whatsapp_alertes,"
+                       " 0 AS email_alertes FROM utilisateurs WHERE user_id=?", (u["id"],)).fetchone()
     return ok(user={"email": u["email"], "nom": u["nom"], "prenom": u["prenom"], "full_name": u["full_name"],
                     "telephone": mask_phone(u["telephone"]) if u["telephone"] else None,
                     "role": u["role"], "role_label": ROLE_LABELS[perm_role(u)], "niveau": u["niveau"],
                     "email_verified": bool(r["email_verified"]), "telephone_verified": bool(r["telephone_verified"]),
-                    "whatsapp_alertes": bool(r["whatsapp_alertes"]),
+                    "whatsapp_alertes": bool(r["whatsapp_alertes"]), "email_alertes": bool(r["email_alertes"]),
                     "date_creation": r["date_creation"], "last_login": r["last_login"], "maisons": houses,
                     "permissions": sorted(PERMISSIONS[perm_role(u)])})
 
@@ -365,6 +365,53 @@ def sim_visitor():
               ("s'approche de la porte" if action == "approach" else "s'éloigne de la porte"),
               "info", "normal", username=g.user["username"], ip=client_ip())
     return ok(world=hub().world_state())
+
+
+@bp.post("/simulation/keypad")
+@permission_required("devices:view")
+def sim_keypad():
+    """Simulation : saisie sur le clavier VIRTUEL de la porte. Le code part signé (HMAC) comme depuis
+    le vrai clavier et est vérifié par le serveur. Il n'est jamais journalisé."""
+    code = str((request.get_json(silent=True) or {}).get("code", ""))
+    if not hub().simulation:
+        return fail("Mode réel : utilisez le clavier physique de la porte.", 409)
+    if not code.isdigit() or not 1 <= len(code) <= 12:
+        return fail("Saisie invalide (chiffres uniquement).")
+    if not hub().press_code(code):
+        return fail("Clavier hors ligne : saisie impossible.", 409)
+    return ok()
+
+
+@bp.put("/door-code")
+@permission_required("devices:control:door")
+def set_door_code():
+    """Définit le code d'accès de la porte (administrateur). Exige le mot de passe du compte."""
+    from .keypad import code_problem, set_door_code as save
+    db = get_db()
+    body = request.get_json(silent=True) or {}
+    row = db.execute("SELECT password_hash FROM administrateurs WHERE admin_id=?", (g.user["id"],)).fetchone()
+    if row is None or not check_password_hash(row["password_hash"], str(body.get("password", ""))[:128]):
+        log_event(db, "security", "Modification du code de la porte refusée (mot de passe incorrect)", "denied",
+                  "suspect", username=g.user["username"], device_key="keypad", ip=client_ip())
+        return fail("Mot de passe du compte incorrect.", 403)
+    code = str(body.get("code", ""))
+    problem = code_problem(code)
+    if problem:
+        return fail(problem)
+    if code != str(body.get("confirm", "")):
+        return fail("Les deux saisies du code ne correspondent pas.")
+    attempts, delay = body.get("essais_max"), body.get("delai_entree_s")
+    if attempts is not None and attempts not in (2, 3, 4, 5):
+        return fail("Nombre d'essais : entre 2 et 5.")
+    if delay is not None and (not isinstance(delay, int) or not 10 <= delay <= 120):
+        return fail("Délai d'entrée : entre 10 et 120 secondes.")
+    save(db, code, attempts, delay)
+    with hub().lock:
+        hub().entry.reset()
+        hub().conn.commit()
+    log_event(db, "admin", "Code d'accès de la porte modifié (empreinte enregistrée)", "authorized", "normal",
+              username=g.user["username"], device_key="keypad", ip=client_ip())
+    return ok()
 
 
 @bp.post("/simulation/forge")

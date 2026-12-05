@@ -26,7 +26,12 @@
       rules = d.rules; canConfigure = d.can_configure;
       $("provider-pill").innerHTML = p(PROVIDERS, d.provider);
       $("channel-box").innerHTML = `
-        <div class="ctrl-row"><span class="text-3" style="width:140px">Fournisseur</span><span>${p(PROVIDERS, d.provider)}</span></div>
+        <div class="ctrl-row"><span class="text-3" style="width:140px">E-mail</span><span>${d.channels.includes("email")
+            ? (d.smtp_ready ? `<span class="pill pill-green">Gmail / SMTP actif</span>` : `<span class="pill pill-amber">Boîte de dev (SMTP non configuré)</span>`)
+            : `<span class="pill pill-gray">Désactivé</span>`}</span></div>
+        <div class="ctrl-row"><span class="text-3" style="width:140px">Mon adresse</span><span class="mono">${esc(d.me.email)}</span>
+          <span>${d.me.email_alertes ? "alertes activées" : "désactivées"}</span></div>
+        <div class="ctrl-row"><span class="text-3" style="width:140px">WhatsApp</span><span>${p(PROVIDERS, d.provider)}</span></div>
         ${d.provider === "dry_run" ? `<div class="alert-x info my-2"><i class="bi bi-cone-striped"></i><div>Mode test : les messages sont préparés et
           historisés mais <strong>non envoyés</strong>. Configurez Twilio ou l'API WhatsApp Cloud dans <span class="mono">.env</span> pour un envoi réel.
           ${d.provider_error ? `<br><span style="color:var(--amber)">${esc(d.provider_error)}</span>` : ""}</div></div>` : ""}
@@ -38,7 +43,7 @@
       $("notif-body").innerHTML = d.items.length ? d.items.map((n) => `<tr>
         <td class="text-2" style="white-space:nowrap">${fmtDate(n.ts)}</td><td style="font-weight:500">${esc(n.libelle)}</td><td>${p(GRAV, n.gravite)}</td>
         <td>${esc(DEVICE_NAMES[n.device_key] || "—")}</td><td style="max-width:340px">${esc(n.description)}</td>
-        <td class="mono text-3" style="font-size:12px">${esc(n.destinataire)}${canConfigure ? `<div style="font-family:var(--font)">${esc(n.admin_email)}</div>` : ""}</td>
+        <td class="mono text-3" style="font-size:12px"><i class="bi ${n.canal === "email" ? "bi-envelope" : "bi-whatsapp"}" title="${n.canal}"></i> ${esc(n.destinataire)}${canConfigure ? `<div style="font-family:var(--font)">${esc(n.admin_email)}</div>` : ""}</td>
         <td>${p(STATUS, n.statut)}${n.erreur ? `<div class="text-3" style="font-size:11px;max-width:200px" title="${esc(n.erreur)}">${esc(n.erreur.slice(0, 60))}</div>` : ""}</td></tr>`).join("")
         : `<tr><td colspan="7"><div class="empty"><i class="bi bi-bell-slash"></i>Aucune notification pour le moment.</div></td></tr>`;
     } catch (e) { toast(e.message, "error"); }
