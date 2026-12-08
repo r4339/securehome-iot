@@ -1,0 +1,86 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 3016 >>
+stream
+q 0.88 g BT /F2 54 Tf 0.819 0.574 -0.574 0.819 95 250 Tm (DOCUMENT FICTIF) Tj ET Q
+q 0.9 g BT /F2 30 Tf 0.819 0.574 -0.574 0.819 150 200 Tm (SANS VALEUR JURIDIQUE) Tj ET Q
+0.93 g 40 760 515 50 re f
+0.6 G 0.75 w 40 760 515 50 re S
+BT 0.6 g /F2 11 Tf 55 790 Td (EXEMPLE DE DÉMONSTRATION — PROJET UNIVERSITAIRE SECUREHOME IoT) Tj ET
+BT 0.35 g /F1 9.5 Tf 55 772 Td (Document fictif destiné uniquement à tester la plateforme. Aucune valeur juridique.) Tj ET
+BT 0.1 g /F2 20 Tf 40 715 Td (Attestation de propriété et mandat de gestion) Tj ET
+BT 0.35 g /F1 11 Tf 40 693 Td (Justificatif à joindre à une demande de compte administrateur) Tj ET
+0.2 G 0.5 w 40 680 m 555 680 l S
+BT 0.1 g /F2 13 Tf 40 650 Td (1. Bien immobilier) Tj ET
+0.6 G 0.75 w 40 560 515 80 re S
+BT 0.4 g /F1 10 Tf 55 620 Td (Numéro du titre foncier) Tj ET
+BT 0.1 g /F2 11 Tf 230 620 Td (TF-DEMO-2026/01) Tj ET
+BT 0.4 g /F1 10 Tf 55 602 Td (Désignation) Tj ET
+BT 0.1 g /F1 11 Tf 230 602 Td (Maison de démonstration) Tj ET
+BT 0.4 g /F1 10 Tf 55 584 Td (Adresse) Tj ET
+BT 0.1 g /F1 11 Tf 230 584 Td (Adresse de démonstration) Tj ET
+BT 0.4 g /F1 10 Tf 55 566 Td (Usage) Tj ET
+BT 0.1 g /F1 11 Tf 230 566 Td (Habitation — maison connectée \(ESP32\)) Tj ET
+BT 0.1 g /F2 13 Tf 40 525 Td (2. Propriétaire déclaré) Tj ET
+0.6 G 0.75 w 40 455 515 60 re S
+BT 0.4 g /F1 10 Tf 55 495 Td (Nom et prénom) Tj ET
+BT 0.1 g /F1 11 Tf 230 495 Td (Propriétaire de démonstration \(fictif\)) Tj ET
+BT 0.4 g /F1 10 Tf 55 477 Td (Qualité) Tj ET
+BT 0.1 g /F1 11 Tf 230 477 Td (Propriétaire du bien désigné ci-dessus) Tj ET
+BT 0.1 g /F2 13 Tf 40 420 Td (3. Mandat de gestion \(si le demandeur n'est pas le propriétaire\)) Tj ET
+0.6 G 0.75 w 40 300 515 110 re S
+BT 0.1 g /F1 10.5 Tf 55 390 Td (Le propriétaire autorise la personne ci-dessous à administrer la maison connectée) Tj ET
+BT 0.1 g /F1 10.5 Tf 55 375 Td (\(surveillance, alertes de sécurité, gestion des accès des occupants\).) Tj ET
+BT 0.4 g /F1 10 Tf 55 350 Td (Nom et prénom du mandataire :) Tj ET
+0.7 G 0.5 w 230 348 m 540 348 l S
+BT 0.4 g /F1 10 Tf 55 330 Td (Adresse e-mail :) Tj ET
+0.7 G 0.5 w 230 328 m 540 328 l S
+BT 0.4 g /F1 10 Tf 55 310 Td (Durée du mandat :) Tj ET
+BT 0.1 g /F1 10.5 Tf 230 310 Td (12 mois à compter de la signature) Tj ET
+BT 0.1 g /F2 13 Tf 40 265 Td (4. Signatures) Tj ET
+0.6 G 0.75 w 40 170 250 85 re S
+0.6 G 0.75 w 305 170 250 85 re S
+BT 0.35 g /F2 10 Tf 52 238 Td (Le propriétaire) Tj ET
+BT 0.4 g /F1 9.5 Tf 52 180 Td (Fait le : ____/____/________) Tj ET
+BT 0.35 g /F2 10 Tf 317 238 Td (Le mandataire) Tj ET
+BT 0.4 g /F1 9.5 Tf 317 180 Td (Fait le : ____/____/________) Tj ET
+0.2 G 0.5 w 40 120 m 555 120 l S
+BT 0.45 g /F1 9 Tf 40 102 Td (Référence de démonstration : SH-DEMO-JUSTIF-001) Tj ET
+BT 0.45 g /F1 9 Tf 40 88 Td (À utiliser avec le titre foncier TF-DEMO-2026/01 enregistré dans la maison de démonstration de la plateforme.) Tj ET
+BT 0.45 g /F1 9 Tf 40 74 Td (La plateforme chiffre ce fichier à l'envoi ; seul un vérificateur habilité peut le consulter \(accès journalisé\).) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+7 0 obj
+<< /Title (Justificatif de demonstration - SecureHome IoT) /Producer (SecureHome IoT - demo) >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000257 00000 n 
+0000003325 00000 n 
+0000003422 00000 n 
+0000003524 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 7 0 R >>
+startxref
+3635
+%%EOF

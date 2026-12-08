@@ -214,3 +214,25 @@ def test_oversized_lcd_text_is_rejected(app):
     hub.handle_device_message(sign_payload({"type": "telemetry", "device": "lcd", "line1": "X" * 40, "line2": ""},
                                            app.config["DEVICE_HMAC_KEY"]))
     assert hub.stats["rejected"] == before + 1
+
+
+# --------------------------------------------------------------------------- Déploiement derrière nginx
+def test_proxy_mode_uses_real_client_ip_and_https(tmp_path):
+    class ProxyConfig(Config):
+        DATABASE = str(tmp_path / "p.db")
+        SECRET_KEY = "test-secret"
+        UPLOAD_DIR = str(tmp_path / "docs")
+        MAIL_SMTP_HOST = ""
+        WHATSAPP_PROVIDER = "dry_run"
+        TRUST_PROXY = True
+        DEV_OUTBOX = True
+
+    app = create_app(ProxyConfig, start_hub=False)
+    c = app.test_client()
+    # Un visiteur distant (IP transmise par nginx) n'accède pas à la boîte de développement
+    assert c.get("/dev/boite", headers={"X-Forwarded-For": "203.0.113.9"}).status_code == 404
+    # Les tentatives sont journalisées avec la VRAIE adresse du visiteur
+    c.post("/api/devices/door/command", json={"action": "open"}, headers={"X-Forwarded-For": "203.0.113.9"})
+    from securehome.db import connect
+    ips = [r[0] for r in connect(app.config["DATABASE"]).execute("SELECT ip FROM events WHERE ip IS NOT NULL")]
+    assert "203.0.113.9" in ips

@@ -120,6 +120,19 @@ def create_verification(db, account_type, account_id, canal, minutes):
     return secret
 
 
+def current_lan_ip() -> str | None:
+    """Adresse IPv4 du PC sur le réseau actuel (Wi-Fi / partage de connexion).
+    Aucune donnée n'est envoyée : on demande seulement au système quelle interface il utiliserait."""
+    import socket
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 80))          # adresse de documentation, jamais contactée
+            ip = s.getsockname()[0]
+        return None if ip.startswith("127.") else ip
+    except OSError:
+        return None
+
+
 def send_email_verification(db, account_type, account_id, email, prenom):
     token = create_verification(db, account_type, account_id, "email", 24 * 60)
     path = url_for("auth.verify_email", token=token)
@@ -129,6 +142,9 @@ def send_email_verification(db, account_type, account_id, email, prenom):
     lines = [f"Sur l'ordinateur où fonctionne SecureHome :\n{local}{path}"]
     # Lien secondaire : téléphone sur le même Wi-Fi (nécessite d'autoriser l'application dans le pare-feu).
     lan = current_app.config["APP_LAN_URL"]
+    if lan == "auto":                      # adresse ACTUELLE du PC sur le réseau (change selon le Wi-Fi)
+        ip = current_lan_ip()
+        lan = f"{request.scheme}://{ip}:{port}" if ip else ""
     if lan:
         lines.append(f"Depuis un téléphone connecté au même Wi-Fi :\n{lan}{path}")
     send_email(db, email, "SecureHome — vérifiez votre adresse e-mail",

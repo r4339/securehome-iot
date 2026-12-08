@@ -1,0 +1,29 @@
+# Service systemd : lance SecureHome au démarrage du serveur et le relance en cas d'arrêt.
+# Installé par deploy/install.sh dans /etc/systemd/system/securehome.service
+#
+# UN SEUL processus (--workers 1) : l'application démarre ses propres threads (ESP32 virtuel / MQTT,
+# envoi des alertes). Plusieurs processus les démarreraient en double. Les --threads gèrent la charge.
+# L'application lit elle-même /opt/securehome/.env.
+
+[Unit]
+Description=SecureHome IoT (Flask + gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=securehome
+Group=securehome
+WorkingDirectory=/opt/securehome
+ExecStart=/opt/securehome/.venv/bin/gunicorn --workers 1 --threads 8 --bind 127.0.0.1:8000 --access-logfile - --error-logfile - run:app
+Restart=always
+RestartSec=3
+
+# Durcissement : le service ne peut écrire que dans instance/ (base, clés, justificatifs)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/securehome/instance
+
+[Install]
+WantedBy=multi-user.target

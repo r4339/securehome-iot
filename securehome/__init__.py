@@ -19,6 +19,15 @@ from .security import (ROLE_LABELS, apply_security_headers, csrf_token, has_perm
 def create_app(config_class=Config, start_hub: bool = True) -> Flask:
     app = Flask(__name__, template_folder="../templates", static_folder="../static")
     app.config.from_object(config_class)
+    if app.config.get("TRUST_PROXY"):
+        # nginx transmet l'IP réelle et le protocole : indispensable pour la journalisation, l'anti
+        # force brute (par IP), les liens https:// des e-mails et la boîte de dev (localhost seulement).
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    if not __import__("os").environ.get("SECRET_KEY"):
+        logging.getLogger("securehome").warning(
+            "SECRET_KEY absente : clé aléatoire, toutes les sessions seront perdues au redémarrage. "
+            "Définissez SECRET_KEY dans .env en production.")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
     init_crypto(app)                 # chiffrement des données sensibles (titres fonciers, justificatifs)

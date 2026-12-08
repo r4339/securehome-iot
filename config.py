@@ -23,7 +23,12 @@ def _load_dotenv(path: str) -> None:
             if not line or line.startswith("#") or "=" not in line:
                 continue
             key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+            value = value.strip()
+            if value[:1] in ('"', "'"):
+                value = value[1:].split(value[0], 1)[0]          # valeur entre guillemets : gardée telle quelle
+            else:
+                value = value.split(" #", 1)[0].strip()           # commentaire en fin de ligne ignoré
+            os.environ.setdefault(key.strip(), value)
 
 
 _load_dotenv(os.path.join(BASE_DIR, ".env"))
@@ -42,6 +47,10 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True          # inaccessible au JavaScript (anti-XSS)
     SESSION_COOKIE_SAMESITE = "Strict"      # anti-CSRF complémentaire
     SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE", False)  # True derrière HTTPS
+
+    # Derrière un proxy (nginx sur le serveur AWS) : faire confiance aux en-têtes X-Forwarded-*
+    # pour connaître la vraie IP du visiteur et le protocole (https). NE PAS activer sans proxy.
+    TRUST_PROXY = _bool("TRUST_PROXY", False)
     PERMANENT_SESSION_LIFETIME = timedelta(minutes=int(os.environ.get("SESSION_MINUTES", 30)))
     SESSION_IDLE_TIMEOUT = int(os.environ.get("SESSION_IDLE_SECONDS", 15 * 60))
 
