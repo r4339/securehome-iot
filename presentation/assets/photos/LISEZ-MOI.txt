@@ -1,0 +1,5 @@
+Déposez ici vos photos du montage réel (JPG ou PNG), avec EXACTEMENT ces noms :
+  maquette.jpg   -> grande photo de la maquette complète (diapositive 7)
+  cablage.jpg    -> détail du câblage (diapositive 7)
+  esp32.jpg      -> ESP32 et breadboard (diapositive 7)
+Elles apparaissent automatiquement à la place des emplacements.

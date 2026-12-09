@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sécurisation des dispositifs IoT dans un réseau domestique intelligent — Soutenance</title>
+<meta name="description" content="Présentation de soutenance — module IoT et Smart Cities — projet SecureHome">
+<!-- Typographies (sans Internet : repli automatique sur Segoe UI / Consolas) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Chargement NON bloquant : sans Internet (ou Wi-Fi lent), la présentation s'affiche immédiatement -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/deck.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/slides.css">
+</head>
+<body>
+
+<!-- ======================================================================
+     Bibliothèque d'icônes (tracés originaux, 24×24, trait = currentColor)
+     Utilisation : <svg class="icon"><use href="#i-lock"/></svg>
+     ====================================================================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 14.5V5a2 2 0 0 0-4 0v9.5a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><path d="M14.5 12h.01"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-user-x" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 11.5-5.4M16.5 15.5l4.5 4.5M21 15.5l-4.5 4.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.2a2 2 0 0 1 3.4 0l8 13.6A2 2 0 0 1 20 21H4a2 2 0 0 1-1.7-3.2z"/><path d="M12 10v4M12 17.5h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-city" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l5-3v15M10 21V4l6 3v14M16 21v-9l4 2v7"/><path d="M7 12h1M7 15h1M12.5 9h1M12.5 12h1M12.5 15h1"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5.5 16a3.5 3.5 0 0 1 7 0M15 10h3M15 13h3"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol>
+  <symbol id="i-keypad" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 7h.01M12 7h.01M15 7h.01M9 11h.01M12 11h.01M15 11h.01M9 15h.01M12 15h.01M15 15h.01M12 18.5h.01"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><rect x="2" y="4" width="7" height="5" rx="1.2"/><rect x="15" y="15" width="7" height="5" rx="1.2"/><path d="M9 6.5h3a2 2 0 0 1 2 2v7a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-asterisk" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 10v4M5.3 11l3.4 2M5.3 13l3.4-2M12 10v4M10.3 11l3.4 2M10.3 13l3.4-2M16.5 14h3"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12h.01"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></symbol>
+  <symbol id="i-cert" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 8h10M7 11h6"/><circle cx="16" cy="17" r="2.5"/><path d="M14.5 19l-.5 3 2-1 2 1-.5-3"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V6a2 2 0 0 0-3-2zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16l3-4 3 2 5-7"/></symbol>
+</svg>
+
+<div class="deck" id="deck">
+<main class="stage" id="stage">
+
+<!-- =====================================================================
+     01 · PAGE DE GARDE  (sombre)
+     ===================================================================== -->
+<section class="slide dark" id="s1" data-section="Ouverture" data-title="Page de garde" data-nofoot>
+  <div class="s1-left">
+    <div class="row" data-anim="up" style="--i:0">
+      <span class="chip blue"><svg class="icon"><use href="#i-shield-check"/></svg>Soutenance de projet</span>
+      <span class="chip">Module · IoT et Smart Cities</span>
+    </div>
+    <h1 class="s1-title" data-anim="up" style="--i:1">
+      Sécurisation des <span class="hl">dispositifs IoT</span> dans un réseau domestique intelligent
+    </h1>
+    <p class="s1-sub" data-anim="up" style="--i:2">De la maison connectée à la maison <b>de confiance</b> :
+      authentification, contrôle des commandes, communications protégées et supervision.</p>
+
+    <div class="s1-meta" data-anim="up" style="--i:3">
+      <div class="s1-team">
+        <span class="s1-label">Réalisé par</span>
+        <ul>
+          <li><i>01</i><span data-edit="etudiant1">Prénom NOM — Étudiant·e 1</span></li>
+          <li><i>02</i><span data-edit="etudiant2">Prénom NOM — Étudiant·e 2</span></li>
+          <li><i>03</i><span data-edit="etudiant3">Prénom NOM — Étudiant·e 3</span></li>
+          <li><i>04</i><span data-edit="etudiant4">Prénom NOM — Étudiant·e 4</span></li>
+        </ul>
+      </div>
+      <div class="s1-info">
+        <div><span class="s1-label">Encadré par</span><b data-edit="enseignant">Nom de l'enseignant·e</b></div>
+        <div><span class="s1-label">Établissement</span><b data-edit="etablissement">Nom de l'établissement</b></div>
+        <div><span class="s1-label">Année universitaire</span><b data-edit="annee">2026 – 2027</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Illustration : maison connectée, flux de données, bouclier numérique -->
+  <svg class="s1-art" viewBox="0 0 720 660" data-anim="zoom" style="--i:1" aria-hidden="true">
+    <defs>
+      <linearGradient id="cv-shield" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3478F6"/><stop offset="1" stop-color="#45C6D9"/></linearGradient>
+      <linearGradient id="cv-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F3D61"/><stop offset="1" stop-color="#122A45"/></linearGradient>
+      <radialGradient id="cv-halo"><stop offset="0" stop-color="#3478F6" stop-opacity=".38"/><stop offset="1" stop-color="#3478F6" stop-opacity="0"/></radialGradient>
+      <filter id="cv-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <path id="cv-l1" d="M360 352 L92 243"/><path id="cv-l2" d="M360 352 L75 340"/><path id="cv-l3" d="M360 352 L102 460"/>
+      <path id="cv-l4" d="M360 352 L628 243"/><path id="cv-l5" d="M360 352 L645 340"/><path id="cv-l6" d="M360 352 L618 460"/>
+    </defs>
+    <circle cx="360" cy="340" r="320" fill="url(#cv-halo)"/>
+    <g class="anim-spin-slow"><circle cx="360" cy="340" r="285" fill="none" stroke="rgba(255,255,255,.12)" stroke-dasharray="2 10"/></g>
+    <g class="anim-spin-rev"><circle cx="360" cy="340" r="215" fill="none" stroke="rgba(69,198,217,.14)" stroke-dasharray="40 14 4 14"/></g>
+
+    <!-- Liaisons dispositifs ⇄ passerelle -->
+    <g stroke="rgba(69,198,217,.45)" stroke-width="1.5" fill="none">
+      <use href="#cv-l1" class="flow-line"/><use href="#cv-l2" class="flow-line"/><use href="#cv-l3" class="flow-line"/>
+      <use href="#cv-l4" class="flow-line rev"/><use href="#cv-l5" class="flow-line rev"/><use href="#cv-l6" class="flow-line rev"/>
+    </g>
+    <!-- Paquets : cyan = mesures qui remontent, bleu = commandes qui descendent -->
+    <g filter="url(#cv-glow)">
+      <circle r="4.5" fill="#45C6D9"><animateMotion dur="2.6s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#cv-l1"/></animateMotion></circle>
+      <circle r="4.5" fill="#3478F6"><animateMotion dur="2.2s" begin=".6s" repeatCount="indefinite"><mpath href="#cv-l2"/></animateMotion></circle>
+      <circle r="4.5" fill="#45C6D9"><animateMotion dur="3s" begin="1.1s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#cv-l3"/></animateMotion></circle>
+      <circle r="4.5" fill="#3478F6"><animateMotion dur="2.4s" begin=".3s" repeatCount="indefinite"><mpath href="#cv-l4"/></animateMotion></circle>
+      <circle r="4.5" fill="#45C6D9"><animateMotion dur="2.8s" begin="1.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#cv-l5"/></animateMotion></circle>
+      <circle r="4.5" fill="#3478F6"><animateMotion dur="2.5s" begin=".9s" repeatCount="indefinite"><mpath href="#cv-l6"/></animateMotion></circle>
+    </g>
+
+    <!-- Bouclier numérique -->
+    <path d="M360 92 L562 164 V330 C562 456 476 546 360 588 C244 546 158 456 158 330 V164 Z"
+          fill="rgba(52,120,246,.07)" stroke="url(#cv-shield)" stroke-width="3" class="draw" style="--len:1500;--i:2"/>
+    <path d="M360 118 L540 182 V330 C540 442 464 522 360 560 C256 522 180 442 180 330 V182 Z"
+          fill="none" stroke="rgba(69,198,217,.25)" stroke-width="1" stroke-dasharray="3 6"/>
+
+    <!-- Maison -->
+    <g>
+      <path d="M232 298 V470 H488 V298" fill="url(#cv-wall)" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+      <path d="M206 306 L360 196 L514 306" fill="none" stroke="#F7F9FC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="440" y="220" width="22" height="42" fill="#1F3D61" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+      <rect x="258" y="326" width="58" height="46" rx="4" fill="rgba(69,198,217,.35)" stroke="rgba(255,255,255,.6)" stroke-width="1.5" class="anim-glow"/>
+      <rect x="404" y="326" width="58" height="46" rx="4" fill="rgba(52,120,246,.40)" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/>
+      <path d="M287 326v46M258 349h58M433 326v46M404 349h58" stroke="rgba(255,255,255,.35)"/>
+      <rect x="336" y="398" width="48" height="72" rx="4" fill="#0B1A2C" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+      <circle cx="374" cy="436" r="2.5" fill="#45C6D9"/>
+      <!-- Clavier à code à droite de la porte -->
+      <rect x="392" y="420" width="14" height="20" rx="2" fill="#10243A" stroke="#45C6D9" stroke-width="1"/>
+      <!-- Passerelle / ESP32 -->
+      <circle cx="360" cy="352" r="20" fill="#3478F6" filter="url(#cv-glow)"/>
+      <use href="#i-wifi" x="348" y="340" width="24" height="24" stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Dispositifs -->
+    <g class="cv-dev" stroke="#45C6D9" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" font-family="Inter, sans-serif">
+      <g transform="translate(92 243)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-thermo" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">DHT11</text></g>
+      <g transform="translate(75 340)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-bulb" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">LED</text></g>
+      <g transform="translate(102 460)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-door" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">Servo · porte</text></g>
+      <g transform="translate(628 243)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-radar" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">PIR</text></g>
+      <g transform="translate(645 340)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-keypad" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">Clavier</text></g>
+      <g transform="translate(618 460)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-bell" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">Buzzer</text></g>
+    </g>
+
+    <!-- Sceau de sécurité -->
+    <g transform="translate(360 588)">
+      <circle r="30" fill="#46B881" filter="url(#cv-glow)"/>
+      <use href="#i-lock" x="-14" y="-15" width="28" height="28" stroke="#fff" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </svg>
+  <div class="s1-foot" data-anim="up" style="--i:5"><span class="mono">→</span> Appuyez sur la flèche droite pour commencer · <kbd>F</kbd> plein écran · <kbd>M</kbd> sections</div>
+</section>
+
+<!-- =====================================================================
+     02 · INTRODUCTION  (clair)
+     ===================================================================== -->
+<section class="slide light" id="s2" data-section="Contexte" data-title="L'ère des maisons connectées">
+  <div class="s2-left">
+    <span class="kicker" data-anim="up"><span class="num">01</span> Introduction</span>
+    <h2 class="title" data-anim="up" style="--i:1">L'ère des <span class="hl">maisons connectées</span></h2>
+
+    <div class="s2-defs">
+      <article class="card" data-anim="up" style="--i:2">
+        <div class="row"><div class="ico"><svg class="icon"><use href="#i-cpu"/></svg></div><h3>IoT — Internet des objets</h3></div>
+        <p>Des objets physiques dotés de <b>capteurs</b>, d'<b>actionneurs</b> et d'une <b>connexion réseau</b>, qui échangent des données sans intervention humaine directe.</p>
+      </article>
+      <article class="card" data-anim="up" style="--i:3">
+        <div class="row"><div class="ico cyan"><svg class="icon"><use href="#i-home"/></svg></div><h3>Smart Home — maison intelligente</h3></div>
+        <p>Un logement dont l'éclairage, le confort, les accès et la sécurité sont <b>supervisés</b> et <b>pilotés</b> à distance ou automatiquement.</p>
+      </article>
+    </div>
+
+    <div class="s2-scale" data-anim="up" style="--i:4">
+      <div class="sc"><div class="ico"><svg class="icon"><use href="#i-cpu"/></svg></div><b>Objet</b><span>capteur, actionneur</span></div>
+      <svg class="icon sc-arrow"><use href="#i-arrow"/></svg>
+      <div class="sc"><div class="ico cyan"><svg class="icon"><use href="#i-home"/></svg></div><b>Maison</b><span>réseau domestique</span></div>
+      <svg class="icon sc-arrow"><use href="#i-arrow"/></svg>
+      <div class="sc"><div class="ico green"><svg class="icon"><use href="#i-city"/></svg></div><b>Smart City</b><span>services urbains</span></div>
+    </div>
+    <p class="s2-note" data-anim="up" style="--i:5">La maison connectée est la <b>plus petite cellule</b> de la ville intelligente : mêmes capteurs, mêmes réseaux, mêmes plateformes… et <b>mêmes risques</b>.</p>
+  </div>
+
+  <!-- Illustration : maison en coupe avec équipements connectés -->
+  <svg class="s2-art" viewBox="0 0 780 600" data-anim="right" style="--i:2" aria-hidden="true" font-family="Inter, sans-serif">
+    <defs>
+      <linearGradient id="h2-pin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3478F6"/><stop offset="1" stop-color="#45C6D9"/></linearGradient>
+    </defs>
+    <line x1="40" y1="541" x2="740" y2="541" stroke="#C9D5E3" stroke-width="2"/>
+    <!-- Liaisons vers la box -->
+    <g stroke="#45C6D9" stroke-width="1.6" fill="none" opacity=".75">
+      <path class="flow-line" d="M636 330 L262 262"/>
+      <path class="flow-line" d="M636 330 L612 448"/>
+      <path class="flow-line" d="M636 330 L258 492"/>
+      <path class="flow-line" d="M636 330 L170 428"/>
+      <path class="flow-line" d="M636 330 L700 236"/>
+      <path class="flow-line" d="M636 330 L520 372"/>
+      <path class="flow-line" d="M636 330 L476 462"/>
+    </g>
+    <!-- Structure -->
+    <path d="M120 232 V540 H660 V232" fill="#fff" stroke="#C9D5E3" stroke-width="2"/>
+    <rect x="122" y="234" width="276" height="150" fill="#F3F7FC"/>
+    <rect x="402" y="234" width="256" height="150" fill="#EEF5FF"/>
+    <rect x="122" y="387" width="206" height="152" fill="#F5F8FC"/>
+    <rect x="332" y="387" width="326" height="152" fill="#EDF9FB"/>
+    <path d="M120 385 H660 M400 232 V385 M330 385 V540" stroke="#C9D5E3" stroke-width="3"/>
+    <path d="M88 236 L390 76 L692 236" fill="none" stroke="#10243A" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+    <g font-size="11" font-weight="600" fill="#8A9BB0" letter-spacing="1.5">
+      <text x="140" y="258">CHAMBRE</text><text x="420" y="258">BUREAU</text><text x="140" y="411">ENTRÉE</text><text x="350" y="411">SALON</text>
+    </g>
+    <!-- Mobilier -->
+    <rect x="150" y="334" width="160" height="38" rx="8" fill="#DCE6F3"/><rect x="156" y="322" width="44" height="16" rx="5" fill="#fff" stroke="#C9D5E3"/>
+    <rect x="452" y="338" width="150" height="8" rx="3" fill="#C9D5E3"/><path d="M462 346v36M592 346v36" stroke="#C9D5E3" stroke-width="4"/>
+    <rect x="500" y="298" width="64" height="38" rx="4" fill="#10243A"/><rect x="505" y="303" width="54" height="26" rx="2" fill="#3478F6" opacity=".55"/>
+    <rect x="410" y="478" width="180" height="44" rx="12" fill="#DCE6F3"/><rect x="410" y="460" width="180" height="24" rx="10" fill="#C9D5E3"/>
+    <rect x="232" y="446" width="56" height="94" rx="3" fill="#10243A"/><circle cx="278" cy="494" r="3" fill="#45C6D9"/>
+    <!-- Box / passerelle -->
+    <g transform="translate(636 330)"><rect x="-26" y="-14" width="52" height="28" rx="7" fill="#10243A"/><path d="M-14 -14 l-6 -16 M14 -14 l6 -16" stroke="#10243A" stroke-width="3" stroke-linecap="round"/><circle cx="-12" r="2.5" fill="#46B881"/><circle cx="-3" r="2.5" fill="#45C6D9"/><circle cx="6" r="2.5" fill="#45C6D9"/></g>
+    <text x="636" y="364" text-anchor="middle" font-size="12" font-weight="600" fill="#10243A">Box Internet</text>
+
+    <!-- Équipements -->
+    <g class="pins" stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" font-size="13" font-weight="600">
+      <g transform="translate(262 262)"><circle class="ring" r="20"/><circle r="19" fill="url(#h2-pin)" stroke="none"/><use href="#i-bulb" x="-10" y="-10" width="20" height="20"/><g class="lbl"><rect x="26" y="-13" width="96" height="26" rx="13"/><text x="74" y="5" text-anchor="middle">Éclairage</text></g></g>
+      <g transform="translate(612 448)"><circle class="ring" r="20"/><circle r="19" fill="url(#h2-pin)" stroke="none"/><use href="#i-thermo" x="-10" y="-10" width="20" height="20"/><g class="lbl"><rect x="-120" y="22" width="132" height="26" rx="13"/><text x="-54" y="40" text-anchor="middle">Capteur T° / H %</text></g></g>
+      <g transform="translate(258 492)"><circle class="ring" r="20"/><circle r="19" fill="url(#h2-pin)" stroke="none"/><use href="#i-lock" x="-10" y="-10" width="20" height="20"/><g class="lbl"><rect x="-10" y="24" width="140" height="26" rx="13"/><text x="60" y="42" text-anchor="middle">Serrure connectée</text></g></g>
+      <g transform="translate(170 428)"><circle class="ring" r="20"/><circle r="19" fill="url(#h2-pin)" stroke="none"/><use href="#i-radar" x="-10" y="-10" width="20" height="20"/><g class="lbl"><rect x="-148" y="-13" width="122" height="26" rx="13"/><text x="-87" y="5" text-anchor="middle">Détecteur PIR</text></g></g>
+      <g transform="translate(700 236)"><circle class="ring" r="20"/><circle r="19" fill="url(#h2-pin)" stroke="none"/><use href="#i-camera" x="-10" y="-10" width="20" height="20"/><g class="lbl"><rect x="-44" y="-56" width="88" height="26" rx="13"/><text x="0" y="-38" text-anchor="middle">Caméra</text></g></g>
+      <g transform="translate(520 372)"><circle class="ring" r="20"/><circle r="19" fill="url(#h2-pin)" stroke="none"/><use href="#i-plug" x="-10" y="-10" width="20" height="20"/><g class="lbl"><rect x="-152" y="-13" width="128" height="26" rx="13"/><text x="-88" y="5" text-anchor="middle">Prise connectée</text></g></g>
+      <g transform="translate(476 462)"><circle class="ring" r="20"/><circle r="19" fill="url(#h2-pin)" stroke="none"/><use href="#i-mic" x="-10" y="-10" width="20" height="20"/><g class="lbl"><rect x="-80" y="-56" width="132" height="26" rx="13"/><text x="-14" y="-38" text-anchor="middle">Assistant vocal</text></g></g>
+    </g>
+  </svg>
+  <p class="s2-caption" data-anim="up" style="--i:6">Exemples d'objets connectés courants dans un logement</p>
+</section>
+
+<!-- =====================================================================
+     03 · PROBLÉMATIQUE ET OBJECTIFS  (sombre)
+     ===================================================================== -->
+<section class="slide dark" id="s3" data-section="Enjeux" data-title="Problématique et objectifs">
+  <span class="kicker" data-anim="up"><span class="num">02</span> Problématique</span>
+
+  <div class="s3-main">
+    <blockquote class="s3-quote" data-anim="up" style="--i:1">
+      <svg class="s3-q" viewBox="0 0 40 32" aria-hidden="true"><path d="M0 32V18C0 7 6 1 16 0l2 5c-6 2-9 6-9 11h8v16zm22 0V18C22 7 28 1 38 0l2 5c-6 2-9 6-9 11h8v16z" fill="currentColor"/></svg>
+      Comment garantir la <span class="c">confidentialité</span>, l'<span class="i">intégrité</span> et la <span class="d">disponibilité</span>
+      des dispositifs IoT dans un réseau domestique intelligent&nbsp;?
+    </blockquote>
+
+    <!-- Triade CID -->
+    <svg class="s3-triad" viewBox="0 0 440 380" data-anim="zoom" style="--i:2" aria-hidden="true" font-family="Inter, sans-serif">
+      <defs><linearGradient id="t3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3478F6"/><stop offset="1" stop-color="#45C6D9"/></linearGradient></defs>
+      <path d="M220 40 L392 318 L48 318 Z" fill="rgba(52,120,246,.08)" stroke="url(#t3)" stroke-width="2" class="draw" style="--len:1100;--i:3"/>
+      <path d="M220 40 L392 318 L48 318 Z" fill="none" stroke="#45C6D9" stroke-width="2" stroke-dasharray="2 10" class="flow-line" opacity=".6"/>
+      <g transform="translate(220 212)"><path d="M0 -42 L34 -30 V-2 C34 22 18 36 0 42 C-18 36 -34 22 -34 -2 V-30 Z" fill="#10243A" stroke="#45C6D9" stroke-width="2"/><use href="#i-home" x="-14" y="-16" width="28" height="28" stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="tri-node"><circle cx="220" cy="40" r="32" fill="#3478F6"/><text x="220" y="49" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">C</text></g>
+      <g class="tri-node"><circle cx="48" cy="318" r="32" fill="#45C6D9"/><text x="48" y="327" text-anchor="middle" font-size="26" font-weight="800" fill="#10243A">I</text></g>
+      <g class="tri-node"><circle cx="392" cy="318" r="32" fill="#46B881"/><text x="392" y="327" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">D</text></g>
+      <text x="268" y="30" font-size="13" fill="#9DB0C8">seules les personnes</text><text x="268" y="47" font-size="13" fill="#9DB0C8">autorisées voient</text>
+      <text x="10" y="370" font-size="13" fill="#9DB0C8">rien n'est modifié en route</text>
+      <text x="300" y="370" font-size="13" fill="#9DB0C8">le service répond</text>
+    </svg>
+  </div>
+
+  <h3 class="s3-obj-title" data-step="1">Nos objectifs</h3>
+  <div class="s3-objs">
+    <div class="s3-obj" data-step="1" style="--i:0"><span class="mono">01</span><svg class="icon"><use href="#i-lock"/></svg><b>Protéger l'accès aux équipements</b><em>C</em></div>
+    <div class="s3-obj" data-step="1" style="--i:1"><span class="mono">02</span><svg class="icon"><use href="#i-shield-check"/></svg><b>Empêcher les commandes non autorisées</b><em>I</em></div>
+    <div class="s3-obj" data-step="1" style="--i:2"><span class="mono">03</span><svg class="icon"><use href="#i-key"/></svg><b>Sécuriser les communications</b><em>C · I</em></div>
+    <div class="s3-obj" data-step="1" style="--i:3"><span class="mono">04</span><svg class="icon"><use href="#i-eye"/></svg><b>Surveiller les événements suspects</b><em>C · I · D</em></div>
+    <div class="s3-obj" data-step="1" style="--i:4"><span class="mono">05</span><svg class="icon"><use href="#i-activity"/></svg><b>Garantir un fonctionnement fiable</b><em>D</em></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     04 · MENACES  (clair)
+     ===================================================================== -->
+<section class="slide light" id="s4" data-section="Enjeux" data-title="Les menaces qui pèsent sur l'IoT">
+  <div class="s4-head">
+    <div>
+      <span class="kicker" data-anim="up"><span class="num">03</span> Analyse des risques</span>
+      <h2 class="title" data-anim="up" style="--i:1">Les menaces qui pèsent <span class="hl">sur l'IoT</span></h2>
+    </div>
+    <div class="legend s4-legend" data-anim="up" style="--i:2"><span>Pilier atteint :</span>
+      <span class="cid c">C</span>confidentialité <span class="cid i">I</span>intégrité <span class="cid d">D</span>disponibilité</div>
+  </div>
+
+  <div class="s4-grid">
+    <article class="card threat" data-anim="up" style="--i:2">
+      <div class="ico red"><svg class="icon"><use href="#i-unlock"/></svg></div>
+      <h3>Accès non autorisé</h3>
+      <p>Un tiers prend le contrôle d'un équipement ou de l'interface de pilotage.</p>
+      <div class="cids"><span class="cid c">C</span><span class="cid i">I</span><span class="cid d">D</span></div>
+    </article>
+    <article class="card threat" data-anim="up" style="--i:3">
+      <div class="ico red"><svg class="icon"><use href="#i-asterisk"/></svg></div>
+      <h3>Mots de passe faibles</h3>
+      <p>Identifiants par défaut ou devinables, exposés à la force brute. Le botnet <b>Mirai</b> (2016) a ainsi compromis de nombreux objets connectés.</p>
+      <div class="cids"><span class="cid c">C</span><span class="cid i">I</span><span class="cid d">D</span></div>
+    </article>
+    <article class="card threat" data-anim="up" style="--i:4">
+      <div class="ico red"><svg class="icon"><use href="#i-eye"/></svg></div>
+      <h3>Communications non chiffrées</h3>
+      <p>Écoute du trafic Wi-Fi ou MQTT en clair : mesures, identifiants et commandes lisibles.</p>
+      <div class="cids"><span class="cid c">C</span><span class="cid i">I</span></div>
+    </article>
+    <article class="card threat" data-anim="up" style="--i:5">
+      <div class="ico red"><svg class="icon"><use href="#i-user-x"/></svg></div>
+      <h3>Usurpation d'un dispositif</h3>
+      <p>Un faux capteur se fait passer pour l'ESP32 et injecte de fausses mesures ou de faux états.</p>
+      <div class="cids"><span class="cid i">I</span></div>
+    </article>
+    <article class="card threat" data-anim="up" style="--i:6">
+      <div class="ico red"><svg class="icon"><use href="#i-zap"/></svg></div>
+      <h3>Manipulation des commandes</h3>
+      <p>Une commande interceptée est modifiée ou <b>rejouée</b> plus tard : « ouvrir la porte ».</p>
+      <div class="cids"><span class="cid i">I</span><span class="cid d">D</span></div>
+    </article>
+    <article class="card threat" data-anim="up" style="--i:7">
+      <div class="ico red"><svg class="icon"><use href="#i-sliders"/></svg></div>
+      <h3>Interfaces d'administration exposées</h3>
+      <p>Tableau de bord, éditeur Node-RED ou broker accessibles sans authentification.</p>
+      <div class="cids"><span class="cid c">C</span><span class="cid i">I</span><span class="cid d">D</span></div>
+    </article>
+  </div>
+</section>
+
+<!-- =====================================================================
+     05 · ARCHITECTURE  (sombre)
+     ===================================================================== -->
+<section class="slide dark" id="s5" data-section="Notre solution" data-title="Architecture globale">
+  <div class="s5-head">
+    <div>
+      <span class="kicker" data-anim="up"><span class="num">04</span> Architecture</span>
+      <h2 class="title" data-anim="up" style="--i:1">Architecture <span class="hl">de notre solution</span></h2>
+    </div>
+    <div class="s5-mode" data-anim="up" style="--i:2">
+      <span class="tag">Démonstration</span>
+      <span>ESP32 virtuel ou réel — <b>même protocole signé</b></span>
+    </div>
+  </div>
+
+  <div class="arch">
+    <svg class="arch-lines" viewBox="0 0 1408 560" aria-hidden="true">
+      <defs>
+        <path id="a-l1" d="M86 100 H1322"/>
+        <path id="a-l2" d="M1322 400 H86"/>
+        <marker id="a-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#3478F6"/></marker>
+        <marker id="a-arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#45C6D9"/></marker>
+        <filter id="a-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <g data-step="1">
+        <use href="#a-l1" stroke="rgba(52,120,246,.55)" stroke-width="2" fill="none" class="flow-line"/>
+        <g filter="url(#a-glow)" fill="#5B95FF">
+          <circle r="5"><animateMotion dur="4.5s" repeatCount="indefinite"><mpath href="#a-l1"/></animateMotion></circle>
+          <circle r="5"><animateMotion dur="4.5s" begin="1.5s" repeatCount="indefinite"><mpath href="#a-l1"/></animateMotion></circle>
+          <circle r="5"><animateMotion dur="4.5s" begin="3s" repeatCount="indefinite"><mpath href="#a-l1"/></animateMotion></circle>
+        </g>
+      </g>
+      <g data-step="2">
+        <use href="#a-l2" stroke="rgba(69,198,217,.55)" stroke-width="2" fill="none" class="flow-line"/>
+        <path d="M1322 160 V340" stroke="rgba(255,255,255,.18)" stroke-width="2" stroke-dasharray="4 6" fill="none"/>
+        <g filter="url(#a-glow)" fill="#45C6D9">
+          <circle r="5"><animateMotion dur="4.5s" repeatCount="indefinite"><mpath href="#a-l2"/></animateMotion></circle>
+          <circle r="5"><animateMotion dur="4.5s" begin="1.5s" repeatCount="indefinite"><mpath href="#a-l2"/></animateMotion></circle>
+          <circle r="5"><animateMotion dur="4.5s" begin="3s" repeatCount="indefinite"><mpath href="#a-l2"/></animateMotion></circle>
+        </g>
+      </g>
+      <g data-step="3" stroke="rgba(240,169,59,.55)" stroke-width="1.5" stroke-dasharray="3 5" fill="none">
+        <path d="M498 160 V505"/><path d="M498 460 V505"/>
+      </g>
+    </svg>
+
+    <div class="lane-label l1" data-step="1"><span class="num-badge">1</span>Chemin des commandes</div>
+    <div class="lane-label l2" data-step="2"><span class="num-badge cy">2</span>Retour des données</div>
+
+    <!-- Voie 1 : commandes -->
+    <div class="node c0" data-step="1" style="--i:0"><svg class="icon"><use href="#i-user"/></svg><b>Utilisateur</b><small>navigateur, PC ou téléphone</small></div>
+    <div class="node c1" data-step="1" style="--i:1"><svg class="icon"><use href="#i-monitor"/></svg><b>Interface Web</b><small>HTML · CSS · JS</small><i class="sec" data-step="3">HTTPS</i></div>
+    <div class="node c2 key" data-step="1" style="--i:2"><svg class="icon"><use href="#i-shield-check"/></svg><b>Contrôles de sécurité</b><small>session · CSRF · rôles · validation</small><i class="sec" data-step="3">401 / 403</i></div>
+    <div class="node c3" data-step="1" style="--i:3"><svg class="icon"><use href="#i-hash"/></svg><b>Hub dispositifs</b><small>signature HMAC + nonce</small><i class="sec" data-step="3">HMAC</i></div>
+    <div class="node c4" data-step="1" style="--i:4"><svg class="icon"><use href="#i-radar"/></svg><b>Broker MQTT</b><small>Mosquitto · port 8883</small><i class="sec prep" data-step="3">TLS + ACL</i></div>
+    <div class="node c5" data-step="1" style="--i:5"><svg class="icon"><use href="#i-cpu"/></svg><b>ESP32</b><small>vérifie signature et horodatage</small><i class="sec" data-step="3">anti-rejeu</i></div>
+    <div class="node c6" data-step="1" style="--i:6"><svg class="icon"><use href="#i-zap"/></svg><b>Actionneurs</b><small>LED · servo · buzzer</small></div>
+
+    <!-- Voie 2 : données -->
+    <div class="node r c6" data-step="2" style="--i:0"><svg class="icon"><use href="#i-thermo"/></svg><b>Capteurs</b><small>DHT11 · état réel</small></div>
+    <div class="node r c5" data-step="2" style="--i:1"><svg class="icon"><use href="#i-cpu"/></svg><b>ESP32</b><small>signe mesures et accusés</small><i class="sec" data-step="3">HMAC</i></div>
+    <div class="node r c4" data-step="2" style="--i:2"><svg class="icon"><use href="#i-radar"/></svg><b>Broker MQTT</b><small>topics télémétrie / ack</small><i class="sec prep" data-step="3">TLS</i></div>
+    <div class="node r c3" data-step="2" style="--i:3"><svg class="icon"><use href="#i-flow"/></svg><b>Node-RED</b><small>relais et automatismes</small></div>
+    <div class="node r c2 key" data-step="2" style="--i:4"><svg class="icon"><use href="#i-shield-check"/></svg><b>API d'ingestion</b><small>re-vérifie chaque signature</small><i class="sec" data-step="3">HMAC</i></div>
+    <div class="node r c1" data-step="2" style="--i:5"><svg class="icon"><use href="#i-monitor"/></svg><b>Interface Web</b><small>état confirmé, temps réel</small></div>
+    <div class="node r c0" data-step="2" style="--i:6"><svg class="icon"><use href="#i-user"/></svg><b>Utilisateur</b><small>voit l'état réel</small></div>
+
+    <div class="audit" data-step="3"><svg class="icon"><use href="#i-log"/></svg><b>Journal d'audit et alertes e-mail</b>
+      <span>chaque décision, autorisée ou refusée, est enregistrée (utilisateur, IP, résultat)</span></div>
+    <div class="arch-legend" data-step="3">
+      <span><i class="sec">●</i> point de contrôle actif</span>
+      <span><i class="sec prep">◐</i> préparé, non activé en démonstration</span>
+    </div>
+  </div>
+  <p class="s5-note" data-step="3">Node-RED relaie les données remontantes : la plateforme <b>re-vérifie chaque signature</b>, il ne peut donc rien falsifier.</p>
+</section>
+
+<!-- =====================================================================
+     06 · MATÉRIEL ET ENVIRONNEMENT  (clair)
+     ===================================================================== -->
+<section class="slide light" id="s6" data-section="Notre solution" data-title="Matériel et environnement technique">
+  <span class="kicker" data-anim="up"><span class="num">05</span> Environnement technique</span>
+  <h2 class="title" data-anim="up" style="--i:1">Matériel et <span class="hl">environnement technique</span></h2>
+
+  <div class="s6-body">
+    <div class="s6-hw">
+      <article class="hw card" data-anim="up" style="--i:2">
+        <svg viewBox="0 0 200 110" class="hw-art"><rect x="30" y="18" width="140" height="74" rx="6" fill="#10243A"/>
+          <g fill="#C9D5E3"><rect x="36" y="12" width="4" height="8"/><rect x="48" y="12" width="4" height="8"/><rect x="60" y="12" width="4" height="8"/><rect x="72" y="12" width="4" height="8"/><rect x="84" y="12" width="4" height="8"/><rect x="96" y="12" width="4" height="8"/><rect x="108" y="12" width="4" height="8"/><rect x="120" y="12" width="4" height="8"/><rect x="132" y="12" width="4" height="8"/><rect x="144" y="12" width="4" height="8"/><rect x="156" y="12" width="4" height="8"/>
+          <rect x="36" y="90" width="4" height="8"/><rect x="48" y="90" width="4" height="8"/><rect x="60" y="90" width="4" height="8"/><rect x="72" y="90" width="4" height="8"/><rect x="84" y="90" width="4" height="8"/><rect x="96" y="90" width="4" height="8"/><rect x="108" y="90" width="4" height="8"/><rect x="120" y="90" width="4" height="8"/><rect x="132" y="90" width="4" height="8"/><rect x="144" y="90" width="4" height="8"/><rect x="156" y="90" width="4" height="8"/></g>
+          <rect x="82" y="30" width="64" height="50" rx="3" fill="#DCE4EE"/><text x="114" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="#10243A" font-family="Inter">ESP32</text>
+          <path d="M150 34h10v6h-8v6h8v6h-8v6h8" stroke="#45C6D9" fill="none" stroke-width="2"/><rect x="22" y="46" width="12" height="18" rx="2" fill="#8A9BB0"/>
+          <circle cx="50" cy="40" r="3" fill="#46B881"/></svg>
+        <h3>ESP32</h3><p>Microcontrôleur Wi-Fi, cœur de la maquette</p><span class="chip blue">Wi-Fi 2,4 GHz · Bluetooth</span>
+      </article>
+      <article class="hw card" data-anim="up" style="--i:3">
+        <svg viewBox="0 0 200 110" class="hw-art"><rect x="70" y="10" width="60" height="70" rx="6" fill="#3478F6"/>
+          <g fill="rgba(255,255,255,.35)"><rect x="78" y="18" width="10" height="10" rx="2"/><rect x="95" y="18" width="10" height="10" rx="2"/><rect x="112" y="18" width="10" height="10" rx="2"/><rect x="78" y="35" width="10" height="10" rx="2"/><rect x="95" y="35" width="10" height="10" rx="2"/><rect x="112" y="35" width="10" height="10" rx="2"/><rect x="78" y="52" width="10" height="10" rx="2"/><rect x="95" y="52" width="10" height="10" rx="2"/><rect x="112" y="52" width="10" height="10" rx="2"/></g>
+          <path d="M86 80v24M100 80v24M114 80v24" stroke="#8A9BB0" stroke-width="3"/></svg>
+        <h3>Capteur DHT11</h3><p>Température et humidité ambiantes</p><span class="chip cyan">GPIO 4</span>
+      </article>
+      <article class="hw card" data-anim="up" style="--i:4">
+        <svg viewBox="0 0 200 110" class="hw-art"><circle cx="100" cy="36" r="30" fill="#45C6D9" opacity=".18" class="anim-glow"/>
+          <path d="M84 60V36a16 16 0 0 1 32 0v24z" fill="#45C6D9"/><rect x="80" y="58" width="40" height="7" rx="2" fill="#2BA9BD"/>
+          <path d="M92 65v40M108 65v30" stroke="#8A9BB0" stroke-width="3"/></svg>
+        <h3>LED</h3><p>Éclairage salon et chambre</p><span class="chip cyan">GPIO 2 · GPIO 26</span>
+      </article>
+      <article class="hw card" data-anim="up" style="--i:5">
+        <svg viewBox="0 0 200 110" class="hw-art"><path d="M20 55h50M130 55h50" stroke="#8A9BB0" stroke-width="3"/>
+          <rect x="66" y="40" width="68" height="30" rx="14" fill="#E9D8B4"/>
+          <rect x="80" y="40" width="6" height="30" fill="#8B5A2B"/><rect x="94" y="40" width="6" height="30" fill="#10243A"/><rect x="106" y="40" width="6" height="30" fill="#E5576A"/><rect x="120" y="40" width="5" height="30" fill="#C9A227"/></svg>
+        <h3>Résistances</h3><p>Limitation du courant des LED</p><span class="chip">Montage de base</span>
+      </article>
+      <article class="hw card" data-anim="up" style="--i:6">
+        <svg viewBox="0 0 200 110" class="hw-art"><rect x="16" y="14" width="168" height="82" rx="6" fill="#fff" stroke="#C9D5E3" stroke-width="2"/>
+          <path d="M24 22h152M24 88h152" stroke="#E5576A" stroke-width="1.5"/><path d="M24 27h152M24 83h152" stroke="#3478F6" stroke-width="1.5"/>
+          <g fill="#C9D5E3"><circle cx="30" cy="40" r="2"/><circle cx="42" cy="40" r="2"/><circle cx="54" cy="40" r="2"/><circle cx="66" cy="40" r="2"/><circle cx="78" cy="40" r="2"/><circle cx="90" cy="40" r="2"/><circle cx="102" cy="40" r="2"/><circle cx="114" cy="40" r="2"/><circle cx="126" cy="40" r="2"/><circle cx="138" cy="40" r="2"/><circle cx="150" cy="40" r="2"/><circle cx="162" cy="40" r="2"/>
+          <circle cx="30" cy="50" r="2"/><circle cx="42" cy="50" r="2"/><circle cx="54" cy="50" r="2"/><circle cx="66" cy="50" r="2"/><circle cx="78" cy="50" r="2"/><circle cx="90" cy="50" r="2"/><circle cx="102" cy="50" r="2"/><circle cx="114" cy="50" r="2"/><circle cx="126" cy="50" r="2"/><circle cx="138" cy="50" r="2"/><circle cx="150" cy="50" r="2"/><circle cx="162" cy="50" r="2"/>
+          <circle cx="30" cy="62" r="2"/><circle cx="42" cy="62" r="2"/><circle cx="54" cy="62" r="2"/><circle cx="66" cy="62" r="2"/><circle cx="78" cy="62" r="2"/><circle cx="90" cy="62" r="2"/><circle cx="102" cy="62" r="2"/><circle cx="114" cy="62" r="2"/><circle cx="126" cy="62" r="2"/><circle cx="138" cy="62" r="2"/><circle cx="150" cy="62" r="2"/><circle cx="162" cy="62" r="2"/>
+          <circle cx="30" cy="72" r="2"/><circle cx="42" cy="72" r="2"/><circle cx="54" cy="72" r="2"/><circle cx="66" cy="72" r="2"/><circle cx="78" cy="72" r="2"/><circle cx="90" cy="72" r="2"/><circle cx="102" cy="72" r="2"/><circle cx="114" cy="72" r="2"/><circle cx="126" cy="72" r="2"/><circle cx="138" cy="72" r="2"/><circle cx="150" cy="72" r="2"/><circle cx="162" cy="72" r="2"/></g>
+          <path d="M16 56h168" stroke="#DCE4EE" stroke-width="3"/></svg>
+        <h3>Breadboard</h3><p>Prototypage sans soudure</p><span class="chip">Platine d'essai</span>
+      </article>
+      <article class="hw card" data-anim="up" style="--i:7">
+        <svg viewBox="0 0 200 110" class="hw-art"><rect x="62" y="34" width="76" height="52" rx="5" fill="#3478F6"/><rect x="54" y="44" width="92" height="8" rx="2" fill="#2A63CF"/>
+          <circle cx="82" cy="30" r="10" fill="#fff" stroke="#C9D5E3" stroke-width="2"/><path d="M82 30 L130 20" stroke="#fff" stroke-width="9" stroke-linecap="round" class="servo-horn"/><path d="M82 30 L130 20" stroke="#C9D5E3" stroke-width="1"/>
+          <path d="M138 70c20 0 24 20 40 20" stroke="#F0A93B" stroke-width="3" fill="none"/></svg>
+        <h3>Servo-moteur</h3><p>Ouverture et fermeture de la porte</p><span class="chip cyan">SG90 · GPIO 18</span>
+      </article>
+      <article class="hw card" data-anim="up" style="--i:8">
+        <svg viewBox="0 0 200 110" class="hw-art"><path d="M20 30c60 0 60 50 160 40" stroke="#3478F6" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M20 55c60 0 80-30 160-10" stroke="#45C6D9" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M20 80c50 0 90 10 160-50" stroke="#46B881" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <g fill="#10243A"><rect x="10" y="25" width="14" height="10" rx="2"/><rect x="10" y="50" width="14" height="10" rx="2"/><rect x="10" y="75" width="14" height="10" rx="2"/><rect x="176" y="65" width="14" height="10" rx="2"/><rect x="176" y="40" width="14" height="10" rx="2"/><rect x="176" y="25" width="14" height="10" rx="2"/></g></svg>
+        <h3>Fils de connexion</h3><p>Liaisons ESP32 ⇄ composants</p><span class="chip">Mâle / mâle · mâle / femelle</span>
+      </article>
+      <article class="hw card hw-more" data-anim="up" style="--i:9">
+        <span class="tag warn">À confirmer sur la maquette</span>
+        <h3>Également pris en charge par le firmware</h3>
+        <ul>
+          <li><svg class="icon"><use href="#i-radar"/></svg>PIR HC-SR501 <span class="mono">GPIO 27</span></li>
+          <li><svg class="icon"><use href="#i-bell"/></svg>Buzzer actif <span class="mono">GPIO 25</span></li>
+          <li><svg class="icon"><use href="#i-keypad"/></svg>Clavier 4×4 <span class="mono">8 GPIO</span></li>
+          <li><svg class="icon"><use href="#i-monitor"/></svg>LCD 16×2 I2C <span class="mono">21 / 22</span></li>
+        </ul>
+      </article>
+    </div>
+
+    <aside class="s6-sw" data-anim="right" style="--i:3">
+      <h3>Environnement logiciel</h3>
+      <ul>
+        <li><div class="ico"><svg class="icon"><use href="#i-code"/></svg></div><div><b>Arduino IDE</b><span>Firmware ESP32 en C++ · bibliothèque mbedTLS (HMAC)</span></div></li>
+        <li><div class="ico cyan"><svg class="icon"><use href="#i-flow"/></svg></div><div><b>Node-RED</b><span>Flux MQTT → API, automatismes</span></div></li>
+        <li><div class="ico"><svg class="icon"><use href="#i-monitor"/></svg></div><div><b>Interface Web</b><span>HTML · CSS · JavaScript · Flask (Python) · Three.js</span></div></li>
+        <li><div class="ico cyan"><svg class="icon"><use href="#i-radar"/></svg></div><div><b>Mosquitto (MQTT)</b><span>Broker · configuration TLS et ACL préparée</span></div></li>
+        <li><div class="ico green"><svg class="icon"><use href="#i-flask"/></svg></div><div><b>pytest</b><span>41 tests de sécurité automatisés</span></div></li>
+        <li><div class="ico green"><svg class="icon"><use href="#i-terminal"/></svg></div><div><b>Outils de test réseau</b><span data-edit="outils-reseau">curl, outils du navigateur (F12) — à compléter</span></div></li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- =====================================================================
+     07 · RÉALISATION DE LA MAQUETTE  (sombre)
+     ===================================================================== -->
+<section class="slide dark" id="s7" data-section="Réalisation" data-title="Réalisation de la maquette">
+  <span class="kicker" data-anim="up"><span class="num">06</span> Réalisation</span>
+  <h2 class="title" data-anim="up" style="--i:1">La maquette <span class="hl">intelligente</span></h2>
+
+  <div class="s7-body">
+    <div class="s7-photos" data-anim="left" style="--i:2">
+      <div class="slot s7-main" data-slot="photo-maquette" data-src="assets/photos/maquette.jpg" data-label="Photo de la maquette complète"></div>
+      <div class="s7-small">
+        <div class="slot small" data-slot="photo-cablage" data-src="assets/photos/cablage.jpg" data-label="Détail du câblage"></div>
+        <div class="slot small" data-slot="photo-esp32" data-src="assets/photos/esp32.jpg" data-label="ESP32 et breadboard"></div>
+      </div>
+    </div>
+
+    <div class="s7-right">
+      <!-- Schéma de câblage animé -->
+      <svg class="s7-wiring" viewBox="0 0 740 300" data-anim="zoom" style="--i:3" aria-hidden="true" font-family="Inter, sans-serif">
+        <defs>
+          <path id="w-dht" d="M175 90 H230 V110 H292"/>
+          <path id="w-pir" d="M175 200 H230 V180 H292"/>
+          <path id="w-led1" d="M448 100 H510 V50 H556"/>
+          <path id="w-led2" d="M448 125 H525 V120 H556"/>
+          <path id="w-servo" d="M448 165 H525 V190 H556"/>
+          <path id="w-buzz" d="M448 195 H510 V260 H556"/>
+          <filter id="w-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <g fill="none" stroke-width="2">
+          <use href="#w-dht" stroke="#45C6D9" class="flow-line"/><use href="#w-pir" stroke="rgba(69,198,217,.45)" stroke-dasharray="4 5"/>
+          <use href="#w-led1" stroke="#3478F6" class="flow-line"/><use href="#w-led2" stroke="#3478F6" class="flow-line"/>
+          <use href="#w-servo" stroke="#3478F6" class="flow-line"/><use href="#w-buzz" stroke="rgba(52,120,246,.5)" stroke-dasharray="4 5"/>
+        </g>
+        <g filter="url(#w-glow)">
+          <circle r="4" fill="#45C6D9"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#w-dht"/></animateMotion></circle>
+          <circle r="4" fill="#5B95FF"><animateMotion dur="1.6s" begin=".3s" repeatCount="indefinite"><mpath href="#w-led1"/></animateMotion></circle>
+          <circle r="4" fill="#5B95FF"><animateMotion dur="1.6s" begin=".9s" repeatCount="indefinite"><mpath href="#w-led2"/></animateMotion></circle>
+          <circle r="4" fill="#5B95FF"><animateMotion dur="1.6s" begin="1.2s" repeatCount="indefinite"><mpath href="#w-servo"/></animateMotion></circle>
+        </g>
+        <!-- Wi-Fi -->
+        <g transform="translate(370 30)" stroke="#45C6D9" fill="none" stroke-width="2" stroke-linecap="round">
+          <path d="M-22 4a32 32 0 0 1 44 0" class="anim-glow"/><path d="M-13 13a19 19 0 0 1 26 0"/><circle cy="22" r="2" fill="#45C6D9"/>
+        </g>
+        <text x="410" y="38" font-size="12" fill="#9DB0C8">Wi-Fi · messages signés</text>
+        <!-- Carte ESP32 -->
+        <rect x="292" y="62" width="156" height="170" rx="12" fill="#13304F" stroke="rgba(69,198,217,.55)" stroke-width="1.5"/>
+        <rect x="318" y="92" width="104" height="86" rx="6" fill="#DCE4EE"/>
+        <text x="370" y="132" text-anchor="middle" font-size="18" font-weight="800" fill="#10243A">ESP32</text>
+        <text x="370" y="152" text-anchor="middle" font-size="11" fill="#5A6B82">firmware</text>
+        <text x="370" y="210" text-anchor="middle" font-size="11" fill="#9DB0C8">vérif. HMAC · anti-rejeu</text>
+        <!-- Composants -->
+        <g font-size="13" font-weight="600" fill="#F7F9FC">
+          <g><rect x="20" y="70" width="155" height="40" rx="10" fill="rgba(255,255,255,.06)" stroke="rgba(69,198,217,.5)"/><text x="36" y="95">DHT11</text><text x="160" y="95" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#45C6D9">GPIO 4</text></g>
+          <g opacity=".7"><rect x="20" y="180" width="155" height="40" rx="10" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 4"/><text x="36" y="205">PIR</text><text x="160" y="205" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#9DB0C8">GPIO 27</text></g>
+          <g><rect x="556" y="30" width="176" height="40" rx="10" fill="rgba(255,255,255,.06)" stroke="rgba(52,120,246,.6)"/><text x="570" y="55">LED salon</text><text x="705" y="55" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#8DB8FF" dx="15">GPIO 2</text></g>
+          <g><rect x="556" y="100" width="176" height="40" rx="10" fill="rgba(255,255,255,.06)" stroke="rgba(52,120,246,.6)"/><text x="570" y="125">LED chambre</text><text x="705" y="125" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#8DB8FF" dx="15">GPIO 26</text></g>
+          <g><rect x="556" y="170" width="176" height="40" rx="10" fill="rgba(255,255,255,.06)" stroke="rgba(52,120,246,.6)"/><text x="570" y="195">Servo porte</text><text x="705" y="195" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#8DB8FF" dx="15">GPIO 18</text></g>
+          <g opacity=".7"><rect x="556" y="240" width="176" height="40" rx="10" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 4"/><text x="570" y="265">Buzzer</text><text x="720" y="265" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#9DB0C8">GPIO 25</text></g>
+        </g>
+        <text x="20" y="250" font-size="11" fill="#9DB0C8">Capteurs → ESP32</text>
+        <text x="20" y="266" font-size="11" fill="#9DB0C8">- - - selon la maquette</text>
+      </svg>
+
+      <h3 class="s7-sub" data-anim="up" style="--i:4">Cycle de fonctionnement</h3>
+      <div class="s7-cycle">
+        <div class="cyc" data-anim="up" style="--i:5"><span class="num-badge">1</span><b>Mesurer</b><span>le DHT11 est lu périodiquement</span></div>
+        <div class="cyc" data-anim="up" style="--i:6"><span class="num-badge">2</span><b>Publier</b><span>télémétrie signée envoyée par Wi-Fi</span></div>
+        <div class="cyc" data-anim="up" style="--i:7"><span class="num-badge">3</span><b>Vérifier</b><span>commande reçue : signature, horodatage, nonce</span></div>
+        <div class="cyc" data-anim="up" style="--i:8"><span class="num-badge">4</span><b>Agir et confirmer</b><span>l'actionneur bouge, accusé de réception signé</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     08 · INTERFACE WEB  (clair)
+     ===================================================================== -->
+<section class="slide light" id="s8" data-section="Réalisation" data-title="Interface web et supervision">
+  <span class="kicker" data-anim="up"><span class="num">07</span> Supervision</span>
+  <h2 class="title" data-anim="up" style="--i:1">Interface web et <span class="hl">supervision</span></h2>
+
+  <div class="s8-body">
+    <div class="s8-mock-wrap" data-anim="zoom" style="--i:2">
+      <div class="mock">
+        <div class="mock-bar"><i></i><i></i><i></i>
+          <span class="mock-url"><svg class="icon"><use href="#i-lock"/></svg>https://securehome/dashboard</span>
+        </div>
+        <div class="mock-body">
+          <aside class="mock-side">
+            <div class="mock-logo"><svg class="icon"><use href="#i-shield-check"/></svg>SecureHome</div>
+            <span class="on"><svg class="icon"><use href="#i-grid"/></svg>Tableau de bord</span>
+            <span><svg class="icon"><use href="#i-cpu"/></svg>Dispositifs</span>
+            <span><svg class="icon"><use href="#i-cube"/></svg>Maison 3D</span>
+            <span><svg class="icon"><use href="#i-shield"/></svg>Sécurité</span>
+            <span><svg class="icon"><use href="#i-log"/></svg>Journaux</span>
+            <span><svg class="icon"><use href="#i-users"/></svg>Utilisateurs</span>
+          </aside>
+          <div class="mock-main">
+            <div class="mock-head"><b>Tableau de bord</b><span class="mock-sim">DONNÉES SIMULÉES</span><span class="mock-user"><svg class="icon"><use href="#i-user"/></svg>utilisateur</span></div>
+            <div class="mock-grid">
+              <div class="m-card m-temp"><span>Température · DHT11</span><b>23,5<small> °C</small></b>
+                <svg viewBox="0 0 200 50" preserveAspectRatio="none"><path d="M0 38 C20 34 30 30 50 32 S80 20 100 24 S140 12 160 18 S190 10 200 12" fill="none" stroke="#45C6D9" stroke-width="2.5" class="draw" style="--len:260;--i:6"/><path d="M0 38 C20 34 30 30 50 32 S80 20 100 24 S140 12 160 18 S190 10 200 12 V50 H0Z" fill="rgba(69,198,217,.12)"/></svg></div>
+              <div class="m-card"><span>Humidité</span><b>48<small> %</small></b><em class="ok">● capteur en ligne</em></div>
+              <div class="m-card"><span>ESP32</span><b class="sm">En ligne</b><em class="ok">● dernier battement : 2 s</em></div>
+              <div class="m-card m-dev"><span>LED salon</span><div class="toggle on"><i></i></div><em class="ok">confirmé par l'ESP32 (ACK)</em></div>
+              <div class="m-card m-dev"><span>Porte d'entrée</span><b class="sm">Fermée</b><em><svg class="icon"><use href="#i-lock"/></svg> réservé à l'administrateur</em></div>
+              <div class="m-card m-log"><span>Derniers événements</span>
+                <div><i class="g"></i>utilisateur · LED salon ON · <b>autorisé</b></div>
+                <div><i class="r"></i>anonyme · LED salon · <b>refusé 401</b></div>
+                <div><i class="r"></i>utilisateur · porte · <b>refusé 403</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="mark" style="left:14px;top:52px">1</span>
+        <span class="mark" style="left:370px;top:96px">2</span>
+        <span class="mark" style="left:820px;top:220px">3</span>
+        <span class="mark" style="left:600px;top:220px">4</span>
+        <span class="mark" style="left:370px;top:220px">5</span>
+      </div>
+      <span class="s8-illus tag warn">Maquette illustrative — valeurs fictives</span>
+      <div class="s8-legend">
+        <span><i>1</i>Connexion obligatoire, menu selon le rôle</span>
+        <span><i>2</i>Température en temps réel</span>
+        <span><i>3</i>État des équipements</span>
+        <span><i>4</i>Commandes ON / OFF</span>
+        <span><i>5</i>Données via MQTT / Node-RED</span>
+      </div>
+    </div>
+
+    <div class="s8-shots">
+      <div class="shot" data-anim="right" style="--i:3"><span class="shot-l">Page de connexion</span>
+        <div class="slot" data-fit="contain" data-slot="capture-connexion" data-src="assets/captures/connexion.png" data-label="Capture · connexion"></div></div>
+      <div class="shot" data-anim="right" style="--i:4"><span class="shot-l">Tableau de bord réel</span>
+        <div class="slot" data-fit="contain" data-slot="capture-dashboard" data-src="assets/captures/dashboard.png" data-label="Capture · tableau de bord"></div></div>
+      <div class="shot" data-anim="right" style="--i:5"><span class="shot-l">Maison 3D interactive</span>
+        <div class="slot" data-fit="contain" data-slot="capture-maison3d" data-src="assets/captures/maison3d.png" data-label="Capture · maison 3D"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     09 · MÉCANISMES DE SÉCURISATION  (sombre)
+     ===================================================================== -->
+<section class="slide dark" id="s9" data-section="Réalisation" data-title="Mécanismes de sécurisation">
+  <div class="s9-head">
+    <div>
+      <span class="kicker" data-anim="up"><span class="num">08</span> Défense en profondeur</span>
+      <h2 class="title" data-anim="up" style="--i:1">Mécanismes de <span class="hl">sécurisation</span></h2>
+    </div>
+    <div class="legend s9-legend" data-anim="up" style="--i:2">
+      <span class="mech" data-status="done">Réalisé</span>
+      <span class="mech" data-status="prep">Préparé, non activé en démo</span>
+      <span class="mech" data-status="todo">À implémenter</span>
+    </div>
+  </div>
+
+  <div class="layers">
+    <div class="layer" data-anim="left" style="--i:2"><div class="lay-name"><span>1</span><svg class="icon"><use href="#i-user"/></svg>Authentification</div>
+      <div class="lay-mechs">
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m1a">Connexion par session sécurisée</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m1b">Verrouillage après 5 échecs</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m1c">Vérification e-mail + téléphone des administrateurs</span>
+        <span class="mech" data-cycle="impl" data-status="todo" data-key="m1d">Double authentification (2FA)</span>
+      </div></div>
+    <div class="layer" data-anim="left" style="--i:3"><div class="lay-name"><span>2</span><svg class="icon"><use href="#i-hash"/></svg>Mots de passe</div>
+      <div class="lay-mechs">
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m2a">Hachage scrypt salé (jamais en clair)</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m2b">Politique de mot de passe fort</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m2c">Message d'erreur générique</span>
+      </div></div>
+    <div class="layer" data-anim="left" style="--i:4"><div class="lay-name"><span>3</span><svg class="icon"><use href="#i-id"/></svg>Rôles et permissions</div>
+      <div class="lay-mechs">
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m3a">RBAC vérifié côté serveur</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m3b">Porte et alarme réservées à l'administrateur</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m3c">Accès limité à sa propre maison</span>
+      </div></div>
+    <div class="layer" data-anim="left" style="--i:5"><div class="lay-name"><span>4</span><svg class="icon"><use href="#i-shield-check"/></svg>Contrôle des commandes</div>
+      <div class="lay-mechs">
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m4a">Jeton anti-CSRF</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m4b">Liste blanche d'actions</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m4c">Signature HMAC-SHA256 + anti-rejeu</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m4d">État affiché seulement après accusé de l'ESP32</span>
+      </div></div>
+    <div class="layer" data-anim="left" style="--i:6"><div class="lay-name"><span>5</span><svg class="icon"><use href="#i-lock"/></svg>Chiffrement</div>
+      <div class="lay-mechs">
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m5a">HTTPS (TLS) pour l'interface</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m5b">Documents sensibles chiffrés (Fernet / AES)</span>
+        <span class="mech" data-cycle="impl" data-status="prep" data-key="m5c">MQTT sur TLS (port 8883) + ACL</span>
+      </div></div>
+    <div class="layer" data-anim="left" style="--i:7"><div class="lay-name"><span>6</span><svg class="icon"><use href="#i-flow"/></svg>Node-RED</div>
+      <div class="lay-mechs">
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m6a">Messages re-vérifiés par la plateforme (HMAC)</span>
+        <span class="mech" data-cycle="impl" data-status="prep" data-key="m6b">Connexion TLS au broker</span>
+        <span class="mech" data-cycle="impl" data-status="todo" data-key="m6c">Mot de passe de l'éditeur (adminAuth)</span>
+      </div></div>
+    <div class="layer" data-anim="left" style="--i:8"><div class="lay-name"><span>7</span><svg class="icon"><use href="#i-log"/></svg>Journalisation</div>
+      <div class="lay-mechs">
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m7a">Journal d'audit : qui, quoi, IP, résultat</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m7b">Alertes e-mail (intrusion, refus, ESP32 injoignable)</span>
+        <span class="mech" data-cycle="impl" data-status="done" data-key="m7c">En-têtes HTTP de sécurité (CSP)</span>
+      </div></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     10 · SCÉNARIOS DE TEST  (clair)
+     ===================================================================== -->
+<section class="slide light" id="s10" data-section="Preuves" data-title="Scénarios de test de sécurité">
+  <span class="kicker" data-anim="up"><span class="num">09</span> Validation</span>
+  <h2 class="title" data-anim="up" style="--i:1">Scénarios de <span class="hl">test de sécurité</span></h2>
+
+  <div class="s10-body">
+    <div class="tests" data-anim="up" style="--i:2">
+      <div class="t-row t-head"><span>#</span><span>Test</span><span>Comportement attendu</span><span>Résultat observé</span><span>Statut</span></div>
+      <div class="t-row"><span class="n">1</span><span><b>Identifiants valides</b><code>test_role_is_detected_and_redirected</code></span>
+        <span>Session ouverte, redirection vers l'espace correspondant au rôle</span>
+        <span class="obs" data-edit="obs1">À compléter après le test</span>
+        <span><span class="status" data-cycle="test" data-status="todo" data-key="t1"><span class="st-label">À compléter</span></span></span></div>
+      <div class="t-row"><span class="n">2</span><span><b>Identifiants invalides</b><code>test_wrong_password_is_rejected…</code></span>
+        <span>Message générique, compte verrouillé après 5 échecs, tentative journalisée</span>
+        <span class="obs" data-edit="obs2">À compléter après le test</span>
+        <span><span class="status" data-cycle="test" data-status="todo" data-key="t2"><span class="st-label">À compléter</span></span></span></div>
+      <div class="t-row"><span class="n">3</span><span><b>Commande sans authentification</b><code>test_unauthenticated_cannot_command_device</code></span>
+        <span>HTTP 401, aucune commande envoyée à l'ESP32, alerte enregistrée</span>
+        <span class="obs" data-edit="obs3">À compléter après le test</span>
+        <span><span class="status" data-cycle="test" data-status="todo" data-key="t3"><span class="st-label">À compléter</span></span></span></div>
+      <div class="t-row"><span class="n">4</span><span><b>Commande sans permission</b><code>test_standard_user_cannot_open_door</code></span>
+        <span>Utilisateur standard → porte : HTTP 403, porte inchangée, refus journalisé</span>
+        <span class="obs" data-edit="obs4">À compléter après le test</span>
+        <span><span class="status" data-cycle="test" data-status="todo" data-key="t4"><span class="st-label">À compléter</span></span></span></div>
+      <div class="t-row"><span class="n">5</span><span><b>Vérification des communications</b><code>test_hmac_signature_and_replay_protection</code></span>
+        <span>Interface en HTTPS ; message modifié, rejoué ou périmé rejeté</span>
+        <span class="obs" data-edit="obs5">À compléter après le test</span>
+        <span><span class="status" data-cycle="test" data-status="todo" data-key="t5"><span class="st-label">À compléter</span></span></span></div>
+      <div class="t-row"><span class="n">6</span><span><b>Journaux d'événements</b><code>test_denied_access_is_logged</code></span>
+        <span>Chaque action visible : date, utilisateur, IP, dispositif, résultat</span>
+        <span class="obs" data-edit="obs6">À compléter après le test</span>
+        <span><span class="status" data-cycle="test" data-status="todo" data-key="t6"><span class="st-label">À compléter</span></span></span></div>
+    </div>
+
+    <aside class="s10-side" data-anim="right" style="--i:3">
+      <div class="ico green"><svg class="icon"><use href="#i-flask"/></svg></div>
+      <span class="tag">Mesuré · tests automatisés</span>
+      <div class="big"><b data-edit="pytest-score">41 / 41</b><span>tests réussis</span></div>
+      <p>Suite <b>pytest</b> couvrant les 6 scénarios (nom du test sous chaque ligne).</p>
+      <p class="muted" data-edit="pytest-date">Exécution du 08/12/2026</p>
+      <div class="terminal"><pre><span class="p">&gt;</span> python -m pytest -q
+<span class="dim">........................</span>
+41 passed</pre></div>
+      <p class="s10-help no-print">Colonnes « Résultat observé » et « Statut » : touche <kbd>E</kbd>, puis cliquer pour remplir.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- =====================================================================
+     11 · DÉMONSTRATION  (sombre)
+     ===================================================================== -->
+<section class="slide dark" id="s11" data-section="Preuves" data-title="Démonstration pratique">
+  <span class="kicker" data-anim="up"><span class="num">10</span> Démonstration en direct</span>
+  <h2 class="title" data-anim="up" style="--i:1">Deux scénarios, <span class="hl">une seule règle</span></h2>
+
+  <div class="s11-body">
+    <article class="demo ok" data-anim="left" style="--i:2">
+      <header><span class="chip green"><svg class="icon"><use href="#i-check"/></svg>Scénario A</span><h3>Accès autorisé</h3></header>
+      <ol class="tl">
+        <li data-step="1" style="--i:0"><svg class="icon"><use href="#i-user"/></svg><div><b>Connexion</b><span>Utilisateur authentifié, session ouverte</span></div></li>
+        <li data-step="1" style="--i:1"><svg class="icon"><use href="#i-thermo"/></svg><div><b>Consultation de la température</b><span>Valeur remontée par le DHT11</span></div></li>
+        <li data-step="1" style="--i:2"><svg class="icon"><use href="#i-bulb"/></svg><div><b>« Allumer la LED »</b><span>Jeton CSRF ✓ · permission ✓ · commande signée</span></div></li>
+        <li data-step="1" style="--i:3"><svg class="icon"><use href="#i-cpu"/></svg><div><b>L'ESP32 exécute et confirme</b><span>Accusé de réception signé (ACK)</span></div></li>
+      </ol>
+      <footer data-step="1" style="--i:4"><span class="chip green">LED allumée</span><span class="chip green">Journal : autorisé</span></footer>
+    </article>
+
+    <div class="vs" data-anim="zoom" style="--i:3"><svg class="icon"><use href="#i-shield"/></svg><span>VS</span></div>
+
+    <article class="demo ko" data-anim="right" style="--i:2">
+      <header><span class="chip red"><svg class="icon"><use href="#i-x"/></svg>Scénario B</span><h3>Accès refusé</h3></header>
+      <ol class="tl">
+        <li data-step="2" style="--i:0"><svg class="icon"><use href="#i-user-x"/></svg><div><b>Requête sans être connecté</b><span>Envoi direct d'une commande à l'API</span></div></li>
+      </ol>
+      <div class="terminal" data-step="2" style="--i:1"><div class="bar"><i></i><i></i><i></i></div>
+<pre><span class="p">PS&gt;</span> curl.exe -k -i -X POST https://127.0.0.1:5000/api/devices/led/command
+<span class="err">HTTP/1.1 401 UNAUTHORIZED</span>
+{"error": "Authentification requise.", "ok": false}</pre></div>
+      <footer data-step="2" style="--i:2">
+        <span class="chip red">Commande refusée</span><span class="chip">Équipement inchangé</span><span class="chip blue">Événement enregistré</span>
+      </footer>
+    </article>
+  </div>
+</section>
+
+<!-- =====================================================================
+     12 · RÉSULTATS, LIMITES, PERSPECTIVES  (clair)
+     ===================================================================== -->
+<section class="slide light" id="s12" data-section="Bilan" data-title="Résultats, limites et perspectives">
+  <span class="kicker" data-anim="up"><span class="num">11</span> Bilan</span>
+  <h2 class="title" data-anim="up" style="--i:1">Résultats, limites <span class="hl">et perspectives</span></h2>
+
+  <div class="s12-cols">
+    <section class="col res" data-anim="up" style="--i:2">
+      <header><span class="tag">Mesuré</span><h3>Résultats</h3></header>
+      <div class="stats">
+        <div><b data-edit="stat-tests">41/41</b><span>tests automatisés réussis</span></div>
+        <div><b>9</b><span>dispositifs gérés par la plateforme</span></div>
+      </div>
+      <ul class="ticks">
+        <li>Connexion, rôles et maison 3D opérationnels</li>
+        <li>Commandes confirmées par accusé de l'ESP32</li>
+        <li>Clavier à code, alarme et alertes e-mail</li>
+        <li data-edit="res-manuels">Tests manuels : voir diapositive 10</li>
+      </ul>
+    </section>
+
+    <section class="col lim" data-anim="up" style="--i:3">
+      <header><span class="tag warn">Constaté</span><h3>Limites</h3></header>
+      <ul class="dashes">
+        <li>MQTT sur TLS <b>préparé</b> mais non activé en démonstration</li>
+        <li>Clé HMAC <b>partagée</b> (symétrique) entre plateforme et ESP32</li>
+        <li>Éditeur Node-RED encore à protéger par mot de passe</li>
+        <li>Serveur et base SQLite uniques : pas de haute disponibilité</li>
+        <li>Sécurité du Wi-Fi dépendante de la box (WPA2 / WPA3)</li>
+      </ul>
+    </section>
+
+    <section class="col fut">
+      <header data-anim="up" style="--i:4"><span class="tag">À venir</span><h3>Perspectives</h3></header>
+      <ol class="futs">
+        <li data-step="1" style="--i:0"><div class="ico"><svg class="icon"><use href="#i-lock"/></svg></div><div><b>MQTT avec TLS</b><span>activation sur la maquette réelle</span></div></li>
+        <li data-step="1" style="--i:1"><div class="ico"><svg class="icon"><use href="#i-cert"/></svg></div><div><b>Certificats numériques</b><span>un certificat X.509 par dispositif (TLS mutuel)</span></div></li>
+        <li data-step="1" style="--i:2"><div class="ico"><svg class="icon"><use href="#i-brain"/></svg></div><div><b>Détection d'anomalies</b><span>mesures ou horaires inhabituels</span></div></li>
+        <li data-step="1" style="--i:3"><div class="ico"><svg class="icon"><use href="#i-key"/></svg></div><div><b>Authentification renforcée</b><span>2FA par application (TOTP)</span></div></li>
+        <li data-step="1" style="--i:4"><div class="ico"><svg class="icon"><use href="#i-chart"/></svg></div><div><b>Supervision avancée</b><span>tableaux de bord et alertes centralisées</span></div></li>
+      </ol>
+    </section>
+  </div>
+</section>
+
+<!-- =====================================================================
+     13 · CONCLUSION  (sombre)
+     ===================================================================== -->
+<section class="slide dark" id="s13" data-section="Bilan" data-title="Conclusion et questions" data-nofoot>
+  <svg class="s13-bg" viewBox="0 0 900 900" aria-hidden="true">
+    <defs><linearGradient id="g13" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3478F6"/><stop offset="1" stop-color="#45C6D9"/></linearGradient></defs>
+    <g class="anim-spin-slow"><circle cx="450" cy="450" r="400" fill="none" stroke="rgba(255,255,255,.06)" stroke-dasharray="2 12"/></g>
+    <g class="anim-spin-rev"><circle cx="450" cy="450" r="320" fill="none" stroke="rgba(69,198,217,.10)" stroke-dasharray="60 20 6 20"/></g>
+    <path d="M450 170 L650 240 V420 C650 560 565 650 450 690 C335 650 250 560 250 420 V240 Z" fill="rgba(52,120,246,.05)" stroke="url(#g13)" stroke-width="2" opacity=".5" class="draw" style="--len:1500"/>
+  </svg>
+
+  <div class="s13-inner">
+    <span class="kicker" data-anim="up"><span class="num">12</span> Conclusion</span>
+    <div class="s13-recap">
+      <div data-anim="up" style="--i:1"><svg class="icon"><use href="#i-home"/></svg>Une maison intelligente fonctionnelle</div>
+      <div data-anim="up" style="--i:2"><svg class="icon"><use href="#i-layers"/></svg>Une architecture IoT supervisée</div>
+      <div data-anim="up" style="--i:3"><svg class="icon"><use href="#i-shield-check"/></svg>Des mécanismes de protection</div>
+      <div data-anim="up" style="--i:4"><svg class="icon"><use href="#i-flask"/></svg>Des tests de sécurité concrets</div>
+    </div>
+    <blockquote class="s13-quote" data-anim="blur" style="--i:6">
+      « Une maison intelligente n'est véritablement intelligente que lorsqu'elle est <span class="hl">aussi sécurisée</span>. »
+    </blockquote>
+    <div class="s13-thanks" data-anim="up" style="--i:9">
+      <span>Merci pour votre attention</span><b>Questions&nbsp;?</b>
+    </div>
+    <p class="s13-team" data-anim="up" style="--i:10">
+      <span data-edit="etudiant1">Prénom NOM — Étudiant·e 1</span> · <span data-edit="etudiant2">Prénom NOM — Étudiant·e 2</span> ·
+      <span data-edit="etudiant3">Prénom NOM — Étudiant·e 3</span> · <span data-edit="etudiant4">Prénom NOM — Étudiant·e 4</span>
+    </p>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- ======================================================================
+     Interface de présentation
+     ====================================================================== -->
+<div class="hud progress" id="progress" aria-label="Progression"></div>
+<div class="hud where"><b id="where-sec"></b><span id="where-title"></span></div>
+<nav class="hud controls" aria-label="Navigation">
+  <button id="btn-prev" title="Précédent (←)" aria-label="Précédent"><svg class="icon"><use href="#i-left"/></svg></button>
+  <span class="count" id="count">01 / 13</span>
+  <button id="btn-next" title="Suivant (→)" aria-label="Suivant"><svg class="icon"><use href="#i-right"/></svg></button>
+  <span class="sep"></span>
+  <button id="btn-menu" title="Sections (M)" aria-label="Sections"><svg class="icon"><use href="#i-grid"/></svg></button>
+  <button id="btn-edit" class="opt" title="Mode édition (E)" aria-label="Mode édition"><svg class="icon"><use href="#i-edit"/></svg></button>
+  <button id="btn-print" class="opt" title="Exporter en PDF (P)" aria-label="Exporter en PDF"><svg class="icon"><use href="#i-print"/></svg></button>
+  <button id="btn-fs" title="Plein écran (F)" aria-label="Plein écran"><svg class="icon"><use href="#i-max"/></svg></button>
+</nav>
+<div class="edit-banner">Mode édition : cliquez sur un texte pour le modifier, sur un statut pour le changer, déposez vos images · <b>E</b> pour terminer</div>
+
+<div class="menu" id="menu" role="dialog" aria-label="Sections">
+  <div class="menu-panel">
+    <h3>Parcours de la présentation</h3>
+    <p class="hint">Cliquez sur une diapositive pour y aller directement.</p>
+    <div class="menu-sections" id="menu-sections"></div>
+    <div class="menu-keys">
+      <span><kbd>→</kbd><kbd>Espace</kbd>suivant</span><span><kbd>←</kbd>précédent</span>
+      <span><kbd>F</kbd>plein écran</span><span><kbd>M</kbd>sections</span><span><kbd>E</kbd>mode édition</span>
+      <span><kbd>P</kbd>export PDF</span><span><kbd>Début</kbd><kbd>Fin</kbd>première / dernière</span>
+    </div>
+    <div class="menu-actions">
+      <button id="btn-reset">Réinitialiser les textes et images ajoutés</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/deck.js"></script>
+<script src="js/content.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+/* =============================================================================
+   Direction artistique — « SecureHome · Soutenance »
+   Palette imposée, typographies, rayons, ombres et courbes d'animation.
+   Tout le reste de la présentation n'utilise QUE ces variables.
+   ============================================================================= */
+:root {
+  /* Palette */
+  --navy: #10243A;        /* bleu nuit profond : fonds sombres, texte principal */
+  --navy-2: #0B1A2C;      /* variante plus profonde pour les dégradés */
+  --navy-3: #18324F;      /* surfaces sur fond sombre */
+  --blue: #3478F6;        /* bleu électrique : action, commande, accent principal */
+  --cyan: #45C6D9;        /* cyan lumineux : données, flux, technologie */
+  --white: #F7F9FC;       /* blanc cassé : fonds clairs */
+  --grey: #E8EEF5;        /* gris clair : surfaces, séparateurs */
+  --green: #46B881;       /* vert doux : réussite, sécurité validée */
+  --red: #E5576A;         /* réservé aux refus / menaces (usage parcimonieux) */
+  --amber: #F0A93B;       /* réservé à « préparé / attention » */
+
+  --ink: var(--navy);
+  --muted: #5A6B82;
+  --muted-dark: #9DB0C8;
+  --line: #DCE4EE;
+  --line-dark: rgba(255, 255, 255, .10);
+
+  /* Typographies */
+  --font-display: "Manrope", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  /* Formes */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+  --shadow-sm: 0 1px 2px rgba(16, 36, 58, .06), 0 2px 8px rgba(16, 36, 58, .05);
+  --shadow-md: 0 2px 4px rgba(16, 36, 58, .04), 0 12px 32px rgba(16, 36, 58, .08);
+  --shadow-glow: 0 0 0 1px rgba(69, 198, 217, .25), 0 12px 40px rgba(52, 120, 246, .25);
+
+  /* Dégradés */
+  --grad-brand: linear-gradient(120deg, var(--blue) 0%, var(--cyan) 100%);
+  --grad-safe: linear-gradient(120deg, var(--cyan) 0%, var(--green) 100%);
+
+  /* Mouvement */
+  --ease: cubic-bezier(.22, .8, .24, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --t-slide: .85s;
+  --stagger: 90ms;
+}
