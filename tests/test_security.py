@@ -21,9 +21,8 @@ def app(tmp_path):
         DATABASE = str(tmp_path / "test.db")
         SECRET_KEY = "test-secret"
         UPLOAD_DIR = str(tmp_path / "docs")
-        # Les tests n'envoient JAMAIS de vrai e-mail ni de WhatsApp, quel que soit le contenu du .env
+        # Les tests n'envoient JAMAIS de vrai e-mail, quel que soit le contenu du .env
         MAIL_SMTP_HOST = ""
-        WHATSAPP_PROVIDER = "dry_run"
         DEV_OUTBOX = True
 
     app = create_app(TestConfig)
@@ -223,7 +222,6 @@ def test_proxy_mode_uses_real_client_ip_and_https(tmp_path):
         SECRET_KEY = "test-secret"
         UPLOAD_DIR = str(tmp_path / "docs")
         MAIL_SMTP_HOST = ""
-        WHATSAPP_PROVIDER = "dry_run"
         TRUST_PROXY = True
         DEV_OUTBOX = True
 

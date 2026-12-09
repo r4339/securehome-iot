@@ -6,7 +6,7 @@ Contrôle d'accès de l'entrée : clavier à code + délai d'entrée (comme une 
     Bon code (dans le délai ou à tout moment)
         → surveillance désarmée, sirène coupée, porte ouverte (refermeture automatique). Aucune alerte.
     N codes erronés (3 par défaut) OU délai expiré sans bon code
-        → sirène + alerte « Intrusion potentielle » (e-mail / WhatsApp), clavier bloqué quelques minutes.
+        → sirène + alerte « Intrusion potentielle » (e-mail), clavier bloqué quelques minutes.
 
 Sécurité :
 - le code n'est JAMAIS stocké ni journalisé en clair : seule son empreinte scrypt est conservée ;
@@ -154,7 +154,7 @@ class EntryControl:
         return []
 
     def _trigger(self, description, lock=False):
-        """Sirène + alerte d'intrusion (journal + e-mail/WhatsApp selon les règles)."""
+        """Sirène + alerte d'intrusion (journal + e-mail selon les règles)."""
         self.deadline, self.last = 0.0, "alarme"
         if lock:
             self.locked_until = time.time() + self.lock_minutes * 60

@@ -18,7 +18,7 @@
         <td>${r.maison ? esc(r.maison.libelle) : `<span style="color:var(--red)">Inconnue du registre</span>`}</td>
         <td class="mono text-3" style="font-size:12px">${esc(r.titre_foncier)}</td>
         <td>${r.type_demande === "proprietaire" ? "Propriétaire" : "Gestionnaire"}</td>
-        <td style="white-space:nowrap" title="E-mail · Téléphone · Justificatif">${ok(r.demandeur.email_verified)} ${ok(r.demandeur.telephone_verified)} ${ok(!!r.document)}</td>
+        <td style="white-space:nowrap" title="E-mail · Justificatif">${ok(r.demandeur.email_verified)} ${ok(!!r.document)}</td>
         <td>${pill(REQ, r.statut)}</td>
         <td class="text-end"><button class="btn-x btn-sm-x" data-open="${r.demande_id}"><i class="bi bi-search"></i> Examiner</button></td></tr>`).join("")
         : `<tr><td colspan="7"><div class="empty"><i class="bi bi-inbox"></i>Aucune demande.</div></td></tr>`;
@@ -46,7 +46,7 @@
         </div>
         <div class="section-label mt-3">Contrôles</div>
         ${line(r.demandeur.email_verified, "Adresse e-mail vérifiée (lien)")}
-        ${line(r.demandeur.telephone_verified, "Numéro de téléphone vérifié (code)")}
+        ${line(r.demandeur.telephone_verified, r.demandeur.telephone_verified ? "Numéro de téléphone confirmé par appel" : "Numéro de téléphone à confirmer par appel avant approbation", !r.demandeur.telephone_verified)}
         ${line(c.maison_au_registre, "Titre foncier présent au registre des maisons")}
         ${r.type_demande === "proprietaire"
           ? line(!c.proprietaire_deja_verifie, c.proprietaire_deja_verifie ? "La maison a déjà un autre propriétaire vérifié : incohérence à lever (transfert ?)" : "Pas de conflit avec un propriétaire existant", true)
@@ -58,7 +58,7 @@
           ${r.document.type.startsWith("image/") ? `<img src="/admin/demandes/${r.demande_id}/document" alt="Justificatif" style="max-width:100%;border-radius:10px;border:1px solid var(--border)">` : ""}` : ""}`;
       const closed = ["approuvee", "rejetee"].includes(r.statut);
       $("req-actions").classList.toggle("d-none", closed);
-      $("doc-ok").checked = false; $("transfer-ok").checked = false; $("motif").value = "";
+      $("doc-ok").checked = false; $("phone-ok").checked = false; $("transfer-ok").checked = false; $("motif").value = "";
       $("transfer-wrap").classList.toggle("d-none", !(r.type_demande === "proprietaire" && c.proprietaire_deja_verifie));
       modal.show();
     } catch (e) { toast(e.message, "error"); }
@@ -70,7 +70,7 @@
     await SH.withLoading(b, async () => {
       try {
         const r = await api(`/api/admin/demandes/${current.demande_id}/decision`, { method: "POST", body: {
-          decision, motif: $("motif").value, document_verifie: $("doc-ok").checked, transfert_propriete: $("transfer-ok").checked } });
+          decision, motif: $("motif").value, document_verifie: $("doc-ok").checked, telephone_confirme: $("phone-ok").checked, transfert_propriete: $("transfer-ok").checked } });
         toast(`Demande ${REQ[r.statut][0].toLowerCase()}.`, "success"); modal.hide(); loadRequests(); loadHouses();
       } catch (err) { toast(err.message, "error"); }
     });

@@ -42,7 +42,7 @@ python -m pytest -v
 RBAC côté serveur (403), CSRF, validation des actions, verrouillage anti-force brute,
 hachage des mots de passe, en-têtes HTTP, signature HMAC et anti-rejeu, cycle commande → ACK,
 inscriptions (aucun rôle admin auto-attribuable), vérification de propriété, périmètre par maison,
-alertes WhatsApp avec anti-spam et détection de présence simulée.
+alertes e-mail avec anti-spam et détection de présence simulée.
 
 Guides détaillés : [docs/GUIDE_MAISON_3D.md](docs/GUIDE_MAISON_3D.md) ·
 [docs/GUIDE_COMPTES_ALERTES.md](docs/GUIDE_COMPTES_ALERTES.md).
@@ -137,20 +137,20 @@ Guide détaillé pour débutant : [docs/GUIDE_MAISON_3D.md](docs/GUIDE_MAISON_3D
 
 ---
 
-## 5. Comptes, vérification de propriété et alertes WhatsApp
+## 5. Comptes, vérification de propriété et alertes e-mail
 
 - **Deux tables distinctes** : `administrateurs` et `utilisateurs`. Le rôle est déduit de la table, jamais d'un champ de formulaire.
 - **Utilisateur** : `/register` → vérification e-mail → validation par un administrateur qui lui attribue une maison.
-- **Administrateur** : `/register/admin` (titre foncier + justificatif) → e-mail vérifié → téléphone vérifié (code) →
-  examen du justificatif par un super-administrateur → approbation → autorisation sur la maison.
+- **Administrateur** : `/register/admin` (titre foncier + justificatif) → e-mail vérifié →
+  examen du justificatif et appel de confirmation du téléphone par un super-administrateur → approbation → autorisation sur la maison.
 - **Maisons** : registre (`maisons`), propriétaires vérifiés (`proprietaires`), autorisations (`autorisations_maison`),
   demandes (`demandes_admin`). Chaque administrateur ne voit que ses maisons.
 - **Données sensibles** : titre foncier chiffré (Fernet) + empreinte HMAC pour la recherche, justificatifs chiffrés sur disque,
   consultation réservée aux vérificateurs et journalisée.
-- **Alertes WhatsApp** : intrusion, connexion non autorisée, commande sans authentification, anomalie, déconnexion,
-  événement de sécurité, échecs multiples → aux administrateurs **vérifiés** de la maison concernée, via Twilio ou
-  l'API WhatsApp Cloud (Meta). Filtrage par gravité, délai anti-spam par type, plafond horaire, historique avec statut.
-  Sans identifiants : **mode test** (rien n'est envoyé, statut « Mode test »).
+- **Alertes e-mail (Gmail)** : intrusion, connexion non autorisée, commande sans authentification, anomalie, déconnexion,
+  événement de sécurité, échecs multiples → aux administrateurs **vérifiés** de la maison concernée.
+  Filtrage par gravité, délai anti-spam par type, plafond horaire, historique avec statut.
+  Sans SMTP configuré : **mode test** (rien n'est envoyé, statut « Mode test »). Le canal WhatsApp a été retiré.
 
 Détails, configuration et procédure de test : [docs/GUIDE_COMPTES_ALERTES.md](docs/GUIDE_COMPTES_ALERTES.md).
 
@@ -158,7 +158,7 @@ Détails, configuration et procédure de test : [docs/GUIDE_COMPTES_ALERTES.md](
 
 ## 6. Scénarios de démonstration (soutenance)
 
-1. **Connexion** : 5 mauvais mots de passe sur `user@securehome.local` → compte verrouillé, alerte critique « échecs multiples » (dashboard + WhatsApp).
+1. **Connexion** : 5 mauvais mots de passe sur `user@securehome.local` → compte verrouillé, alerte critique « échecs multiples » (dashboard + e-mail).
 2. **RBAC** : connecté en `user@securehome.local`, les commandes Porte/Buzzer sont verrouillées. Pour prouver que le serveur refuse
    réellement, ouvrir la console du navigateur (F12) et lancer :
    ```js

@@ -82,7 +82,6 @@ def overview():
         "notifications_24h": {r["statut"]: r["c"] for r in db.execute(
             "SELECT statut, COUNT(*) c FROM notifications WHERE ts>=? AND (admin_id=? OR ?) GROUP BY statut",
             (since(hours=24), me["id"], 1 if has_permission(me, "admins:manage") else 0))},
-        "whatsapp_provider": notifier().provider_name,
         "my_requests": [dict(r) for r in db.execute(
             "SELECT d.demande_id, d.statut, d.type_demande, d.motif, d.date_creation, m.libelle FROM demandes_admin d"
             " LEFT JOIN maisons m ON m.maison_id=d.maison_id WHERE d.admin_id=? ORDER BY d.demande_id DESC LIMIT 10",
@@ -195,8 +194,8 @@ def decide_request(rid):
         problems = []
         if not a["email_verified"]:
             problems.append("adresse e-mail non vérifiée")
-        if not a["telephone_verified"]:
-            problems.append("téléphone non vérifié")
+        if body.get("telephone_confirme") is not True:
+            problems.append("le numéro de téléphone doit être confirmé par appel")
         m = db.execute("SELECT * FROM maisons WHERE maison_id=?", (r["maison_id"],)).fetchone() if r["maison_id"] else None
         if m is None:
             problems.append("maison absente du registre")
@@ -229,6 +228,7 @@ def decide_request(rid):
                    " VALUES (?,?,?, 'active', ?, ?) ON CONFLICT(admin_id, maison_id) DO UPDATE SET statut='active',"
                    " type=excluded.type, accordee_par=excluded.accordee_par, date_octroi=excluded.date_octroi",
                    (a["admin_id"], m["maison_id"], r["type_demande"], me["id"], ts))
+        db.execute("UPDATE administrateurs SET telephone_verified=1 WHERE admin_id=?", (a["admin_id"],))
         db.execute("UPDATE administrateurs SET statut='actif' WHERE admin_id=? AND statut='en_attente'", (a["admin_id"],))
         new_status, label = "approuvee", "approuvée"
     elif decision == "reject":
@@ -360,8 +360,8 @@ def update_admin(aid):
         if body["statut"] not in ("actif", "suspendu"):
             return fail("Statut invalide.")
         if body["statut"] == "actif":
-            if not (a["email_verified"] and a["telephone_verified"]):
-                return fail("Réactivation impossible : e-mail et téléphone doivent être vérifiés.", 409)
+            if not a["email_verified"]:
+                return fail("Réactivation impossible : l'adresse e-mail doit être vérifiée.", 409)
             if not db.execute("SELECT 1 FROM autorisations_maison WHERE admin_id=? AND statut='active'", (aid,)).fetchone() \
                     and a["niveau"] != "super_admin":
                 return fail("Réactivation impossible : aucune autorisation de maison approuvée.", 409)
@@ -379,7 +379,7 @@ def update_admin(aid):
     return ok()
 
 
-# ===================================================================== Notifications WhatsApp
+# ===================================================================== Alertes e-mail
 @bp.get("/api/admin/notifications")
 @permission_required("notifications:view")
 def list_notifications():
@@ -396,13 +396,11 @@ def list_notifications():
     rows = db.execute(q + " ORDER BY n.id DESC LIMIT 200", params).fetchall()
     rules = [dict(r) for r in db.execute("SELECT * FROM regles_alerte ORDER BY alert_type")]
     params_ = {r["cle"]: r["valeur"] for r in db.execute("SELECT * FROM parametres")}
-    a = db.execute("SELECT telephone, telephone_verified, whatsapp_alertes, email, email_verified, email_alertes"
+    a = db.execute("SELECT email, email_verified, email_alertes"
                    " FROM administrateurs WHERE admin_id=?", (me["id"],)).fetchone()
     return ok(items=[dict(r) for r in rows], rules=rules, params=params_, can_configure=see_all,
-              provider=notifier().provider_name, provider_error=notifier().provider_error,
               channels=notifier().channels, smtp_ready=notifier().smtp_ready,
-              me={"telephone": crypto.mask_phone(a["telephone"]), "telephone_verified": bool(a["telephone_verified"]),
-                  "whatsapp_alertes": bool(a["whatsapp_alertes"]), "email": crypto.mask_email(a["email"]),
+              me={"email": crypto.mask_email(a["email"]),
                   "email_verified": bool(a["email_verified"]), "email_alertes": bool(a["email_alertes"])})
 
 
@@ -414,7 +412,7 @@ def update_rules():
     for r in body.get("rules", []):
         if not isinstance(r, dict):
             continue
-        t, wa, delai = r.get("alert_type"), r.get("whatsapp"), r.get("delai_min")
+        t, wa, delai = r.get("alert_type"), r.get("active", r.get("whatsapp")), r.get("delai_min")
         if not isinstance(wa, bool) or not isinstance(delai, int) or not 1 <= delai <= 1440:
             return fail("Règle invalide (délai entre 1 et 1440 min).")
         db.execute("UPDATE regles_alerte SET whatsapp=?, delai_min=? WHERE alert_type=?", (1 if wa else 0, delai, t))
@@ -431,7 +429,7 @@ def update_rules():
         db.execute("UPDATE parametres SET valeur=? WHERE cle='gravite_minimale'", (p["gravite_minimale"],))
         db.execute("UPDATE parametres SET valeur=? WHERE cle='max_par_heure'", (str(cap),))
     db.commit()
-    log_event(db, "admin", "Règles d'alerte WhatsApp modifiées", "authorized", "normal",
+    log_event(db, "admin", "Règles d'alerte modifiées", "authorized", "normal",
               username=g.user["username"], ip=client_ip())
     return ok()
 
@@ -442,23 +440,22 @@ def test_notification():
     db = get_db()
     n = notifier().send_test(db, g.user["id"])
     if not n:
-        return fail("Aucun envoi : activez les alertes (e-mail ou WhatsApp) dans « Mon compte » et vérifiez vos coordonnées.", 409)
+        return fail("Aucun envoi : activez les alertes e-mail dans « Mon compte » et vérifiez votre adresse.", 409)
     return ok(count=n)
 
 
-@bp.put("/api/me/whatsapp")
+@bp.put("/api/me/alertes")
 @permission_required("alerts:receive")
-def toggle_my_whatsapp():
-    """Préférences d'alerte de l'administrateur connecté : {"enabled": bool, "canal": "whatsapp" | "email"}."""
+def toggle_my_alerts():
+    """Alertes e-mail de l'administrateur connecté : {"enabled": bool}."""
     db = get_db()
     body = request.get_json(silent=True) or {}
-    on, canal = body.get("enabled"), body.get("canal", "whatsapp")
-    if not isinstance(on, bool) or canal not in ("whatsapp", "email"):
+    on = body.get("enabled")
+    if not isinstance(on, bool):
         return fail("Valeur invalide.")
-    col = "whatsapp_alertes" if canal == "whatsapp" else "email_alertes"
-    db.execute(f"UPDATE administrateurs SET {col}=? WHERE admin_id=?", (1 if on else 0, g.user["id"]))
+    db.execute("UPDATE administrateurs SET email_alertes=? WHERE admin_id=?", (1 if on else 0, g.user["id"]))
     db.commit()
-    log_event(db, "admin", f"Alertes {'WhatsApp' if canal == 'whatsapp' else 'e-mail'} {'activées' if on else 'désactivées'}",
+    log_event(db, "admin", f"Alertes e-mail {'activées' if on else 'désactivées'}",
               "authorized", "normal", username=g.user["username"], ip=client_ip())
     return ok()
 

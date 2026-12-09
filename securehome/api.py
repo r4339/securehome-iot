@@ -58,16 +58,16 @@ def me():
         f"SELECT maison_id, libelle, adresse, titre_masque FROM maisons WHERE maison_id IN ({','.join('?' * len(u['maisons'])) or 'NULL'})",
         u["maisons"])]
     if u["role"] == "admin":
-        r = db.execute("SELECT email_verified, telephone_verified, date_creation, last_login, whatsapp_alertes,"
+        r = db.execute("SELECT email_verified, telephone_verified, date_creation, last_login,"
                        " email_alertes FROM administrateurs WHERE admin_id=?", (u["id"],)).fetchone()
     else:
-        r = db.execute("SELECT email_verified, 0 AS telephone_verified, date_creation, last_login, 0 AS whatsapp_alertes,"
+        r = db.execute("SELECT email_verified, 0 AS telephone_verified, date_creation, last_login,"
                        " 0 AS email_alertes FROM utilisateurs WHERE user_id=?", (u["id"],)).fetchone()
     return ok(user={"email": u["email"], "nom": u["nom"], "prenom": u["prenom"], "full_name": u["full_name"],
                     "telephone": mask_phone(u["telephone"]) if u["telephone"] else None,
                     "role": u["role"], "role_label": ROLE_LABELS[perm_role(u)], "niveau": u["niveau"],
                     "email_verified": bool(r["email_verified"]), "telephone_verified": bool(r["telephone_verified"]),
-                    "whatsapp_alertes": bool(r["whatsapp_alertes"]), "email_alertes": bool(r["email_alertes"]),
+                    "email_alertes": bool(r["email_alertes"]),
                     "date_creation": r["date_creation"], "last_login": r["last_login"], "maisons": houses,
                     "permissions": sorted(PERMISSIONS[perm_role(u)])})
 

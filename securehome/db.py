@@ -2,7 +2,7 @@
 Accès à la base SQLite : schéma, connexion par requête, migrations et données initiales.
 
 - Toutes les requêtes SQL sont paramétrées (aucune concaténation) → pas d'injection SQL.
-- Le mode WAL permet aux threads (ESP32 virtuel, MQTT, envoi WhatsApp) d'écrire
+- Le mode WAL permet aux threads (ESP32 virtuel, MQTT, envoi des alertes) d'écrire
   pendant que les requêtes HTTP lisent.
 
 Organisation des comptes (v2) :
@@ -186,7 +186,7 @@ CREATE TABLE IF NOT EXISTS regles_alerte (
     alert_type   TEXT PRIMARY KEY,
     libelle      TEXT NOT NULL,
     gravite      TEXT NOT NULL CHECK (gravite IN ('faible', 'moyen', 'critique')),
-    whatsapp     INTEGER NOT NULL DEFAULT 1,   -- envoi WhatsApp activé pour ce type
+    whatsapp     INTEGER NOT NULL DEFAULT 1,   -- règle active : alerte envoyée pour ce type (nom historique)
     delai_min    INTEGER NOT NULL DEFAULT 10   -- anti-spam : délai minimal entre deux envois
 );
 
@@ -256,7 +256,7 @@ ALERT_RULES = [
     ("echecs_multiples",          "Plusieurs tentatives de connexion échouées",  "critique", 15),
 ]
 DEFAULT_PARAMS = {
-    "gravite_minimale": "moyen",       # en dessous : pas de WhatsApp
+    "gravite_minimale": "moyen",       # en dessous : pas d'e-mail
     "max_par_heure": "10",             # plafond de messages par administrateur et par heure
     "code_essais_max": "3",            # clavier : codes erronés avant alarme
     "delai_entree_s": "30",            # délai pour saisir le code après une détection (surveillance armée)

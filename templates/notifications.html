@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Alertes e-mail &amp; WhatsApp{% endblock %}
-{% block heading %}Alertes e-mail &amp; WhatsApp{% endblock %}
-{% block subheading %}Notifications de sécurité envoyées aux administrateurs vérifiés (Gmail / WhatsApp) — historique, règles et anti-spam{% endblock %}
+{% block title %}Alertes e-mail{% endblock %}
+{% block heading %}Alertes e-mail{% endblock %}
+{% block subheading %}Notifications de sécurité envoyées par e-mail (Gmail) aux administrateurs vérifiés — historique, règles et anti-spam{% endblock %}
 
 {% block content %}
 <div class="row g-3 g-xl-4 mb-4">
   <div class="col-xl-4">
     <div class="card-x h-100">
-      <div class="card-head"><h3 class="card-title"><i class="bi bi-send" style="color:var(--green)"></i> Canaux d'envoi</h3><span id="provider-pill"></span></div>
+      <div class="card-head"><h3 class="card-title"><i class="bi bi-envelope" style="color:var(--green)"></i> Canal d'envoi</h3></div>
       <div id="channel-box"></div>
       <button class="btn-x w-100 mt-3" id="test-btn"><i class="bi bi-send"></i> M'envoyer une alerte de test</button>
-      <p class="text-3 mt-3 mb-0" style="font-size:11.5px"><i class="bi bi-lock"></i> Les identifiants Twilio / Meta sont lus côté serveur
+      <p class="text-3 mt-3 mb-0" style="font-size:11.5px"><i class="bi bi-lock"></i> Les identifiants Gmail (SMTP) sont lus côté serveur
         (variables d'environnement) et ne sont jamais transmis au navigateur.</p>
     </div>
   </div>

@@ -449,3 +449,47 @@ input[type=file].input-x::file-selector-button { border: 0; border-radius: 8px; 
 /* Une pastille ne s'étire jamais dans une liste flex */
 .feed li > .pill, .feed li > div > .pill { align-self: center; flex-shrink: 0; height: auto; }
 .card-title { min-width: 0; }
+
+/* ------------------------------------------------ Page de résultat de vérification (lien reçu par e-mail)
+   Autonome : icônes en SVG intégré, aucune dépendance à un CDN (s'affiche aussi sur téléphone hors Internet). */
+.auth-brand { padding: 0 0 18px; margin-bottom: 8px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--border); }
+.auth-brand:hover { color: inherit; }
+.vres { text-align: center; padding: 18px 4px 4px; }
+.vr-badge { position: relative; width: 92px; height: 92px; margin: 6px auto 22px; display: grid; place-items: center; }
+.vr-badge svg { width: 92px; height: 92px; position: relative; }
+.vr-ring { position: absolute; inset: 0; border-radius: 50%; animation: vr-pulse 2.4s ease-out infinite; }
+.vr-circle { fill: none; stroke-width: 2.5; stroke-dasharray: 152; stroke-dashoffset: 152; animation: vr-draw .7s ease-out forwards; }
+.vr-mark { fill: none; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 48; stroke-dashoffset: 48;
+           animation: vr-draw .45s .55s ease-out forwards; }
+.vr-ok .vr-circle, .vr-ok .vr-mark { stroke: var(--green); }
+.vr-ok .vr-badge svg { filter: drop-shadow(0 0 18px rgba(34, 197, 139, .45)); }
+.vr-ok .vr-ring { background: rgba(34, 197, 139, .14); }
+.vr-ko .vr-circle, .vr-ko .vr-mark { stroke: var(--red); }
+.vr-ko .vr-badge svg { filter: drop-shadow(0 0 18px rgba(240, 80, 110, .4)); }
+.vr-ko .vr-ring { background: rgba(240, 80, 110, .12); }
+@keyframes vr-draw { to { stroke-dashoffset: 0; } }
+@keyframes vr-pulse { 0% { transform: scale(.7); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+.vr-title { font-size: 26px; font-weight: 800; letter-spacing: -.03em; margin: 0 0 10px; }
+.vr-msg { color: var(--text-2); font-size: 15px; line-height: 1.65; margin: 0 auto 24px; max-width: 420px; }
+.vr-steps { list-style: none; margin: 0 0 26px; padding: 18px 18px 6px; text-align: left; border-radius: 14px;
+            background: rgba(6, 10, 24, .45); border: 1px solid var(--border); }
+.vr-steps li { position: relative; display: flex; gap: 14px; align-items: flex-start; padding-bottom: 16px; }
+.vr-steps li:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px; background: var(--border-strong); }
+.vr-steps li.done:not(:last-child)::after { background: linear-gradient(var(--green), var(--border-strong)); }
+.vr-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+          font: 600 12px var(--mono); color: var(--text-3); border: 2px solid var(--border-strong); background: var(--surface-solid); }
+.vr-dot svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.vr-steps li.done .vr-dot { background: var(--green); border-color: var(--green); }
+.vr-steps li.next .vr-dot { color: #fff; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(61, 123, 255, .18); }
+.vr-label { padding-top: 4px; font-size: 14px; color: var(--text-2); }
+.vr-steps li.done .vr-label { color: var(--text); font-weight: 600; }
+.vr-steps li.next .vr-label { color: var(--text); }
+.vr-label em { margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-style: normal; font-size: 11px; font-weight: 600;
+               color: var(--blue-2); background: rgba(61, 123, 255, .15); }
+.vr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px 18px; font-size: 15px; text-decoration: none; }
+.vr-foot { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 16px 0 0; font-size: 12px; color: var(--text-3); }
+@media (max-width: 480px) {
+  .auth-card { padding: 24px 20px; }
+  .vr-title { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) { .vr-ring { animation: none; } .vr-circle, .vr-mark { animation: none; stroke-dashoffset: 0; } }

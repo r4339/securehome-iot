@@ -34,7 +34,7 @@ def create_app(config_class=Config, start_hub: bool = True) -> Flask:
     init_db(app)
     app.teardown_appcontext(close_db)
 
-    # Alertes de sécurité et notifications WhatsApp
+    # Alertes de sécurité (e-mail)
     notifier = Notifier(app)
     app.extensions["notifier"] = notifier
 

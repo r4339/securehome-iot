@@ -1,4 +1,4 @@
-# Guide — Comptes, vérification de propriété, alertes WhatsApp et détection de présence
+# Guide — Comptes, vérification de propriété, alertes e-mail et détection de présence
 
 Ce guide décrit les modifications apportées à la plateforme existante (sans changer de technologies :
 Flask, SQLite, HTML/CSS/JS, Three.js, MQTT, ESP32). Pour chaque partie : ce qui a changé, les fichiers
@@ -71,12 +71,12 @@ Le capteur PIR détecte un **mouvement** dans sa zone. Il ne reconnaît ni n'ide
 | `templates/house.html` | carte « Détection de présence » (boutons S'approcher / S'éloigner) |
 
 **Règles appliquées à une détection :**
-- surveillance **armée** → alerte **Intrusion potentielle** (critique) : dashboard + WhatsApp, et sirène locale ;
-- surveillance **désarmée** → simple événement « Mouvement détecté » dans le journal, sans WhatsApp.
+- surveillance **armée** → alerte **Intrusion potentielle** (critique) : dashboard + e-mail, et sirène locale ;
+- surveillance **désarmée** → simple événement « Mouvement détecté » dans le journal, sans e-mail.
 
 **Vérification :** Maison 3D → **S'approcher de la porte**. Quand le personnage entre dans la zone (≈ 3 m),
-la zone passe au rouge, une notification apparaît dans le dashboard, la sirène retentit et une alerte WhatsApp
-est préparée (Alertes WhatsApp). Recommencer après avoir désarmé l'alarme : seule une information est journalisée.
+la zone passe au rouge, une notification apparaît dans le dashboard, la sirène retentit et une alerte e-mail
+est préparée (Alertes e-mail). Recommencer après avoir désarmé l'alarme : seule une information est journalisée.
 
 ---
 
@@ -93,7 +93,7 @@ est préparée (Alertes WhatsApp). Recommencer après avoir désarmé l'alarme :
 | `autorisations_maison` | qui administre quelle maison (propriétaire / gestionnaire, active / révoquée) |
 | `demandes_admin` | demandes d'administration : titre, justificatif chiffré, contrôles automatiques, décision |
 | `verifications` | jetons e-mail et codes téléphone (**seule leur empreinte SHA-256** est stockée) |
-| `notifications`, `regles_alerte`, `parametres` | alertes WhatsApp, règles et anti-spam |
+| `notifications`, `regles_alerte`, `parametres` | alertes e-mail, règles et anti-spam |
 
 Les mots de passe sont hachés avec **scrypt** (sel aléatoire). Aucun mot de passe, jeton ou code n'est stocké en clair.
 
@@ -120,19 +120,19 @@ Contrôles automatiques côté serveur dès l'envoi :
 | Titre absent du registre des maisons | **refusée** (information non vérifiable) |
 | Maison suspendue | **suspendue** |
 | « Propriétaire » alors qu'un autre propriétaire est déjà vérifié | **suspendue** (incohérence) |
-| Sinon | en attente → **à examiner** une fois l'e-mail et le téléphone vérifiés |
+| Sinon | en attente → **à examiner** une fois l'e-mail vérifié |
 
-Activation : **e-mail vérifié + téléphone vérifié + maison au registre + justificatif examiné + approbation**
+Activation : **e-mail vérifié + maison au registre + justificatif examiné + téléphone confirmé par appel + approbation**
 par un super-administrateur habilité, différent du demandeur. Le serveur revérifie toutes ces conditions au moment
 de l'approbation. Les champs `role`, `niveau` ou `statut` éventuellement envoyés par un formulaire sont **ignorés**.
 
-> **Développement :** sans serveur SMTP ni WhatsApp configuré, les e-mails et codes sont déposés dans la
+> **Développement :** sans serveur SMTP configuré, les e-mails sont déposés dans la
 > **boîte de développement** : http://127.0.0.1:5000/dev/boite (accessible uniquement depuis la machine locale).
 > À désactiver en production : `DEV_OUTBOX=false`.
 
 **Vérification complète (navigateur privé) :**
 1. `/register/admin` → remplir avec le titre `TF-DEMO-2026/01`, qualité **Gestionnaire**, joindre un PDF.
-2. `/dev/boite` → ouvrir le lien de vérification e-mail → saisir le code reçu dans la même boîte.
+2. `/dev/boite` → ouvrir le lien de vérification e-mail (page de confirmation avec les étapes suivantes).
 3. Essayer de se connecter → refusé (« en attente de vérification »).
 4. Se connecter en `admin@securehome.local` → **Vérifications & maisons** → Examiner → ouvrir le justificatif,
    cocher « J'ai examiné le justificatif », saisir la référence du contrôle → **Approuver**.
@@ -155,7 +155,7 @@ Définies dans `securehome/security.py` (`PERMISSIONS`) et visibles dans **Compt
 | Éclairage (LED) | ✔ | ✔ | ✔ |
 | Porte, alarme | | ✔ | ✔ |
 | Centre de sécurité, alertes, journal complet | | ✔ | ✔ |
-| Alertes WhatsApp (réception, historique) | | ✔ | ✔ |
+| Alertes e-mail (réception, historique) | | ✔ | ✔ |
 | Gérer les utilisateurs **de ses maisons** | | ✔ | ✔ |
 | Gérer les administrateurs, examiner les demandes, registre, règles d'alerte | | | ✔ |
 | Ses propres informations, mot de passe | ✔ | ✔ | ✔ |
@@ -166,12 +166,12 @@ et la tentative est journalisée.
 
 ---
 
-## 5. Alertes WhatsApp
+## 5. Alertes e-mail
 
 ### Fichiers
 | Fichier | Rôle |
 |---|---|
-| `securehome/notifications.py` | `raise_alert()`, règles, anti-spam, file d'envoi, fournisseurs Twilio / Meta / mode test |
+| `securehome/notifications.py` | `raise_alert()`, règles, anti-spam, file d'envoi e-mail (SMTP / mode test) |
 | `securehome/security.py`, `auth.py`, `devices.py` | déclenchement des alertes |
 | `securehome/admin.py` + `templates/notifications.html` | historique, règles, test |
 
@@ -191,7 +191,7 @@ et la tentative est journalisée.
 2. Délai par type et par dispositif (ex. 10 min) : les événements identiques sont **regroupés**
    (« +N événement(s) similaire(s) » dans le message suivant).
 3. Plafond par administrateur et par heure (10 par défaut).
-4. Les règles sont modifiables par le super-administrateur (page **Alertes WhatsApp**).
+4. Les règles sont modifiables par le super-administrateur (page **Alertes e-mail**).
 
 ### Contenu d'un message
 ```
@@ -205,29 +205,25 @@ Gravité : Critique
 ```
 
 ### Destinataires
-Uniquement les administrateurs **actifs**, avec e-mail **et** téléphone vérifiés, ayant activé les alertes
+Uniquement les administrateurs **actifs**, avec adresse e-mail **vérifiée**, ayant activé les alertes
 (Mon compte), et — pour une alerte liée à un dispositif — **autorisés sur la maison** concernée.
 
-### Configurer un envoi réel (fichier `.env`, jamais dans le frontend)
-**Option A — Twilio (le plus simple pour une démonstration) :**
-1. Créer un compte sur twilio.com → *Messaging* › *Try WhatsApp* (bac à sable).
-2. Depuis le WhatsApp de l'administrateur, envoyer le code d'adhésion au numéro du bac à sable.
-3. Dans `.env` :
+### Configurer l'envoi réel (Gmail, fichier `.env`, jamais dans le frontend)
 ```
-WHATSAPP_PROVIDER=twilio
-TWILIO_ACCOUNT_SID=ACxxxxxxxx
-TWILIO_AUTH_TOKEN=xxxxxxxx
-TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+MAIL_SMTP_HOST=smtp.gmail.com
+MAIL_SMTP_PORT=587
+MAIL_SMTP_USER=votre.adresse@gmail.com
+MAIL_SMTP_PASSWORD=mot-de-passe-d-application-16-caracteres
+MAIL_FROM=SecureHome <votre.adresse@gmail.com>
+ALERT_EMAIL=true
 ```
-**Option B — WhatsApp Business Platform (Cloud API, Meta) :**
-1. Créer une application Meta for Developers avec le produit WhatsApp, obtenir le *Phone number ID* et un jeton.
-2. Faire approuver un modèle de message `alerte_securite` avec 5 variables : type, date, dispositif, description, gravité
-   (et un modèle d'authentification `code_verification` pour les codes de téléphone).
-3. Dans `.env` : `WHATSAPP_PROVIDER=meta`, `META_WA_TOKEN`, `META_WA_PHONE_NUMBER_ID`, `META_WA_TEMPLATE`, `META_WA_OTP_TEMPLATE`.
-
-Redémarrer le serveur, puis **Alertes WhatsApp › M'envoyer une alerte de test**. Statuts possibles :
-**En attente** → **Envoyée** ou **Échouée** (3 tentatives, erreur affichée). En **mode test**, le statut est
+Redémarrer le serveur, puis **Alertes e-mail › M'envoyer une alerte de test**. Statuts possibles :
+**En attente** → **Envoyée** ou **Échouée** (3 tentatives, erreur affichée). Sans SMTP, le statut est
 « Mode test » : la plateforme n'affirme jamais avoir envoyé un message qui n'est pas parti.
+
+> **WhatsApp a été retiré** (fournisseur Twilio non fiable) : toutes les alertes partent par e-mail. Le numéro de
+> téléphone d'un candidat administrateur n'est plus vérifié par code : le vérificateur l'**appelle** pendant
+> l'examen et coche « J'ai appelé le demandeur » — l'approbation est refusée par le serveur sans cette confirmation.
 
 ---
 
@@ -235,13 +231,13 @@ Redémarrer le serveur, puis **Alertes WhatsApp › M'envoyer une alerte de test
 
 - Rôle déterminé côté serveur ; aucun champ de formulaire ne donne de droits.
 - Création initiale contrôlée du premier super-administrateur (configuration serveur).
-- Vérification e-mail (jeton 24 h, usage unique) et téléphone (code 6 chiffres, 10 min, 5 essais, renvoi limité).
+- Vérification e-mail (jeton 24 h, usage unique) ; téléphone confirmé par appel du vérificateur avant approbation.
 - Réponses identiques à l'inscription, que l'adresse existe ou non (pas d'énumération des comptes).
 - Limitation : 5 inscriptions par heure et par adresse IP.
 - Titre foncier : chiffré (Fernet) + empreinte HMAC pour la recherche ; justificatifs chiffrés sur disque ;
   types réellement vérifiés (signature du fichier) ; consultation réservée aux vérificateurs et journalisée.
 - Clé de chiffrement : `DATA_ENCRYPTION_KEY` (ou `instance/data.key` en développement, exclu de git).
-- Secrets WhatsApp / SMTP uniquement dans `.env`.
+- Secrets SMTP uniquement dans `.env`.
 - MQTT : nouveau topic `securehome/state/+` (changements d'état locaux signés), ajouté à l'ACL Mosquitto.
 
 ---
@@ -254,8 +250,8 @@ Redémarrer le serveur, puis **Alertes WhatsApp › M'envoyer une alerte de test
 
 `tests/test_accounts.py` (12 tests) vérifie notamment : un formulaire public ne peut pas attribuer le rôle admin,
 un titre inconnu est refusé, le titre n'est jamais stocké en clair, le processus complet de vérification
-(e-mail → code → examen → approbation), l'impossibilité d'approuver sa propre demande, le périmètre par maison,
-l'alerte WhatsApp sur commande non authentifiée avec anti-spam, l'absence d'envoi aux numéros non vérifiés,
+(e-mail → examen → appel de confirmation → approbation), l'impossibilité d'approuver sa propre demande, le périmètre par maison,
+l'alerte e-mail sur commande non authentifiée avec anti-spam, l'absence de canal WhatsApp et d'envoi aux adresses non vérifiées,
 et la chaîne visiteur → PIR → intrusion → sirène.
 
 ---
@@ -268,7 +264,7 @@ et la chaîne visiteur → PIR → intrusion → sirène.
 |---|---|
 | Surveillance armée + mouvement PIR devant la porte | **délai d'entrée** (30 s) : pas d'alarme, le code est attendu |
 | Bon code (dans le délai ou à tout moment) | surveillance **désarmée**, sirène coupée, **porte ouverte** (refermeture auto. 20 s) — aucune alerte |
-| 3 codes erronés (réglable 2 à 5) | **sirène** + **alerte d'intrusion** (e-mail Gmail / WhatsApp), clavier **bloqué 5 min** |
+| 3 codes erronés (réglable 2 à 5) | **sirène** + **alerte d'intrusion** (e-mail Gmail), clavier **bloqué 5 min** |
 | Délai écoulé sans bon code | sirène + alerte d'intrusion |
 | Surveillance désarmée | simple information dans le journal |
 

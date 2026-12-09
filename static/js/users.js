@@ -13,8 +13,8 @@
     "devices:control:led2": "Piloter la LED de la chambre", "devices:control:door": "Ouvrir / fermer la porte",
     "devices:control:buzzer": "Piloter l'alarme", "logs:view": "Voir son historique", "account:self": "Ses propres informations",
     "system:refresh": "Actualiser", "security:view": "Centre de sécurité et alertes", "logs:view_all": "Tout le journal",
-    "users:manage": "Gérer les utilisateurs de ses maisons", "notifications:view": "Historique WhatsApp",
-    "alerts:receive": "Recevoir les alertes WhatsApp", "houses:request": "Demander une autre maison",
+    "users:manage": "Gérer les utilisateurs de ses maisons", "notifications:view": "Historique des alertes e-mail",
+    "alerts:receive": "Recevoir les alertes par e-mail", "houses:request": "Demander une autre maison",
     "admins:manage": "Gérer les administrateurs", "requests:review": "Vérifier les demandes (propriété)",
     "houses:manage": "Registre des maisons", "alerts:configure": "Configurer les règles d'alerte",
   };

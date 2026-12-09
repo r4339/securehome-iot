@@ -376,7 +376,7 @@ class DeviceHub:
 
     # -- messages entrants -------------------------------------------------
     def alert(self, alert_type, description, device_key=None, gravite=None):
-        """Alerte de sécurité (journal + WhatsApp selon les règles). À appeler sous self.lock."""
+        """Alerte de sécurité (journal + e-mail selon les règles). À appeler sous self.lock."""
         self.notifier.raise_alert(self.conn, alert_type, description, device_key=device_key, gravite=gravite,
                                   simulated=self.simulation)
 

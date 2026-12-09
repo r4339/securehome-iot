@@ -1,6 +1,6 @@
 """
 Tests : inscription, vérification de propriété, périmètre par maison,
-alertes WhatsApp (anti-spam) et détection de présence simulée.
+alertes e-mail (anti-spam) et détection de présence simulée.
 
 Lancement :  python -m pytest -v
 """
@@ -52,11 +52,14 @@ def register_admin(app, email="bob@example.com", titre="TF-DEMO-2026/01", type_d
 def test_user_signup_requires_email_and_admin_approval(app):
     _c, r = register_user(app)
     assert r.status_code == 200
-    assert login(app.test_client(), "alice@example.com", "Alice@Secure2026").status_code == 200   # pas de redirection
+    r = login(app.test_client(), "alice@example.com", "Alice@Secure2026")
+    assert r.status_code == 200 and "pas encore vérifiée" in r.get_data(as_text=True)          # e-mail non vérifié
     link = re.search(r"(/verify/email/\S+)", outbox_last(app, "alice")).group(1)
     assert app.test_client().get(link).status_code == 200
     r = login(app.test_client(), "alice@example.com", "Alice@Secure2026")
-    assert "en attente" in r.get_data(as_text=True)                                           # toujours en attente
+    html = r.get_data(as_text=True)
+    assert r.status_code == 200 and "Adresse e-mail vérifiée" in html and "pas encore vérifiée" not in html
+    assert "un administrateur doit valider" in html                                         # étape restante
     a, h = logged_in(app, ADMIN, "Admin@2026!")
     uid = next(u["id"] for u in a.get("/api/users").get_json()["users"] if u["email"] == "alice@example.com")
     assert a.put(f"/api/users/{uid}", json={"maison_id": 1, "statut": "actif"}, headers=h).status_code == 200
@@ -84,7 +87,7 @@ def test_public_form_cannot_grant_admin_role(app):
     a = db(app).execute("SELECT niveau, statut FROM administrateurs WHERE email='bob@example.com'").fetchone()
     assert a["niveau"] == "admin" and a["statut"] == "en_attente"
     r = login(app.test_client(), "bob@example.com", "Bob@Secure2026!")
-    assert r.status_code == 200 and "attente" in r.get_data(as_text=True)
+    assert r.status_code == 200 and "pas encore vérifiée" in r.get_data(as_text=True)   # non connecté
 
 
 def test_unknown_land_title_is_rejected(app):
@@ -106,12 +109,9 @@ def test_land_title_is_never_stored_in_clear(app):
 def test_full_admin_verification_flow(app):
     c, _r = register_admin(app)
     link = re.search(r"(/verify/email/\S+)", outbox_last(app, "bob")).group(1)
-    assert c.get(link).status_code == 302                                   # → vérification du téléphone
-    code = re.search(r"code de vérification est (\d{6})", outbox_last(app, "code de vérification")).group(1)
-    tok = form_token(c, "/verify/phone")
-    assert c.post("/verify/phone", data={"csrf_token": tok, "code": "000000" if code != "000000" else "111111"}
-                  ).status_code == 200                                       # mauvais code refusé
-    c.post("/verify/phone", data={"csrf_token": tok, "code": code})
+    page = c.get(link)
+    assert page.status_code == 200 and "Adresse e-mail vérifiée" in page.get_data(as_text=True)
+    assert c.get(link).status_code == 400                                   # lien à usage unique
     conn = db(app)
     req = conn.execute("SELECT demande_id, statut FROM demandes_admin ORDER BY demande_id DESC LIMIT 1").fetchone()
     assert req["statut"] == "a_examiner"
@@ -122,7 +122,11 @@ def test_full_admin_verification_flow(app):
     r = s.post(url, json={"decision": "approve", "motif": "Contrôle cadastre OK"}, headers=h)
     assert r.status_code == 409                                              # justificatif non confirmé
     r = s.post(url, json={"decision": "approve", "motif": "Contrôle cadastre OK", "document_verifie": True}, headers=h)
+    assert r.status_code == 409 and "téléphone" in r.get_json()["error"]     # appel de confirmation requis
+    r = s.post(url, json={"decision": "approve", "motif": "Contrôle cadastre OK", "document_verifie": True,
+                          "telephone_confirme": True}, headers=h)
     assert r.status_code == 200
+    assert db(app).execute("SELECT telephone_verified FROM administrateurs WHERE email='bob@example.com'").fetchone()[0] == 1
     r = login(app.test_client(), "bob@example.com", "Bob@Secure2026!")
     assert r.status_code == 302 and r.headers["Location"].endswith("/admin")
     b, bh = logged_in(app, "bob@example.com", "Bob@Secure2026!")
@@ -156,36 +160,40 @@ def test_access_limited_to_authorized_house(app):
     assert c.post("/api/devices/led/command", json={"action": "on"}, headers=uh).status_code == 403
 
 
-# --------------------------------------------------------------------------- Alertes WhatsApp
-def test_unauthenticated_command_triggers_whatsapp_alert_with_antispam(app):
+# --------------------------------------------------------------------------- Alertes e-mail
+def test_unauthenticated_command_triggers_email_alert_with_antispam(app):
     c = app.test_client()
     for _ in range(3):
         assert c.post("/api/devices/door/command", json={"action": "open"}).status_code == 401
     conn = db(app)
-    rows = conn.execute("SELECT * FROM notifications WHERE alert_type='commande_non_authentifiee' AND canal='whatsapp'").fetchall()
+    rows = conn.execute("SELECT * FROM notifications WHERE alert_type='commande_non_authentifiee'").fetchall()
     assert len(rows) == 1                               # anti-spam : 3 tentatives → 1 message
-    mails = conn.execute("SELECT * FROM notifications WHERE alert_type='commande_non_authentifiee' AND canal='email'").fetchall()
-    assert len(mails) == 1 and "@" in mails[0]["destinataire"]   # même alerte, aussi par e-mail
-    assert rows[0]["gravite"] == "moyen" and rows[0]["destinataire"].startswith("+212")
+    assert rows[0]["canal"] == "email" and "@" in rows[0]["destinataire"]
+    assert rows[0]["gravite"] == "moyen"
     for _ in range(15):                                 # le thread d'envoi traite la file (mode test)
         st = conn.execute("SELECT statut FROM notifications WHERE id=?", (rows[0]["id"],)).fetchone()[0]
         if st != "en_attente":
             break
         time.sleep(0.3)
-    assert st == "mode_test"                            # jamais « envoyée » sans fournisseur réel
-    text = conn.execute("SELECT corps FROM boite_dev WHERE canal='whatsapp' ORDER BY id DESC").fetchone()[0]
+    assert st == "mode_test"                            # jamais « envoyée » sans serveur SMTP réel
+    text = conn.execute("SELECT corps FROM boite_dev WHERE canal='email' AND sujet LIKE 'Alerte%' ORDER BY id DESC").fetchone()[0]
     for part in ("Type :", "Date :", "Dispositif :", "Description :", "Gravité : Moyen"):
         assert part in text
 
 
-def test_unverified_admin_receives_no_whatsapp(app):
+def test_no_whatsapp_channel_anymore(app):
+    """WhatsApp est retiré : aucune alerte WhatsApp n'est créée, et l'e-mail non vérifié ne reçoit rien."""
     conn = db(app)
-    conn.execute("UPDATE administrateurs SET telephone_verified=0")
-    conn.commit()
     app.test_client().post("/api/devices/led/command", json={"action": "on"})
-    assert conn.execute("SELECT COUNT(*) FROM notifications WHERE canal='whatsapp'").fetchone()[0] == 0
-    # l'e-mail, lui, est vérifié : l'alerte part quand même par e-mail
+    assert conn.execute("SELECT COUNT(*) FROM notifications WHERE canal<>'email'").fetchone()[0] == 0
     assert conn.execute("SELECT COUNT(*) FROM notifications WHERE canal='email'").fetchone()[0] == 1
+    conn.execute("UPDATE administrateurs SET email_verified=0")
+    conn.execute("DELETE FROM notifications")
+    conn.commit()
+    app.extensions["notifier"]._cooldown.clear()
+    app.test_client().post("/api/devices/led/command", json={"action": "on"})
+    assert conn.execute("SELECT COUNT(*) FROM notifications").fetchone()[0] == 0
+    assert app.test_client().get("/verify/phone").status_code == 404
 
 
 # --------------------------------------------------------------------------- Présence simulée

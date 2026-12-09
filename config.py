@@ -123,14 +123,3 @@ class Config:
     # Alertes de sécurité aussi envoyées par e-mail (Gmail via SMTP) aux administrateurs vérifiés.
     ALERT_EMAIL = _bool("ALERT_EMAIL", True)
 
-    # --- WhatsApp ---------------------------------------------------------
-    # disabled | dry_run (mode test : rien n'est envoyé) | twilio | meta (WhatsApp Cloud API)
-    WHATSAPP_PROVIDER = os.environ.get("WHATSAPP_PROVIDER", "dry_run")
-    TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
-    TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
-    TWILIO_WHATSAPP_FROM = os.environ.get("TWILIO_WHATSAPP_FROM", "")     # ex. whatsapp:+14155238886
-    META_WA_TOKEN = os.environ.get("META_WA_TOKEN", "")
-    META_WA_PHONE_NUMBER_ID = os.environ.get("META_WA_PHONE_NUMBER_ID", "")
-    META_WA_TEMPLATE = os.environ.get("META_WA_TEMPLATE", "")             # modèle approuvé (5 variables)
-    META_WA_OTP_TEMPLATE = os.environ.get("META_WA_OTP_TEMPLATE", "")     # modèle d'authentification
-    META_WA_LANG = os.environ.get("META_WA_LANG", "fr")

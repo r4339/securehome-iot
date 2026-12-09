@@ -42,7 +42,7 @@ PERMISSIONS["admin"] = PERMISSIONS["user"] | {
     "security:view",             # alertes et centre de sécurité
     "logs:view_all",
     "users:manage",              # utilisateurs standards de SES maisons
-    "notifications:view",        # historique WhatsApp
+    "notifications:view",        # historique des alertes e-mail
     "alerts:receive",
     "houses:request",            # demander l'administration d'une autre maison
 }
@@ -132,7 +132,7 @@ def _wants_json() -> bool:
 
 def _deny(status: int, message: str, perm: str | None = None):
     """Journalise un accès refusé puis renvoie 401/403.
-    Une COMMANDE envoyée sans authentification déclenche une alerte (WhatsApp possible)."""
+    Une COMMANDE envoyée sans authentification déclenche une alerte (e-mail aux administrateurs)."""
     if status == 401 and request.method == "POST" and request.path.startswith("/api/devices/") \
             and request.path.endswith("/command"):
         device = request.path.split("/")[3]

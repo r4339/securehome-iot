@@ -2,7 +2,6 @@
 (() => {
   const { api, esc, toast } = SH;
   const $ = (id) => document.getElementById(id);
-  const PROVIDERS = { dry_run: "Mode test (aucun envoi réel)", twilio: "Twilio WhatsApp", meta: "WhatsApp Cloud API", disabled: "Désactivé" };
 
   async function load() {
     try {
@@ -11,7 +10,7 @@
       $("k-alerts").innerHTML = `<span style="color:${d.alerts_24h ? "var(--red)" : "inherit"}">${d.alerts_24h}</span>`;
       const n = d.notifications_24h;
       $("k-notifs").textContent = Object.values(n).reduce((a, b) => a + b, 0);
-      $("k-provider").textContent = PROVIDERS[d.whatsapp_provider] + (n.echouee ? ` · ${n.echouee} échec(s)` : "");
+      $("k-provider").textContent = "Gmail / SMTP" + (n.echouee ? ` · ${n.echouee} échec(s)` : "");
       if ($("k-requests")) $("k-requests").textContent = d.requests_to_review;
       $("houses").innerHTML = d.houses.length ? d.houses.map((h) => `
         <div class="ctrl-row"><i class="bi bi-house-check" style="color:var(--green);font-size:20px"></i>

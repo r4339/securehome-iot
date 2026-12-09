@@ -4,7 +4,7 @@
 {% block content %}
   <span class="pill pill-amber mb-3"><i class="bi bi-cone-striped"></i> Développement uniquement — localhost</span>
   <h1 class="auth-title">Boîte d'envoi de développement</h1>
-  <p class="text-2">Messages que la plateforme <strong>aurait</strong> envoyés (e-mails de vérification, codes, alertes WhatsApp en mode test).
+  <p class="text-2">Messages que la plateforme <strong>aurait</strong> envoyés (e-mails de vérification, codes, alertes en mode test).
     Aucun n'a réellement quitté le serveur. Désactivez cette page en production (<span class="mono">DEV_OUTBOX=false</span>).</p>
   {% for m in rows %}
   <div class="dev-msg">

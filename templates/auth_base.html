@@ -14,8 +14,10 @@
 <body>
 <div class="auth-wrap">
   <div class="auth-card card-x {% block width %}{% endblock %}">
-    <a href="{{ url_for('auth.login') }}" class="brand px-0 pb-3" style="color:inherit">
-      <div class="brand-logo"><i class="bi bi-house-lock-fill"></i></div>
+    <a href="{{ url_for('auth.login') }}" class="brand auth-brand">
+      <div class="brand-logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>
+        <rect x="9.5" y="13" width="5" height="4" rx="1"/><path d="M10.5 13v-1.2a1.5 1.5 0 0 1 3 0V13"/></svg></div>
       <div><div class="brand-name">SecureHome</div><div class="brand-sub">IoT Security Hub</div></div>
     </a>
     {% block content %}{% endblock %}

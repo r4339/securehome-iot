@@ -12,8 +12,8 @@ Inscription utilisateur (/register) :
 Inscription administrateur (/register/admin) :
     formulaire + titre foncier + justificatif → compte « en_attente » + demande
     → contrôles automatiques (titre présent au registre ? maison déjà rattachée ?)
-    → vérification e-mail → vérification du téléphone (code à 6 chiffres)
-    → examen du justificatif par un super-administrateur habilité → approbation
+    → vérification e-mail → examen du justificatif + appel de confirmation du téléphone
+    par un super-administrateur habilité → approbation
     → compte « actif » + autorisation sur la maison
 """
 import hmac
@@ -153,11 +153,6 @@ def send_email_verification(db, account_type, account_id, email, prenom):
                "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.")
 
 
-def send_phone_code(db, admin_id, phone):
-    code = create_verification(db, "admin", admin_id, "telephone", 10)
-    return notifier().send_otp(db, phone, code)
-
-
 def _save_document(file) -> tuple[str, str, str] | None:
     """Valide et stocke CHIFFRÉ un justificatif (PDF/PNG/JPG, ≤ 5 Mo). Retourne (fichier, nom, type)."""
     if not file or not file.filename:
@@ -220,9 +215,10 @@ def create_house_request(db, admin_id, titre_raw, type_demande, file):
 
 
 def refresh_request_status(db, admin_id):
-    """Quand e-mail ET téléphone sont vérifiés, les demandes passent « à examiner »."""
-    a = db.execute("SELECT email_verified, telephone_verified FROM administrateurs WHERE admin_id=?", (admin_id,)).fetchone()
-    if a and a["email_verified"] and a["telephone_verified"]:
+    """Dès que l'e-mail est vérifié, les demandes passent « à examiner ».
+    Le numéro de téléphone est confirmé ensuite par le vérificateur (appel), lors de l'examen."""
+    a = db.execute("SELECT email_verified FROM administrateurs WHERE admin_id=?", (admin_id,)).fetchone()
+    if a and a["email_verified"]:
         db.execute("UPDATE demandes_admin SET statut='a_examiner' WHERE admin_id=? AND statut='en_attente'", (admin_id,))
         db.commit()
 
@@ -279,8 +275,18 @@ def login():
                 if row and valid:
                     # Bon mot de passe mais compte non actif
                     if row["statut"] == "en_attente":
-                        error = ("Votre compte est en attente de vérification. Il sera activé après validation "
-                                 "(e-mail" + (", téléphone et propriété" if acct == "admin" else " et approbation") + ").")
+                        # Message précis selon l'étape réellement manquante (le mot de passe est correct :
+                        # on peut renseigner le titulaire du compte sans risque d'énumération).
+                        if not row["email_verified"]:
+                            error = ("Votre adresse e-mail n'est pas encore vérifiée : ouvrez le lien reçu par e-mail "
+                                     "(pensez à regarder dans les courriers indésirables).")
+                        elif acct == "admin":
+                            info = ("Adresse e-mail vérifiée ✓. Votre demande de compte administrateur est en cours "
+                                    "d'examen : un vérificateur contrôle votre justificatif et vous appellera pour "
+                                    "confirmer votre numéro. Vous recevrez sa décision par e-mail.")
+                        else:
+                            info = ("Adresse e-mail vérifiée ✓. Dernière étape : un administrateur doit valider votre "
+                                    "compte et vous attribuer l'accès à une maison. Vous pourrez alors vous connecter.")
                         _record_attempt(db, email, False, "compte en attente")
                         log_event(db, "auth", "Connexion refusée : compte en attente", "denied", "normal",
                                   username=email, ip=client_ip())
@@ -449,6 +455,8 @@ def verify_email(token):
         db.commit()
         log_event(db, "auth", "Adresse e-mail vérifiée (utilisateur)", "authorized", "normal", ip=client_ip())
         return render_template("verify_result.html", ok=True, title="Adresse e-mail vérifiée",
+                               steps=["Adresse e-mail vérifiée", "Validation par l'administrateur",
+                                      "Accès à votre maison"],
                                message="Merci ! Un administrateur doit maintenant valider votre compte et vous "
                                        "attribuer l'accès à une maison. Vous pourrez ensuite vous connecter.")
     a = db.execute("SELECT * FROM administrateurs WHERE admin_id=?", (row["account_id"],)).fetchone()
@@ -456,69 +464,10 @@ def verify_email(token):
     db.commit()
     log_event(db, "auth", "Adresse e-mail vérifiée (administrateur)", "authorized", "normal",
               username=a["email"], ip=client_ip())
-    # Étape suivante : vérification du téléphone (session temporaire, NON authentifiée)
-    session["pending_admin"] = {"id": a["admin_id"], "exp": time.time() + 30 * 60}
-    if not a["telephone_verified"]:
-        send_phone_code(db, a["admin_id"], a["telephone"])
-    return redirect(url_for("auth.verify_phone"))
-
-
-def _pending_admin(db):
-    p = session.get("pending_admin")
-    if not p or p.get("exp", 0) < time.time():
-        session.pop("pending_admin", None)
-        return None
-    return db.execute("SELECT * FROM administrateurs WHERE admin_id=?", (p["id"],)).fetchone()
-
-
-@bp.route("/verify/phone", methods=["GET", "POST"])
-def verify_phone():
-    db = get_db()
-    a = _pending_admin(db)
-    if a is None:
-        return render_template("verify_result.html", ok=False, title="Session de vérification expirée",
-                               message="Ouvrez à nouveau le lien reçu par e-mail pour vérifier votre téléphone."), 400
-    error = None
-    if a["telephone_verified"]:
-        refresh_request_status(db, a["admin_id"])
-        return render_template("verify_result.html", ok=True, title="Vérifications terminées",
-                               message="Votre e-mail et votre téléphone sont vérifiés. Votre demande est transmise à "
-                                       "un vérificateur habilité, qui examinera votre justificatif de propriété. "
-                                       "Vous serez informé(e) de sa décision par e-mail.")
-    if request.method == "POST":
-        code = re.sub(r"\D", "", request.form.get("code", ""))[:6]
-        v = db.execute("SELECT * FROM verifications WHERE account_type='admin' AND account_id=? AND canal='telephone'"
-                       " AND used=0 ORDER BY id DESC LIMIT 1", (a["admin_id"],)).fetchone()
-        if v is None or datetime.fromisoformat(v["expires_at"]) < datetime.now(timezone.utc):
-            error = "Code expiré. Demandez un nouveau code."
-        elif v["attempts"] >= 5:
-            error = "Trop d'essais. Demandez un nouveau code."
-        elif not hmac.compare_digest(crypto.sha256(code), v["secret_hash"]):
-            db.execute("UPDATE verifications SET attempts=attempts+1 WHERE id=?", (v["id"],))
-            db.commit()
-            error = "Code incorrect."
-            log_event(db, "auth", "Code de vérification téléphone incorrect", "denied", "suspect",
-                      username=a["email"], ip=client_ip())
-        else:
-            db.execute("UPDATE verifications SET used=1 WHERE id=?", (v["id"],))
-            db.execute("UPDATE administrateurs SET telephone_verified=1 WHERE admin_id=?", (a["admin_id"],))
-            db.commit()
-            refresh_request_status(db, a["admin_id"])
-            log_event(db, "auth", "Téléphone vérifié (administrateur)", "authorized", "normal",
-                      username=a["email"], ip=client_ip())
-            return redirect(url_for("auth.verify_phone"))
-    return render_template("verify_phone.html", error=error, phone=crypto.mask_phone(a["telephone"]),
-                           dev=current_app.config["DEV_OUTBOX"])
-
-
-@bp.post("/verify/phone/resend")
-def resend_phone_code():
-    db = get_db()
-    a = _pending_admin(db)
-    if a is None:
-        abort(400)
-    last = db.execute("SELECT created_at FROM verifications WHERE account_type='admin' AND account_id=?"
-                      " AND canal='telephone' ORDER BY id DESC LIMIT 1", (a["admin_id"],)).fetchone()
-    if not last or (datetime.now(timezone.utc) - datetime.fromisoformat(last["created_at"])).total_seconds() > 60:
-        send_phone_code(db, a["admin_id"], a["telephone"])
-    return redirect(url_for("auth.verify_phone"))
+    refresh_request_status(db, a["admin_id"])
+    return render_template("verify_result.html", ok=True, title="Adresse e-mail vérifiée",
+                           steps=["Adresse e-mail vérifiée", "Examen du justificatif et appel de confirmation",
+                                  "Accès à votre maison"],
+                           message="Votre demande de compte administrateur est transmise à un vérificateur habilité. "
+                                   "Il examinera votre justificatif de propriété et vous appellera pour confirmer "
+                                   "votre numéro. Vous recevrez sa décision par e-mail.")
