@@ -15,6 +15,10 @@
   --green: #46B881;       /* vert doux : réussite, sécurité validée */
   --red: #E5576A;         /* réservé aux refus / menaces (usage parcimonieux) */
   --amber: #F0A93B;       /* réservé à « préparé / attention » */
+  --violet: #8B5CF6;      /* violet de l'interface web SecureHome */
+  --violet-2: #6D45E0;    /* violet foncé : textes et icônes sur fond mauve */
+  --mauve: #F3EEFD;       /* mauve clair : fond des diapositives « mauve » */
+  --mauve-2: #E9E0FC;
 
   --ink: var(--navy);
   --muted: #5A6B82;
@@ -37,7 +41,8 @@
   --shadow-glow: 0 0 0 1px rgba(69, 198, 217, .25), 0 12px 40px rgba(52, 120, 246, .25);
 
   /* Dégradés */
-  --grad-brand: linear-gradient(120deg, var(--blue) 0%, var(--cyan) 100%);
+  --grad-brand: linear-gradient(120deg, var(--blue) 0%, var(--violet) 100%);   /* même dégradé que le logo de l'interface */
+  --grad-mauve: linear-gradient(120deg, #3D7BFF 0%, #8B5CF6 60%, #B07CFF 100%);
   --grad-safe: linear-gradient(120deg, var(--cyan) 0%, var(--green) 100%);
 
   /* Mouvement */

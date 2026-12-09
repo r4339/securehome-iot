@@ -93,10 +93,12 @@ presentation/
 
 ## Direction artistique
 
-- **Palette :** bleu nuit `#10243A` (fonds sombres, texte), bleu électrique `#3478F6` (commandes,
-  accent), cyan `#45C6D9` (données, flux), vert `#46B881` (sécurité validée), blanc cassé
-  `#F7F9FC` et gris clair `#E8EEF5` (surfaces). Le rouge est réservé aux refus et aux menaces.
-- **Rythme :** les diapositives alternent entre fond sombre et fond clair (1 sombre, 2 clair, 3 sombre…).
+- **Palette :** bleu nuit `#10243A` (texte), bleu électrique `#3478F6` (commandes), violet `#8B5CF6`
+  et mauve clair `#F3EEFD` (repris de l'interface web SecureHome), cyan `#45C6D9` (données, flux),
+  vert `#46B881` (sécurité validée), blanc cassé `#F7F9FC` et gris clair `#E8EEF5` (surfaces).
+  Le rouge est réservé aux refus et aux menaces.
+- **Rythme :** alternance de diapositives à fond **mauve clair** (1, 3, 5, 7, 9, 11, 13) et à fond blanc
+  cassé ; les titres utilisent le dégradé bleu → violet du logo de l'application.
 - **Code couleur constant :** bleu = commande qui descend, cyan = donnée qui remonte,
   vert = contrôle réussi.
 - **Typographie :** Manrope pour les titres, Inter pour le texte, JetBrains Mono pour le code.

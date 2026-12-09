@@ -63,6 +63,23 @@ svg { display: block; }
   color: var(--white);
 }
 
+/* Fond mauve clair (remplace les anciennes diapositives bleu nuit), accordé à l'interface web.
+   Les variables « -dark » sont redéfinies : les composants restent lisibles sur ce fond clair. */
+.slide.mauve {
+  --muted-dark: #655A80;
+  --line-dark: rgba(139, 92, 246, .18);
+  --cyan: #1F9AAE;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(109, 69, 224, .10) 1px, transparent 0) 0 0 / 28px 28px,
+    radial-gradient(900px 600px at 88% 8%, rgba(139, 92, 246, .22), transparent 62%),
+    radial-gradient(800px 520px at 4% 96%, rgba(61, 123, 255, .12), transparent 60%),
+    linear-gradient(160deg, var(--mauve) 0%, var(--mauve-2) 100%);
+  color: var(--ink);
+}
+.mauve .kicker { color: var(--violet-2); }
+.mauve .title .hl { background: var(--grad-mauve); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mauve .lead, .mauve .muted { color: var(--muted-dark); }
+
 /* ---------------------------------------------------------------- Apparitions */
 /* data-anim : apparaît à l'entrée de la diapositive, décalé par --i */
 .slide [data-anim] {

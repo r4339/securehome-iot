@@ -86,7 +86,7 @@
 <!-- =====================================================================
      01 · PAGE DE GARDE  (sombre)
      ===================================================================== -->
-<section class="slide dark" id="s1" data-section="Ouverture" data-title="Page de garde" data-nofoot>
+<section class="slide mauve" id="s1" data-section="Ouverture" data-title="Page de garde" data-nofoot>
   <div class="s1-left">
     <div class="row" data-anim="up" style="--i:0">
       <span class="chip blue"><svg class="icon"><use href="#i-shield-check"/></svg>Soutenance de projet</span>
@@ -119,19 +119,19 @@
   <!-- Illustration : maison connectée, flux de données, bouclier numérique -->
   <svg class="s1-art" viewBox="0 0 720 660" data-anim="zoom" style="--i:1" aria-hidden="true">
     <defs>
-      <linearGradient id="cv-shield" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3478F6"/><stop offset="1" stop-color="#45C6D9"/></linearGradient>
-      <linearGradient id="cv-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F3D61"/><stop offset="1" stop-color="#122A45"/></linearGradient>
-      <radialGradient id="cv-halo"><stop offset="0" stop-color="#3478F6" stop-opacity=".38"/><stop offset="1" stop-color="#3478F6" stop-opacity="0"/></radialGradient>
+      <linearGradient id="cv-shield" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7BFF"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient>
+      <linearGradient id="cv-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEE7FD"/></linearGradient>
+      <radialGradient id="cv-halo"><stop offset="0" stop-color="#8B5CF6" stop-opacity=".22"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/></radialGradient>
       <filter id="cv-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <path id="cv-l1" d="M360 352 L92 243"/><path id="cv-l2" d="M360 352 L75 340"/><path id="cv-l3" d="M360 352 L102 460"/>
       <path id="cv-l4" d="M360 352 L628 243"/><path id="cv-l5" d="M360 352 L645 340"/><path id="cv-l6" d="M360 352 L618 460"/>
     </defs>
     <circle cx="360" cy="340" r="320" fill="url(#cv-halo)"/>
-    <g class="anim-spin-slow"><circle cx="360" cy="340" r="285" fill="none" stroke="rgba(255,255,255,.12)" stroke-dasharray="2 10"/></g>
-    <g class="anim-spin-rev"><circle cx="360" cy="340" r="215" fill="none" stroke="rgba(69,198,217,.14)" stroke-dasharray="40 14 4 14"/></g>
+    <g class="anim-spin-slow"><circle cx="360" cy="340" r="285" fill="none" stroke="rgba(109,69,224,.28)" stroke-dasharray="2 10"/></g>
+    <g class="anim-spin-rev"><circle cx="360" cy="340" r="215" fill="none" stroke="rgba(109,69,224,.18)" stroke-dasharray="40 14 4 14"/></g>
 
     <!-- Liaisons dispositifs ⇄ passerelle -->
-    <g stroke="rgba(69,198,217,.45)" stroke-width="1.5" fill="none">
+    <g stroke="rgba(109,69,224,.45)" stroke-width="1.5" fill="none">
       <use href="#cv-l1" class="flow-line"/><use href="#cv-l2" class="flow-line"/><use href="#cv-l3" class="flow-line"/>
       <use href="#cv-l4" class="flow-line rev"/><use href="#cv-l5" class="flow-line rev"/><use href="#cv-l6" class="flow-line rev"/>
     </g>
@@ -147,35 +147,35 @@
 
     <!-- Bouclier numérique -->
     <path d="M360 92 L562 164 V330 C562 456 476 546 360 588 C244 546 158 456 158 330 V164 Z"
-          fill="rgba(52,120,246,.07)" stroke="url(#cv-shield)" stroke-width="3" class="draw" style="--len:1500;--i:2"/>
+          fill="rgba(139,92,246,.08)" stroke="url(#cv-shield)" stroke-width="3" class="draw" style="--len:1500;--i:2"/>
     <path d="M360 118 L540 182 V330 C540 442 464 522 360 560 C256 522 180 442 180 330 V182 Z"
-          fill="none" stroke="rgba(69,198,217,.25)" stroke-width="1" stroke-dasharray="3 6"/>
+          fill="none" stroke="rgba(109,69,224,.3)" stroke-width="1" stroke-dasharray="3 6"/>
 
     <!-- Maison -->
     <g>
-      <path d="M232 298 V470 H488 V298" fill="url(#cv-wall)" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
-      <path d="M206 306 L360 196 L514 306" fill="none" stroke="#F7F9FC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="440" y="220" width="22" height="42" fill="#1F3D61" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
-      <rect x="258" y="326" width="58" height="46" rx="4" fill="rgba(69,198,217,.35)" stroke="rgba(255,255,255,.6)" stroke-width="1.5" class="anim-glow"/>
-      <rect x="404" y="326" width="58" height="46" rx="4" fill="rgba(52,120,246,.40)" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/>
+      <path d="M232 298 V470 H488 V298" fill="url(#cv-wall)" stroke="#6D45E0" stroke-width="2"/>
+      <path d="M206 306 L360 196 L514 306" fill="none" stroke="#2A1B4D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="440" y="220" width="22" height="42" fill="#FFFFFF" stroke="#6D45E0" stroke-width="2"/>
+      <rect x="258" y="326" width="58" height="46" rx="4" fill="rgba(69,198,217,.45)" stroke="#6D45E0" stroke-width="1.5" class="anim-glow"/>
+      <rect x="404" y="326" width="58" height="46" rx="4" fill="rgba(139,92,246,.40)" stroke="#6D45E0" stroke-width="1.5"/>
       <path d="M287 326v46M258 349h58M433 326v46M404 349h58" stroke="rgba(255,255,255,.35)"/>
-      <rect x="336" y="398" width="48" height="72" rx="4" fill="#0B1A2C" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+      <rect x="336" y="398" width="48" height="72" rx="4" fill="#2A1B4D" stroke="#6D45E0" stroke-width="1.5"/>
       <circle cx="374" cy="436" r="2.5" fill="#45C6D9"/>
       <!-- Clavier à code à droite de la porte -->
       <rect x="392" y="420" width="14" height="20" rx="2" fill="#10243A" stroke="#45C6D9" stroke-width="1"/>
       <!-- Passerelle / ESP32 -->
-      <circle cx="360" cy="352" r="20" fill="#3478F6" filter="url(#cv-glow)"/>
+      <circle cx="360" cy="352" r="20" fill="#8B5CF6" filter="url(#cv-glow)"/>
       <use href="#i-wifi" x="348" y="340" width="24" height="24" stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round"/>
     </g>
 
     <!-- Dispositifs -->
-    <g class="cv-dev" stroke="#45C6D9" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" font-family="Inter, sans-serif">
-      <g transform="translate(92 243)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-thermo" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">DHT11</text></g>
-      <g transform="translate(75 340)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-bulb" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">LED</text></g>
-      <g transform="translate(102 460)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-door" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">Servo · porte</text></g>
-      <g transform="translate(628 243)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-radar" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">PIR</text></g>
-      <g transform="translate(645 340)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-keypad" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">Clavier</text></g>
-      <g transform="translate(618 460)"><circle class="ring" r="32"/><circle r="31" fill="#132C49"/><use href="#i-bell" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">Buzzer</text></g>
+    <g class="cv-dev" stroke="#6D45E0" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" font-family="Inter, sans-serif">
+      <g transform="translate(92 243)"><circle class="ring" r="32"/><circle r="31" fill="#FFFFFF"/><use href="#i-thermo" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">DHT11</text></g>
+      <g transform="translate(75 340)"><circle class="ring" r="32"/><circle r="31" fill="#FFFFFF"/><use href="#i-bulb" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">LED</text></g>
+      <g transform="translate(102 460)"><circle class="ring" r="32"/><circle r="31" fill="#FFFFFF"/><use href="#i-door" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">Servo · porte</text></g>
+      <g transform="translate(628 243)"><circle class="ring" r="32"/><circle r="31" fill="#FFFFFF"/><use href="#i-radar" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">PIR</text></g>
+      <g transform="translate(645 340)"><circle class="ring" r="32"/><circle r="31" fill="#FFFFFF"/><use href="#i-keypad" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">Clavier</text></g>
+      <g transform="translate(618 460)"><circle class="ring" r="32"/><circle r="31" fill="#FFFFFF"/><use href="#i-bell" x="-14" y="-14" width="28" height="28"/><text y="52" text-anchor="middle">Buzzer</text></g>
     </g>
 
     <!-- Sceau de sécurité -->
@@ -270,7 +270,7 @@
 <!-- =====================================================================
      03 · PROBLÉMATIQUE ET OBJECTIFS  (sombre)
      ===================================================================== -->
-<section class="slide dark" id="s3" data-section="Enjeux" data-title="Problématique et objectifs">
+<section class="slide mauve" id="s3" data-section="Enjeux" data-title="Problématique et objectifs">
   <span class="kicker" data-anim="up"><span class="num">02</span> Problématique</span>
 
   <div class="s3-main">
@@ -282,16 +282,16 @@
 
     <!-- Triade CID -->
     <svg class="s3-triad" viewBox="0 0 440 380" data-anim="zoom" style="--i:2" aria-hidden="true" font-family="Inter, sans-serif">
-      <defs><linearGradient id="t3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3478F6"/><stop offset="1" stop-color="#45C6D9"/></linearGradient></defs>
+      <defs><linearGradient id="t3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7BFF"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>
       <path d="M220 40 L392 318 L48 318 Z" fill="rgba(52,120,246,.08)" stroke="url(#t3)" stroke-width="2" class="draw" style="--len:1100;--i:3"/>
-      <path d="M220 40 L392 318 L48 318 Z" fill="none" stroke="#45C6D9" stroke-width="2" stroke-dasharray="2 10" class="flow-line" opacity=".6"/>
-      <g transform="translate(220 212)"><path d="M0 -42 L34 -30 V-2 C34 22 18 36 0 42 C-18 36 -34 22 -34 -2 V-30 Z" fill="#10243A" stroke="#45C6D9" stroke-width="2"/><use href="#i-home" x="-14" y="-16" width="28" height="28" stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <path d="M220 40 L392 318 L48 318 Z" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-dasharray="2 10" class="flow-line" opacity=".6"/>
+      <g transform="translate(220 212)"><path d="M0 -42 L34 -30 V-2 C34 22 18 36 0 42 C-18 36 -34 22 -34 -2 V-30 Z" fill="#6D45E0" stroke="#B9A2F8" stroke-width="2"/><use href="#i-home" x="-14" y="-16" width="28" height="28" stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
       <g class="tri-node"><circle cx="220" cy="40" r="32" fill="#3478F6"/><text x="220" y="49" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">C</text></g>
       <g class="tri-node"><circle cx="48" cy="318" r="32" fill="#45C6D9"/><text x="48" y="327" text-anchor="middle" font-size="26" font-weight="800" fill="#10243A">I</text></g>
       <g class="tri-node"><circle cx="392" cy="318" r="32" fill="#46B881"/><text x="392" y="327" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">D</text></g>
-      <text x="268" y="30" font-size="13" fill="#9DB0C8">seules les personnes</text><text x="268" y="47" font-size="13" fill="#9DB0C8">autorisées voient</text>
-      <text x="10" y="370" font-size="13" fill="#9DB0C8">rien n'est modifié en route</text>
-      <text x="300" y="370" font-size="13" fill="#9DB0C8">le service répond</text>
+      <text x="268" y="30" font-size="13" fill="#655A80">seules les personnes</text><text x="268" y="47" font-size="13" fill="#655A80">autorisées voient</text>
+      <text x="10" y="370" font-size="13" fill="#655A80">rien n'est modifié en route</text>
+      <text x="300" y="370" font-size="13" fill="#655A80">le service répond</text>
     </svg>
   </div>
 
@@ -361,7 +361,7 @@
 <!-- =====================================================================
      05 · ARCHITECTURE  (sombre)
      ===================================================================== -->
-<section class="slide dark" id="s5" data-section="Notre solution" data-title="Architecture globale">
+<section class="slide mauve" id="s5" data-section="Notre solution" data-title="Architecture globale">
   <div class="s5-head">
     <div>
       <span class="kicker" data-anim="up"><span class="num">04</span> Architecture</span>
@@ -392,7 +392,7 @@
       </g>
       <g data-step="2">
         <use href="#a-l2" stroke="rgba(69,198,217,.55)" stroke-width="2" fill="none" class="flow-line"/>
-        <path d="M1322 160 V340" stroke="rgba(255,255,255,.18)" stroke-width="2" stroke-dasharray="4 6" fill="none"/>
+        <path d="M1322 160 V340" stroke="rgba(109,69,224,.35)" stroke-width="2" stroke-dasharray="4 6" fill="none"/>
         <g filter="url(#a-glow)" fill="#45C6D9">
           <circle r="5"><animateMotion dur="4.5s" repeatCount="indefinite"><mpath href="#a-l2"/></animateMotion></circle>
           <circle r="5"><animateMotion dur="4.5s" begin="1.5s" repeatCount="indefinite"><mpath href="#a-l2"/></animateMotion></circle>
@@ -410,7 +410,7 @@
     <!-- Voie 1 : commandes -->
     <div class="node c0" data-step="1" style="--i:0"><svg class="icon"><use href="#i-user"/></svg><b>Utilisateur</b><small>navigateur, PC ou téléphone</small></div>
     <div class="node c1" data-step="1" style="--i:1"><svg class="icon"><use href="#i-monitor"/></svg><b>Interface Web</b><small>HTML · CSS · JS</small><i class="sec" data-step="3">HTTPS</i></div>
-    <div class="node c2 key" data-step="1" style="--i:2"><svg class="icon"><use href="#i-shield-check"/></svg><b>Contrôles de sécurité</b><small>session · CSRF · rôles · validation</small><i class="sec" data-step="3">401 / 403</i></div>
+    <div class="node c2 key" data-step="1" style="--i:2"><svg class="icon"><use href="#i-shield-check"/></svg><b>Contrôles de sécurité</b><small>session · CSRF · rôles</small><i class="sec" data-step="3">401 / 403</i></div>
     <div class="node c3" data-step="1" style="--i:3"><svg class="icon"><use href="#i-hash"/></svg><b>Hub dispositifs</b><small>signature HMAC + nonce</small><i class="sec" data-step="3">HMAC</i></div>
     <div class="node c4" data-step="1" style="--i:4"><svg class="icon"><use href="#i-radar"/></svg><b>Broker MQTT</b><small>Mosquitto · port 8883</small><i class="sec prep" data-step="3">TLS + ACL</i></div>
     <div class="node c5" data-step="1" style="--i:5"><svg class="icon"><use href="#i-cpu"/></svg><b>ESP32</b><small>vérifie signature et horodatage</small><i class="sec" data-step="3">anti-rejeu</i></div>
@@ -523,7 +523,7 @@
 <!-- =====================================================================
      07 · RÉALISATION DE LA MAQUETTE  (sombre)
      ===================================================================== -->
-<section class="slide dark" id="s7" data-section="Réalisation" data-title="Réalisation de la maquette">
+<section class="slide mauve" id="s7" data-section="Réalisation" data-title="Réalisation de la maquette">
   <span class="kicker" data-anim="up"><span class="num">06</span> Réalisation</span>
   <h2 class="title" data-anim="up" style="--i:1">La maquette <span class="hl">intelligente</span></h2>
 
@@ -563,7 +563,7 @@
         <g transform="translate(370 30)" stroke="#45C6D9" fill="none" stroke-width="2" stroke-linecap="round">
           <path d="M-22 4a32 32 0 0 1 44 0" class="anim-glow"/><path d="M-13 13a19 19 0 0 1 26 0"/><circle cy="22" r="2" fill="#45C6D9"/>
         </g>
-        <text x="410" y="38" font-size="12" fill="#9DB0C8">Wi-Fi · messages signés</text>
+        <text x="410" y="38" font-size="12" fill="#655A80">Wi-Fi · messages signés</text>
         <!-- Carte ESP32 -->
         <rect x="292" y="62" width="156" height="170" rx="12" fill="#13304F" stroke="rgba(69,198,217,.55)" stroke-width="1.5"/>
         <rect x="318" y="92" width="104" height="86" rx="6" fill="#DCE4EE"/>
@@ -571,16 +571,16 @@
         <text x="370" y="152" text-anchor="middle" font-size="11" fill="#5A6B82">firmware</text>
         <text x="370" y="210" text-anchor="middle" font-size="11" fill="#9DB0C8">vérif. HMAC · anti-rejeu</text>
         <!-- Composants -->
-        <g font-size="13" font-weight="600" fill="#F7F9FC">
-          <g><rect x="20" y="70" width="155" height="40" rx="10" fill="rgba(255,255,255,.06)" stroke="rgba(69,198,217,.5)"/><text x="36" y="95">DHT11</text><text x="160" y="95" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#45C6D9">GPIO 4</text></g>
-          <g opacity=".7"><rect x="20" y="180" width="155" height="40" rx="10" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 4"/><text x="36" y="205">PIR</text><text x="160" y="205" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#9DB0C8">GPIO 27</text></g>
-          <g><rect x="556" y="30" width="176" height="40" rx="10" fill="rgba(255,255,255,.06)" stroke="rgba(52,120,246,.6)"/><text x="570" y="55">LED salon</text><text x="705" y="55" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#8DB8FF" dx="15">GPIO 2</text></g>
-          <g><rect x="556" y="100" width="176" height="40" rx="10" fill="rgba(255,255,255,.06)" stroke="rgba(52,120,246,.6)"/><text x="570" y="125">LED chambre</text><text x="705" y="125" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#8DB8FF" dx="15">GPIO 26</text></g>
-          <g><rect x="556" y="170" width="176" height="40" rx="10" fill="rgba(255,255,255,.06)" stroke="rgba(52,120,246,.6)"/><text x="570" y="195">Servo porte</text><text x="705" y="195" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#8DB8FF" dx="15">GPIO 18</text></g>
-          <g opacity=".7"><rect x="556" y="240" width="176" height="40" rx="10" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 4"/><text x="570" y="265">Buzzer</text><text x="720" y="265" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#9DB0C8">GPIO 25</text></g>
+        <g font-size="13" font-weight="600" fill="#10243A">
+          <g><rect x="20" y="70" width="155" height="40" rx="10" fill="#FFFFFF" stroke="rgba(31,154,174,.6)"/><text x="36" y="95">DHT11</text><text x="160" y="95" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#157F90">GPIO 4</text></g>
+          <g opacity=".7"><rect x="20" y="180" width="155" height="40" rx="10" fill="rgba(255,255,255,.55)" stroke="rgba(109,69,224,.4)" stroke-dasharray="4 4"/><text x="36" y="205">PIR</text><text x="160" y="205" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#655A80">GPIO 27</text></g>
+          <g><rect x="556" y="30" width="176" height="40" rx="10" fill="#FFFFFF" stroke="rgba(52,120,246,.6)"/><text x="570" y="55">LED salon</text><text x="705" y="55" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#2B66D9" dx="15">GPIO 2</text></g>
+          <g><rect x="556" y="100" width="176" height="40" rx="10" fill="#FFFFFF" stroke="rgba(52,120,246,.6)"/><text x="570" y="125">LED chambre</text><text x="705" y="125" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#2B66D9" dx="15">GPIO 26</text></g>
+          <g><rect x="556" y="170" width="176" height="40" rx="10" fill="#FFFFFF" stroke="rgba(52,120,246,.6)"/><text x="570" y="195">Servo porte</text><text x="705" y="195" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#2B66D9" dx="15">GPIO 18</text></g>
+          <g opacity=".7"><rect x="556" y="240" width="176" height="40" rx="10" fill="rgba(255,255,255,.55)" stroke="rgba(109,69,224,.4)" stroke-dasharray="4 4"/><text x="570" y="265">Buzzer</text><text x="720" y="265" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#655A80">GPIO 25</text></g>
         </g>
-        <text x="20" y="250" font-size="11" fill="#9DB0C8">Capteurs → ESP32</text>
-        <text x="20" y="266" font-size="11" fill="#9DB0C8">- - - selon la maquette</text>
+        <text x="20" y="250" font-size="11" fill="#655A80">Capteurs → ESP32</text>
+        <text x="20" y="266" font-size="11" fill="#655A80">- - - selon la maquette</text>
       </svg>
 
       <h3 class="s7-sub" data-anim="up" style="--i:4">Cycle de fonctionnement</h3>
@@ -664,7 +664,7 @@
 <!-- =====================================================================
      09 · MÉCANISMES DE SÉCURISATION  (sombre)
      ===================================================================== -->
-<section class="slide dark" id="s9" data-section="Réalisation" data-title="Mécanismes de sécurisation">
+<section class="slide mauve" id="s9" data-section="Réalisation" data-title="Mécanismes de sécurisation">
   <div class="s9-head">
     <div>
       <span class="kicker" data-anim="up"><span class="num">08</span> Défense en profondeur</span>
@@ -778,7 +778,7 @@
 <!-- =====================================================================
      11 · DÉMONSTRATION  (sombre)
      ===================================================================== -->
-<section class="slide dark" id="s11" data-section="Preuves" data-title="Démonstration pratique">
+<section class="slide mauve" id="s11" data-section="Preuves" data-title="Démonstration pratique">
   <span class="kicker" data-anim="up"><span class="num">10</span> Démonstration en direct</span>
   <h2 class="title" data-anim="up" style="--i:1">Deux scénarios, <span class="hl">une seule règle</span></h2>
 
@@ -861,11 +861,11 @@
 <!-- =====================================================================
      13 · CONCLUSION  (sombre)
      ===================================================================== -->
-<section class="slide dark" id="s13" data-section="Bilan" data-title="Conclusion et questions" data-nofoot>
+<section class="slide mauve" id="s13" data-section="Bilan" data-title="Conclusion et questions" data-nofoot>
   <svg class="s13-bg" viewBox="0 0 900 900" aria-hidden="true">
-    <defs><linearGradient id="g13" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3478F6"/><stop offset="1" stop-color="#45C6D9"/></linearGradient></defs>
-    <g class="anim-spin-slow"><circle cx="450" cy="450" r="400" fill="none" stroke="rgba(255,255,255,.06)" stroke-dasharray="2 12"/></g>
-    <g class="anim-spin-rev"><circle cx="450" cy="450" r="320" fill="none" stroke="rgba(69,198,217,.10)" stroke-dasharray="60 20 6 20"/></g>
+    <defs><linearGradient id="g13" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7BFF"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>
+    <g class="anim-spin-slow"><circle cx="450" cy="450" r="400" fill="none" stroke="rgba(109,69,224,.22)" stroke-dasharray="2 12"/></g>
+    <g class="anim-spin-rev"><circle cx="450" cy="450" r="320" fill="none" stroke="rgba(139,92,246,.20)" stroke-dasharray="60 20 6 20"/></g>
     <path d="M450 170 L650 240 V420 C650 560 565 650 450 690 C335 650 250 560 250 420 V240 Z" fill="rgba(52,120,246,.05)" stroke="url(#g13)" stroke-width="2" opacity=".5" class="draw" style="--len:1500"/>
   </svg>
 
