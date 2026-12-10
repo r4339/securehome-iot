@@ -9,7 +9,8 @@
      data-step="n"                                                 → apparition au n-ième « suivant »
 
    Clavier : → ↓ Espace PageSuivante = suivant · ← ↑ PagePrécédente = précédent
-             Début / Fin · F = plein écran · M ou Échap = menu · E = mode édition · P = PDF
+             Début / Fin · F = plein écran · M ou Échap = menu · E = mode édition · P = PDF · N = notes orales
+   Notes orales : <aside class="notes" data-duree="50 s">…</aside> dans une diapositive (jamais affichées sur la diapositive).
    ============================================================================= */
 (() => {
   "use strict";
@@ -112,6 +113,9 @@
     $("#where-title").textContent = s.dataset.title || "";
     document.body.classList.toggle("on-dark", s.classList.contains("dark"));
     document.querySelectorAll(".menu-sec button").forEach((b) => b.classList.toggle("current", +b.dataset.go === index));
+    const notes = s.querySelector(".notes");
+    $("#notes-body").innerHTML = notes ? notes.innerHTML : "<em>Pas de notes pour cette diapositive.</em>";
+    $("#notes-time").textContent = notes && notes.dataset.duree ? `≈ ${notes.dataset.duree}` : "";
     if (location.hash !== `#${index + 1}`) history.replaceState(null, "", `#${index + 1}`);
   }
 
@@ -146,6 +150,8 @@
   $("#btn-menu").addEventListener("click", () => toggleMenu());
   $("#btn-fs").addEventListener("click", toggleFullscreen);
   $("#btn-print").addEventListener("click", () => window.print());
+  const toggleNotes = () => { document.body.classList.toggle("show-notes"); $("#btn-notes").classList.toggle("on", document.body.classList.contains("show-notes")); };
+  $("#btn-notes").addEventListener("click", toggleNotes);
 
   /* -------------------------------------------------- Clavier */
   document.addEventListener("keydown", (e) => {
@@ -164,6 +170,7 @@
     else if (k === "m" || k === "M") toggleMenu();
     else if (k === "Escape") toggleMenu(false);
     else if (k === "p" || k === "P") window.print();
+    else if (k === "n" || k === "N") toggleNotes();
     else if (/^[1-9]$/.test(k) && menu.classList.contains("open")) { go(+k - 1); toggleMenu(false); }
   });
 

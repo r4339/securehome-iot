@@ -1,6 +1,6 @@
 # Présentation de soutenance — Sécurisation des dispositifs IoT dans un réseau domestique intelligent
 
-Présentation web autonome de 13 diapositives (HTML / CSS / JavaScript, **aucune dépendance**,
+Présentation web autonome de 26 diapositives (HTML / CSS / JavaScript, **aucune dépendance**,
 fonctionne **hors ligne**).
 
 ## Lancer la présentation
@@ -26,13 +26,27 @@ Puis ouvrez <http://localhost:8765> et appuyez sur **F** pour passer en plein é
 | `M` | menu des sections : aller directement à une diapositive |
 | `E` | mode édition (textes, statuts, images) |
 | `P` | export PDF |
+| `N` | notes orales de la diapositive (jamais visibles dans la diapositive ni dans le PDF) |
 | `Début` / `Fin` | première / dernière diapositive |
 
 Une télécommande de présentation (qui envoie `PageSuivante` / `PagePrécédente`) fonctionne aussi.
 Les contrôles se masquent seuls après 2,6 s sans mouvement de souris.
 
-**Diapositives à étapes :** 3 (objectifs), 5 (architecture : commandes → retour → points de contrôle),
-11 (scénario A, puis scénario B) et 12 (perspectives).
+**Diapositives à étapes :** 3, 5, 11-13 (HMAC, rejeu), 16, 17, 21 et la démonstration (24) : les schémas
+se construisent au fil des appuis sur `→`.
+
+## Organisation (26 diapositives)
+
+| Diapositives | Partie |
+|---|---|
+| 1 – 7 | Ouverture, contexte, enjeux, solution, maquette (membres 1 et 2) |
+| 8 – 10 | Interface web : création, authentification et contrôle d'accès, tableau de bord (membre 3, démonstration en direct) |
+| 11 – 14 | Protection des communications : architecture, HMAC-SHA256, anti-rejeu, renforcement — **notes orales ≈ 3 min 30 (touche N)** |
+| 15 – 23 | MQTT et sécurisation IoT : Mosquitto, circulation des données, Node-RED, authentification, ACL, HMAC, anti-rejeu, TLS, tests (membre 4) |
+| 24 – 26 | Démonstration, bilan, conclusion |
+
+Les extraits de code des diapositives 12, 18, 20 et 22 sont tirés du projet et restent modifiables (touche `E`).
+Sur la diapositive 17, déposez la capture du flux Node-RED dans `assets/captures/nodered-flux.png`.
 
 ## Personnaliser sans toucher au code
 
@@ -58,9 +72,7 @@ Le menu (`M`) contient un bouton pour tout réinitialiser.
 | `assets/photos/maquette.jpg` | 7 — photo de la maquette complète |
 | `assets/photos/cablage.jpg` | 7 — détail du câblage |
 | `assets/photos/esp32.jpg` | 7 — ESP32 et breadboard |
-| `assets/captures/connexion.png` | 8 — page de connexion |
-| `assets/captures/dashboard.png` | 8 — tableau de bord |
-| `assets/captures/maison3d.png` | 8 — maison 3D |
+| `assets/captures/nodered-flux.png` | 17 — flux final Node-RED |
 
 **Option B (rapide) :** glissez-déposez une image sur un emplacement, ou cliquez dessus en mode
 édition. L'image reste alors enregistrée dans ce navigateur uniquement.

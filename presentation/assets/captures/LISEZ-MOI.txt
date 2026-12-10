@@ -1,5 +1,4 @@
-Déposez ici les captures d'écran de l'application SecureHome, avec EXACTEMENT ces noms :
-  connexion.png  -> page de connexion (diapositive 8)
-  dashboard.png  -> tableau de bord (diapositive 8)
-  maison3d.png   -> maison 3D interactive (diapositive 8)
+Déposez ici la capture d'écran du flux final Node-RED, avec EXACTEMENT ce nom :
+  nodered-flux.png  -> diapositive 17 (Supervision avec Node-RED)
+L'interface web n'a pas besoin de captures : elle est montrée en démonstration en direct.
 Astuce Windows : Win + Maj + S pour capturer une zone de l'écran.

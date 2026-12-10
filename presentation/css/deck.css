@@ -167,6 +167,20 @@ body.hud-idle { cursor: none; }
 }
 .where b { color: #fff; font-weight: 600; }
 
+/* ---------------------------------------------------------------- Notes orales (touche N) */
+.slide .notes { display: none; }
+.notes-panel {
+  left: 50%; bottom: 74px; width: min(920px, 92vw); max-height: 32vh; overflow: auto; display: none;
+  padding: 16px 20px; border-radius: 16px; color: #EDE7FF; font-size: 15px; line-height: 1.55;
+  background: rgba(24, 16, 52, .88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(139, 92, 246, .35); box-shadow: 0 20px 60px rgba(0, 0, 0, .4); transform: translateX(-50%);
+}
+body.show-notes .notes-panel { display: block; }
+body.hud-idle .hud.notes-panel:not(:hover) { opacity: 1; }
+.notes-head { display: flex; justify-content: space-between; margin-bottom: 6px; font: 600 11px var(--font-body);
+              letter-spacing: .14em; text-transform: uppercase; color: #B9A2F8; }
+.notes-body p { margin: 0 0 6px; }
+
 /* ---------------------------------------------------------------- Menu des sections */
 .menu {
   position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
