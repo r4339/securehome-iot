@@ -1,6 +1,6 @@
 # Présentation de soutenance — Sécurisation des dispositifs IoT dans un réseau domestique intelligent
 
-Présentation web autonome de 26 diapositives (HTML / CSS / JavaScript, **aucune dépendance**,
+Présentation web autonome de 29 diapositives (HTML / CSS / JavaScript, **aucune dépendance**,
 fonctionne **hors ligne**).
 
 ## Lancer la présentation
@@ -32,21 +32,18 @@ Puis ouvrez <http://localhost:8765> et appuyez sur **F** pour passer en plein é
 Une télécommande de présentation (qui envoie `PageSuivante` / `PagePrécédente`) fonctionne aussi.
 Les contrôles se masquent seuls après 2,6 s sans mouvement de souris.
 
-**Diapositives à étapes :** 3, 5, 11-13 (HMAC, rejeu), 16, 17, 21 et la démonstration (24) : les schémas
-se construisent au fil des appuis sur `→`.
+**Diapositives à étapes :** 3, 5, 10 (5 étapes), 14 (vérification), 18 (circulation), 23 (rejeu) et la démonstration :
+les schémas se construisent au fil des appuis sur `→`.
 
-## Organisation (26 diapositives)
+## Organisation (29 diapositives)
 
 | Diapositives | Partie |
 |---|---|
-| 1 – 7 | Ouverture, contexte, enjeux, solution, maquette (membres 1 et 2) |
-| 8 – 10 | Interface web : création, authentification et contrôle d'accès, tableau de bord (membre 3, démonstration en direct) |
-| 11 – 14 | Protection des communications : architecture, HMAC-SHA256, anti-rejeu, renforcement — **notes orales ≈ 3 min 30 (touche N)** |
-| 15 – 23 | MQTT et sécurisation IoT : Mosquitto, circulation des données, Node-RED, authentification, ACL, HMAC, anti-rejeu, TLS, tests (membre 4) |
-| 24 – 26 | Démonstration, bilan, conclusion |
-
-Les extraits de code des diapositives 12, 18, 20 et 22 sont tirés du projet et restent modifiables (touche `E`).
-Sur la diapositive 17, déposez la capture du flux Node-RED dans `assets/captures/nodered-flux.png`.
+| 1 – 6 | Ouverture, contexte, enjeux, solution, matériel (membres 1 et 2) |
+| 7 – 9 | Interface web : création, authentification et contrôle d'accès, tableau de bord reproduit fidèlement (membre 3, démonstration en direct) |
+| 10 – 16 | Sécurité de l'ESP32 en 5 étapes (TLS, HMAC, anti-rejeu, vérification, clavier et alarme) + conclusion et limites — contenu du document « La sécurité du projet SmartHome » ; les « À dire » sont dans les **notes orales (touche N)** |
+| 17 – 26 | Membre 4 : communication MQTT et sécurisation — contenu du PowerPoint, avec ses captures de tests (`assets/captures/m4-*.png`, mots de passe masqués) |
+| 27 – 29 | Démonstration, bilan, conclusion |
 
 ## Personnaliser sans toucher au code
 
@@ -63,19 +60,10 @@ Les modifications sont enregistrées dans le navigateur utilisé. **Faites-les s
 soutenance**, ou reportez-les directement dans `index.html` (chercher `data-edit="etudiant1"`, etc.).
 Le menu (`M`) contient un bouton pour tout réinitialiser.
 
-## Ajouter vos photos et captures
+## Captures d'écran
 
-**Option A (définitive, recommandée) :** copiez vos fichiers avec ces noms exacts.
-
-| Fichier | Diapositive |
-|---|---|
-| `assets/photos/maquette.jpg` | 7 — photo de la maquette complète |
-| `assets/photos/cablage.jpg` | 7 — détail du câblage |
-| `assets/photos/esp32.jpg` | 7 — ESP32 et breadboard |
-| `assets/captures/nodered-flux.png` | 17 — flux final Node-RED |
-
-**Option B (rapide) :** glissez-déposez une image sur un emplacement, ou cliquez dessus en mode
-édition. L'image reste alors enregistrée dans ce navigateur uniquement.
+Les captures des tests du membre 4 sont dans `assets/captures/m4-*.png` (extraites du PowerPoint,
+mots de passe masqués). L'interface web est montrée en démonstration en direct : aucune capture à ajouter.
 
 ## Exporter en PDF
 

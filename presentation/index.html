@@ -495,15 +495,35 @@
           <g fill="#10243A"><rect x="10" y="25" width="14" height="10" rx="2"/><rect x="10" y="50" width="14" height="10" rx="2"/><rect x="10" y="75" width="14" height="10" rx="2"/><rect x="176" y="65" width="14" height="10" rx="2"/><rect x="176" y="40" width="14" height="10" rx="2"/><rect x="176" y="25" width="14" height="10" rx="2"/></g></svg>
         <h3>Fils de connexion</h3><p>Liaisons ESP32 ⇄ composants</p><span class="chip">Mâle / mâle · mâle / femelle</span>
       </article>
-      <article class="hw card hw-more" data-anim="up" style="--i:9">
-        <span class="tag warn">À confirmer sur la maquette</span>
-        <h3>Également pris en charge par le firmware</h3>
-        <ul>
-          <li><svg class="icon"><use href="#i-radar"/></svg>PIR HC-SR501 <span class="mono">GPIO 27</span></li>
-          <li><svg class="icon"><use href="#i-bell"/></svg>Buzzer actif <span class="mono">GPIO 25</span></li>
-          <li><svg class="icon"><use href="#i-keypad"/></svg>Clavier 4×4 <span class="mono">8 GPIO</span></li>
-          <li><svg class="icon"><use href="#i-monitor"/></svg>LCD 16×2 I2C <span class="mono">21 / 22</span></li>
-        </ul>
+      <article class="hw card" data-anim="up" style="--i:9">
+        <svg viewBox="0 0 200 110" class="hw-art"><g class="buzz-waves" fill="none" stroke="#8B5CF6" stroke-width="3" stroke-linecap="round">
+          <path d="M140 30a30 30 0 0 1 0 40"/><path d="M152 20a46 46 0 0 1 0 60"/><path d="M60 30a30 30 0 0 0 0 40"/><path d="M48 20a46 46 0 0 0 0 60"/></g>
+          <circle cx="100" cy="50" r="30" fill="#10243A"/><circle cx="100" cy="50" r="22" fill="none" stroke="#3A4F6E" stroke-width="2"/>
+          <circle cx="100" cy="50" r="5" fill="#3A4F6E"/><text x="100" y="27" text-anchor="middle" font-size="9" fill="#C9D5E3" font-family="Inter">+</text>
+          <path d="M92 80v26M108 80v20" stroke="#8A9BB0" stroke-width="3"/></svg>
+        <h3>Buzzer actif</h3><p>Sirène de l'alarme d'intrusion</p><span class="chip cyan">GPIO 25</span>
+      </article>
+      <article class="hw card" data-anim="up" style="--i:10">
+        <svg viewBox="0 0 200 110" class="hw-art"><rect x="58" y="6" width="84" height="84" rx="6" fill="#10243A"/>
+          <g font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">
+          <g fill="#F7F9FC"><rect x="65" y="13" width="15" height="15" rx="3"/><rect x="84" y="13" width="15" height="15" rx="3"/><rect x="103" y="13" width="15" height="15" rx="3"/>
+          <rect x="65" y="32" width="15" height="15" rx="3"/><rect x="84" y="32" width="15" height="15" rx="3"/><rect x="103" y="32" width="15" height="15" rx="3"/>
+          <rect x="65" y="51" width="15" height="15" rx="3"/><rect x="84" y="51" width="15" height="15" rx="3"/><rect x="103" y="51" width="15" height="15" rx="3"/>
+          <rect x="65" y="70" width="15" height="15" rx="3"/><rect x="84" y="70" width="15" height="15" rx="3"/><rect x="103" y="70" width="15" height="15" rx="3"/></g>
+          <g fill="#3478F6"><rect x="122" y="13" width="15" height="15" rx="3"/><rect x="122" y="32" width="15" height="15" rx="3"/><rect x="122" y="51" width="15" height="15" rx="3"/><rect x="122" y="70" width="15" height="15" rx="3"/></g>
+          <g fill="#10243A" font-size="9"><text x="72.5" y="24">1</text><text x="91.5" y="24">2</text><text x="110.5" y="24">3</text><text x="72.5" y="81">*</text><text x="91.5" y="81">0</text><text x="110.5" y="81">#</text></g>
+          <g fill="#fff" font-size="9"><text x="129.5" y="24">A</text><text x="129.5" y="43">B</text><text x="129.5" y="62">C</text><text x="129.5" y="81">D</text></g></g>
+          <path d="M80 90v16M88 90v16M96 90v16M104 90v16M112 90v16M120 90v16" stroke="#8B5CF6" stroke-width="2.5"/></svg>
+        <h3>Clavier 4×4</h3><p>Saisie du code d'entrée</p><span class="chip cyan">8 GPIO</span>
+      </article>
+      <article class="hw card" data-anim="up" style="--i:11">
+        <svg viewBox="0 0 200 110" class="hw-art"><rect x="14" y="16" width="172" height="70" rx="5" fill="#2E7D5B"/>
+          <rect x="26" y="28" width="148" height="46" rx="3" fill="#1D3A8A"/>
+          <text x="34" y="47" font-family="JetBrains Mono, monospace" font-size="13" fill="#CFE3FF">T:24.6C H:54%</text>
+          <text x="34" y="66" font-family="JetBrains Mono, monospace" font-size="13" fill="#CFE3FF" class="anim-glow">Code: ****</text>
+          <g fill="#C9A227"><circle cx="20" cy="22" r="3"/><circle cx="180" cy="22" r="3"/><circle cx="20" cy="80" r="3"/><circle cx="180" cy="80" r="3"/></g>
+          <path d="M84 86v18M94 86v18M104 86v18M114 86v18" stroke="#8A9BB0" stroke-width="3"/></svg>
+        <h3>Écran LCD 16×2</h3><p>Affichage mesures et saisie</p><span class="chip cyan">I2C · 21 / 22</span>
       </article>
     </div>
 
@@ -513,85 +533,11 @@
         <li><div class="ico"><svg class="icon"><use href="#i-code"/></svg></div><div><b>Arduino IDE</b><span>Firmware ESP32 en C++ · bibliothèque mbedTLS (HMAC)</span></div></li>
         <li><div class="ico cyan"><svg class="icon"><use href="#i-flow"/></svg></div><div><b>Node-RED</b><span>Flux MQTT → API, automatismes</span></div></li>
         <li><div class="ico"><svg class="icon"><use href="#i-monitor"/></svg></div><div><b>Interface Web</b><span>HTML · CSS · JavaScript · Flask (Python) · Three.js</span></div></li>
-        <li><div class="ico cyan"><svg class="icon"><use href="#i-radar"/></svg></div><div><b>Mosquitto (MQTT)</b><span>Broker · configuration TLS et ACL préparée</span></div></li>
+        <li><div class="ico cyan"><svg class="icon"><use href="#i-radar"/></svg></div><div><b>Mosquitto (MQTT)</b><span>Broker · TLS (port 8883) et ACL</span></div></li>
         <li><div class="ico green"><svg class="icon"><use href="#i-flask"/></svg></div><div><b>pytest</b><span>41 tests de sécurité automatisés</span></div></li>
         <li><div class="ico green"><svg class="icon"><use href="#i-terminal"/></svg></div><div><b>Outils de test réseau</b><span data-edit="outils-reseau">curl, outils du navigateur (F12) — à compléter</span></div></li>
       </ul>
     </aside>
-  </div>
-</section>
-
-<!-- =====================================================================
-     07 · RÉALISATION DE LA MAQUETTE  (sombre)
-     ===================================================================== -->
-<section class="slide mauve" id="s7" data-section="Réalisation" data-title="Réalisation de la maquette">
-  <span class="kicker" data-anim="up"><span class="num">06</span> Réalisation</span>
-  <h2 class="title" data-anim="up" style="--i:1">La maquette <span class="hl">intelligente</span></h2>
-
-  <div class="s7-body">
-    <div class="s7-photos" data-anim="left" style="--i:2">
-      <div class="slot s7-main" data-slot="photo-maquette" data-src="assets/photos/maquette.jpg" data-label="Photo de la maquette complète"></div>
-      <div class="s7-small">
-        <div class="slot small" data-slot="photo-cablage" data-src="assets/photos/cablage.jpg" data-label="Détail du câblage"></div>
-        <div class="slot small" data-slot="photo-esp32" data-src="assets/photos/esp32.jpg" data-label="ESP32 et breadboard"></div>
-      </div>
-    </div>
-
-    <div class="s7-right">
-      <!-- Schéma de câblage animé -->
-      <svg class="s7-wiring" viewBox="0 0 740 300" data-anim="zoom" style="--i:3" aria-hidden="true" font-family="Inter, sans-serif">
-        <defs>
-          <path id="w-dht" d="M175 90 H230 V110 H292"/>
-          <path id="w-pir" d="M175 200 H230 V180 H292"/>
-          <path id="w-led1" d="M448 100 H510 V50 H556"/>
-          <path id="w-led2" d="M448 125 H525 V120 H556"/>
-          <path id="w-servo" d="M448 165 H525 V190 H556"/>
-          <path id="w-buzz" d="M448 195 H510 V260 H556"/>
-          <filter id="w-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        <g fill="none" stroke-width="2">
-          <use href="#w-dht" stroke="#45C6D9" class="flow-line"/><use href="#w-pir" stroke="rgba(69,198,217,.45)" stroke-dasharray="4 5"/>
-          <use href="#w-led1" stroke="#3478F6" class="flow-line"/><use href="#w-led2" stroke="#3478F6" class="flow-line"/>
-          <use href="#w-servo" stroke="#3478F6" class="flow-line"/><use href="#w-buzz" stroke="rgba(52,120,246,.5)" stroke-dasharray="4 5"/>
-        </g>
-        <g filter="url(#w-glow)">
-          <circle r="4" fill="#45C6D9"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#w-dht"/></animateMotion></circle>
-          <circle r="4" fill="#5B95FF"><animateMotion dur="1.6s" begin=".3s" repeatCount="indefinite"><mpath href="#w-led1"/></animateMotion></circle>
-          <circle r="4" fill="#5B95FF"><animateMotion dur="1.6s" begin=".9s" repeatCount="indefinite"><mpath href="#w-led2"/></animateMotion></circle>
-          <circle r="4" fill="#5B95FF"><animateMotion dur="1.6s" begin="1.2s" repeatCount="indefinite"><mpath href="#w-servo"/></animateMotion></circle>
-        </g>
-        <!-- Wi-Fi -->
-        <g transform="translate(370 30)" stroke="#45C6D9" fill="none" stroke-width="2" stroke-linecap="round">
-          <path d="M-22 4a32 32 0 0 1 44 0" class="anim-glow"/><path d="M-13 13a19 19 0 0 1 26 0"/><circle cy="22" r="2" fill="#45C6D9"/>
-        </g>
-        <text x="410" y="38" font-size="12" fill="#655A80">Wi-Fi · messages signés</text>
-        <!-- Carte ESP32 -->
-        <rect x="292" y="62" width="156" height="170" rx="12" fill="#13304F" stroke="rgba(69,198,217,.55)" stroke-width="1.5"/>
-        <rect x="318" y="92" width="104" height="86" rx="6" fill="#DCE4EE"/>
-        <text x="370" y="132" text-anchor="middle" font-size="18" font-weight="800" fill="#10243A">ESP32</text>
-        <text x="370" y="152" text-anchor="middle" font-size="11" fill="#5A6B82">firmware</text>
-        <text x="370" y="210" text-anchor="middle" font-size="11" fill="#9DB0C8">vérif. HMAC · anti-rejeu</text>
-        <!-- Composants -->
-        <g font-size="13" font-weight="600" fill="#10243A">
-          <g><rect x="20" y="70" width="155" height="40" rx="10" fill="#FFFFFF" stroke="rgba(31,154,174,.6)"/><text x="36" y="95">DHT11</text><text x="160" y="95" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#157F90">GPIO 4</text></g>
-          <g opacity=".7"><rect x="20" y="180" width="155" height="40" rx="10" fill="rgba(255,255,255,.55)" stroke="rgba(109,69,224,.4)" stroke-dasharray="4 4"/><text x="36" y="205">PIR</text><text x="160" y="205" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#655A80">GPIO 27</text></g>
-          <g><rect x="556" y="30" width="176" height="40" rx="10" fill="#FFFFFF" stroke="rgba(52,120,246,.6)"/><text x="570" y="55">LED salon</text><text x="705" y="55" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#2B66D9" dx="15">GPIO 2</text></g>
-          <g><rect x="556" y="100" width="176" height="40" rx="10" fill="#FFFFFF" stroke="rgba(52,120,246,.6)"/><text x="570" y="125">LED chambre</text><text x="705" y="125" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#2B66D9" dx="15">GPIO 26</text></g>
-          <g><rect x="556" y="170" width="176" height="40" rx="10" fill="#FFFFFF" stroke="rgba(52,120,246,.6)"/><text x="570" y="195">Servo porte</text><text x="705" y="195" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#2B66D9" dx="15">GPIO 18</text></g>
-          <g opacity=".7"><rect x="556" y="240" width="176" height="40" rx="10" fill="rgba(255,255,255,.55)" stroke="rgba(109,69,224,.4)" stroke-dasharray="4 4"/><text x="570" y="265">Buzzer</text><text x="720" y="265" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#655A80">GPIO 25</text></g>
-        </g>
-        <text x="20" y="250" font-size="11" fill="#655A80">Capteurs → ESP32</text>
-        <text x="20" y="266" font-size="11" fill="#655A80">- - - selon la maquette</text>
-      </svg>
-
-      <h3 class="s7-sub" data-anim="up" style="--i:4">Cycle de fonctionnement</h3>
-      <div class="s7-cycle">
-        <div class="cyc" data-anim="up" style="--i:5"><span class="num-badge">1</span><b>Mesurer</b><span>le DHT11 est lu périodiquement</span></div>
-        <div class="cyc" data-anim="up" style="--i:6"><span class="num-badge">2</span><b>Publier</b><span>télémétrie signée envoyée par Wi-Fi</span></div>
-        <div class="cyc" data-anim="up" style="--i:7"><span class="num-badge">3</span><b>Vérifier</b><span>commande reçue : signature, horodatage, nonce</span></div>
-        <div class="cyc" data-anim="up" style="--i:8"><span class="num-badge">4</span><b>Agir et confirmer</b><span>l'actionneur bouge, accusé de réception signé</span></div>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -601,7 +547,7 @@
 <section class="slide light" id="m3a" data-section="Interface web" data-title="Création de l'interface web">
   <div class="x-head">
     <div>
-      <span class="kicker" data-anim="up"><span class="num">07</span> Interface web</span>
+      <span class="kicker" data-anim="up"><span class="num">06</span> Interface web</span>
       <h2 class="title" data-anim="up" style="--i:1">Création de <span class="hl">l'interface web</span></h2>
     </div>
     <span class="chip violet" data-anim="up" style="--i:2"><svg class="icon"><use href="#i-monitor"/></svg>Démonstration en direct</span>
@@ -661,7 +607,7 @@
 </section>
 
 <section class="slide mauve" id="m3b" data-section="Interface web" data-title="Authentification et contrôle d'accès">
-  <span class="kicker" data-anim="up"><span class="num">08</span> Interface web</span>
+  <span class="kicker" data-anim="up"><span class="num">07</span> Interface web</span>
   <h2 class="title" data-anim="up" style="--i:1">Authentification et <span class="hl">contrôle d'accès</span></h2>
 
   <div class="m3b-body">
@@ -696,7 +642,7 @@
 <section class="slide light" id="s8" data-section="Interface web" data-title="Fonctionnement du tableau de bord">
   <div class="x-head">
     <div>
-      <span class="kicker" data-anim="up"><span class="num">09</span> Interface web</span>
+      <span class="kicker" data-anim="up"><span class="num">08</span> Interface web</span>
       <h2 class="title" data-anim="up" style="--i:1">Fonctionnement du <span class="hl">tableau de bord</span></h2>
     </div>
     <span class="chip violet" data-anim="up" style="--i:2"><svg class="icon"><use href="#i-monitor"/></svg>Démonstration en direct</span>
@@ -704,50 +650,62 @@
 
   <div class="s8-body">
     <div class="s8-mock-wrap" data-anim="zoom" style="--i:2">
-      <div class="mock">
-        <div class="mock-bar"><i></i><i></i><i></i>
-          <span class="mock-url"><svg class="icon"><use href="#i-lock"/></svg>https://securehome/dashboard</span>
-        </div>
-        <div class="mock-body">
-          <aside class="mock-side">
-            <div class="mock-logo"><svg class="icon"><use href="#i-shield-check"/></svg>SecureHome</div>
-            <span class="on"><svg class="icon"><use href="#i-grid"/></svg>Tableau de bord</span>
-            <span><svg class="icon"><use href="#i-cpu"/></svg>Dispositifs</span>
-            <span><svg class="icon"><use href="#i-cube"/></svg>Maison 3D</span>
-            <span><svg class="icon"><use href="#i-shield"/></svg>Sécurité</span>
-            <span><svg class="icon"><use href="#i-log"/></svg>Journaux</span>
-            <span><svg class="icon"><use href="#i-users"/></svg>Utilisateurs</span>
-          </aside>
-          <div class="mock-main">
-            <div class="mock-head"><b>Tableau de bord</b><span class="mock-sim">DONNÉES SIMULÉES</span><span class="mock-user"><svg class="icon"><use href="#i-user"/></svg>utilisateur</span></div>
-            <div class="mock-grid">
-              <div class="m-card m-temp"><span>Température · DHT11</span><b>23,5<small> °C</small></b>
-                <svg viewBox="0 0 200 50" preserveAspectRatio="none"><path d="M0 38 C20 34 30 30 50 32 S80 20 100 24 S140 12 160 18 S190 10 200 12" fill="none" stroke="#45C6D9" stroke-width="2.5" class="draw" style="--len:260;--i:6"/><path d="M0 38 C20 34 30 30 50 32 S80 20 100 24 S140 12 160 18 S190 10 200 12 V50 H0Z" fill="rgba(69,198,217,.12)"/></svg></div>
-              <div class="m-card"><span>Humidité</span><b>48<small> %</small></b><em class="ok">● capteur en ligne</em></div>
-              <div class="m-card"><span>ESP32</span><b class="sm">En ligne</b><em class="ok">● dernier battement : 2 s</em></div>
-              <div class="m-card m-dev"><span>LED salon</span><div class="toggle on"><i></i></div><em class="ok">confirmé par l'ESP32 (ACK)</em></div>
-              <div class="m-card m-dev"><span>Porte d'entrée</span><b class="sm">Fermée</b><em><svg class="icon"><use href="#i-lock"/></svg> réservé à l'administrateur</em></div>
-              <div class="m-card m-log"><span>Derniers événements</span>
-                <div><i class="g"></i>utilisateur · LED salon ON · <b>autorisé</b></div>
-                <div><i class="r"></i>anonyme · LED salon · <b>refusé 401</b></div>
-                <div><i class="r"></i>utilisateur · porte · <b>refusé 403</b></div>
-              </div>
+      <div class="dash">
+        <aside class="d-side">
+          <div class="d-brand"><span class="d-logo"><svg class="icon"><use href="#i-home"/></svg></span><div><b>SecureHome</b><small>IOT SECURITY HUB</small></div></div>
+          <span class="d-sec">Supervision</span>
+          <span class="d-nav"><svg class="icon"><use href="#i-user"/></svg>Mon espace</span>
+          <span class="d-nav on"><svg class="icon"><use href="#i-grid"/></svg>Tableau de bord</span>
+          <span class="d-nav"><svg class="icon"><use href="#i-cpu"/></svg>Dispositifs IoT</span>
+          <span class="d-nav"><svg class="icon"><use href="#i-cube"/></svg>Maison 3D</span>
+          <span class="d-sec">Cybersécurité</span>
+          <span class="d-nav off"><svg class="icon"><use href="#i-shield"/></svg>Centre de sécurité<svg class="icon"><use href="#i-lock"/></svg></span>
+          <span class="d-nav"><svg class="icon"><use href="#i-log"/></svg>Journal d'activité</span>
+          <span class="d-sec">Administration</span>
+          <span class="d-nav off"><svg class="icon"><use href="#i-users"/></svg>Comptes<svg class="icon"><use href="#i-lock"/></svg></span>
+          <div class="d-gw"><div><span>Passerelle</span><i>9/9 en ligne</i></div><small>Liaison · Simulation (ESP32 virtuel)</small></div>
+        </aside>
+        <div class="d-main">
+          <header class="d-top">
+            <div><b>Tableau de bord</b><small>Vue d'ensemble de la maison connectée et de sa sécurité</small></div>
+            <span class="d-sim">● DONNÉES SIMULÉES</span>
+            <span class="d-ib"><svg class="icon"><use href="#i-radar"/></svg></span><span class="d-ib"><svg class="icon"><use href="#i-activity"/></svg></span><span class="d-ib"><svg class="icon"><use href="#i-bell"/></svg></span>
+            <span class="d-user"><i>US</i><div><b>Utilisateur Standard</b><small>Utilisateur standard</small></div></span>
+          </header>
+          <div class="d-kpis"><div class="d-kpi k-blue"><span class="d-ki"><svg class="icon"><use href="#i-cpu"/></svg></span><small>Dispositifs IoT</small><b class="">9<i></i></b><em>Inventaire ESP32</em></div><div class="d-kpi k-green"><span class="d-ki"><svg class="icon"><use href="#i-wifi"/></svg></span><small>Connectés (confirmés)</small><b class="">9<i>/9</i></b><em>heartbeat &lt; 30 s</em></div><div class="d-kpi k-teal"><span class="d-ki"><svg class="icon"><use href="#i-shield-check"/></svg></span><small>État de sécurité</small><b class="ok">Sécurisé<i></i></b><em>Score 100/100</em></div><div class="d-kpi k-amber"><span class="d-ki"><svg class="icon"><use href="#i-thermo"/></svg></span><small>Température</small><b class="">23.3<i>°C</i></b><em>DHT11 · Salon</em></div><div class="d-kpi k-cyan"><span class="d-ki"><svg class="icon"><use href="#i-activity"/></svg></span><small>Humidité</small><b class="">55.3<i>%</i></b><em>DHT11 · Salon</em></div><div class="d-kpi k-red"><span class="d-ki"><svg class="icon"><use href="#i-alert"/></svg></span><small>Alertes de sécurité</small><b class="">0<i></i></b><em>Non traitées · 24 h</em></div></div>
+          <div class="d-row">
+            <div class="d-card d-chart">
+              <header><span><svg class="icon"><use href="#i-chart"/></svg><b>Température &amp; humidité</b></span><span class="d-tabs"><i>15 min</i><i class="on">1 h</i><i>6 h</i><i>24 h</i></span></header>
+              <svg viewBox="0 0 400 120" preserveAspectRatio="none">
+                <g stroke="rgba(120,150,255,.10)"><path d="M0 20H400M0 50H400M0 80H400M0 110H400"/></g>
+                <path d="M0 62 C40 58 60 55 100 57 S160 50 200 52 S280 48 320 46 S380 44 400 45 V120 H0Z" fill="rgba(34,211,238,.12)"/>
+                <path d="M0 62 C40 58 60 55 100 57 S160 50 200 52 S280 48 320 46 S380 44 400 45" fill="none" stroke="#22D3EE" stroke-width="2" class="draw" style="--len:420;--i:6"/>
+                <path d="M0 82 C40 80 70 79 110 78 S170 74 210 72 S290 70 330 66 S380 65 400 64" fill="none" stroke="#F5B841" stroke-width="2" class="draw" style="--len:420;--i:7"/>
+              </svg>
+              <div class="d-leg"><span><i style="background:#F5B841"></i>Température (°C)</span><span><i style="background:#22D3EE"></i>Humidité (%)</span></div>
+            </div>
+            <div class="d-card d-act">
+              <header><span><svg class="icon"><use href="#i-activity"/></svg><b>Dernière activité</b></span><small>Journal →</small></header>
+              <div class="d-ev"><small>DERNIER ÉVÉNEMENT · IL Y A 1 MIN</small><b>Connexion réussie (utilisateur)</b>
+                <span><svg class="icon"><use href="#i-user"/></svg>user@securehome.local <i>Normal</i></span></div>
             </div>
           </div>
+          <div class="d-card d-devs"><header><span><svg class="icon"><use href="#i-layers"/></svg><b>État des dispositifs</b></span><span class="d-pilot">Piloter →</span></header>
+            <div class="d-devgrid"><div class="d-dev"><div><svg class="icon"><use href="#i-bulb"/></svg><span class="d-on">En ligne</span></div><b>LED d'éclairage</b><small>Éteinte</small></div><div class="d-dev"><div><svg class="icon"><use href="#i-bulb"/></svg><span class="d-on">En ligne</span></div><b>LED chambre</b><small>Éteinte</small></div><div class="d-dev"><div><svg class="icon"><use href="#i-door"/></svg><span class="d-on">En ligne</span></div><b>Porte intelligente</b><small>Fermée</small></div><div class="d-dev"><div><svg class="icon"><use href="#i-thermo"/></svg><span class="d-on">En ligne</span></div><b>Capteur DHT11</b><small>23.3 °C · 55 %</small></div><div class="d-dev"><div><svg class="icon"><use href="#i-bell"/></svg><span class="d-on">En ligne</span></div><b>Buzzer d'alarme</b><small>Armé</small></div><div class="d-dev"><div><svg class="icon"><use href="#i-keypad"/></svg><span class="d-on">En ligne</span></div><b>Clavier à code</b><small>—</small></div></div></div>
         </div>
-        <span class="mark" style="left:14px;top:52px">1</span>
-        <span class="mark" style="left:360px;top:96px">2</span>
-        <span class="mark" style="left:790px;top:220px">3</span>
-        <span class="mark" style="left:570px;top:220px">4</span>
-        <span class="mark" style="left:360px;top:220px">5</span>
+        <span class="mark" style="left:56px;top:120px">1</span>
+        <span class="mark" style="left:206px;top:58px">2</span>
+        <span class="mark" style="left:206px;top:178px">3</span>
+        <span class="mark" style="left:206px;top:372px">4</span>
+        <span class="mark" style="left:56px;top:430px">5</span>
       </div>
-      <span class="s8-illus tag warn">Maquette illustrative — valeurs fictives</span>
       <div class="s8-legend">
         <span><i>1</i>Menu selon le rôle</span>
-        <span><i>2</i>Mesures du DHT11</span>
-        <span><i>3</i>État des équipements</span>
-        <span><i>4</i>Commandes ON / OFF</span>
-        <span><i>5</i>Présence de l'ESP32</span>
+        <span><i>2</i>Indicateurs clés</span>
+        <span><i>3</i>Graphique DHT11</span>
+        <span><i>4</i>État des dispositifs</span>
+        <span><i>5</i>Passerelle ESP32</span>
+        <span class="tag warn">Reproduction de l'interface — valeurs de démonstration</span>
       </div>
     </div>
 
@@ -781,553 +739,433 @@
 </section>
 
 <!-- =====================================================================
-     PROTECTION DES COMMUNICATIONS (4 diapositives · notes orales 3 min 30)
+     SÉCURITÉ DE L'ESP32 EN 5 ÉTAPES (contenu du document « La sécurité du projet SmartHome »)
+     Les « À dire » du document sont dans les notes orales (touche N).
      ===================================================================== -->
-<section class="slide mauve" id="pc1" data-section="Protection des communications" data-title="Architecture des communications sécurisées">
-  <span class="kicker" data-anim="up"><span class="num">10</span> Protection des communications</span>
-  <h2 class="title" data-anim="up" style="--i:1">Architecture des communications <span class="hl">sécurisées</span></h2>
+<section class="slide mauve" id="e0" data-section="Sécurité de l'ESP32" data-title="La sécurité en 5 étapes">
+  <span class="kicker" data-anim="up"><span class="num">09</span> Sécurité de l'ESP32</span>
+  <h2 class="title" data-anim="up" style="--i:1">La sécurité du projet <span class="hl">en 5 étapes</span></h2>
 
-  <div class="arch2">
-    <svg class="x-lines" viewBox="0 0 1408 380" aria-hidden="true">
-      <defs>
-        <path id="pc-a" d="M220 166 H396"/><path id="pc-b" d="M616 166 H792"/><path id="pc-c" d="M1012 166 H1188"/>
-        <path id="pc-d" d="M902 216 V278"/>
-        <filter id="pc-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      </defs>
-      <g fill="none" stroke-width="3">
-        <use href="#pc-a" stroke="#46B881" class="flow-line"/>
-        <use href="#pc-b" stroke="#3478F6" class="flow-line"/>
-        <use href="#pc-c" stroke="#3478F6" class="flow-line"/>
-        <use href="#pc-d" stroke="#1F9AAE" class="flow-line"/>
-      </g>
-      <path d="M506 116 C 520 20, 1284 20, 1298 116" fill="none" stroke="#8B5CF6" stroke-width="2.5" stroke-dasharray="7 6" class="draw" style="--len:900;--i:4"/>
-      <g filter="url(#pc-glow)">
-        <circle r="6" fill="#46B881"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#pc-a"/></animateMotion></circle>
-        <circle r="6" fill="#3478F6"><animateMotion dur="1.8s" begin=".4s" repeatCount="indefinite"><mpath href="#pc-b"/></animateMotion></circle>
-        <circle r="6" fill="#3478F6"><animateMotion dur="1.8s" begin=".8s" repeatCount="indefinite"><mpath href="#pc-c"/></animateMotion></circle>
-        <circle r="6" fill="#1F9AAE"><animateMotion dur="1.6s" begin=".2s" repeatCount="indefinite"><mpath href="#pc-d"/></animateMotion></circle>
-      </g>
-    </svg>
-    <div class="fnode n-web" data-anim="up" style="--i:2"><svg class="icon"><use href="#i-monitor"/></svg><b>SecureHome</b><small>interface web (navigateur)</small></div>
-    <div class="fnode n-flask hub" data-anim="up" style="--i:3"><svg class="icon"><use href="#i-server"/></svg><b>Flask</b><small>serveur, signe les commandes</small></div>
-    <div class="fnode n-mq" data-anim="up" style="--i:4"><svg class="icon"><use href="#i-radar"/></svg><b>Mosquitto</b><small>broker MQTT</small></div>
-    <div class="fnode n-esp hub" data-anim="up" style="--i:5"><svg class="icon"><use href="#i-cpu"/></svg><b>ESP32</b><small>vérifie chaque commande</small></div>
-    <div class="fnode n-nr" data-anim="up" style="--i:6"><svg class="icon"><use href="#i-flow"/></svg><b>Node-RED</b><small>supervision, lecture seule</small></div>
-    <span class="lbl https" style="left:308px;top:184px"><svg class="icon"><use href="#i-lock"/></svg>HTTPS</span>
-    <span class="lbl tls" style="left:704px;top:184px"><svg class="icon"><use href="#i-lock"/></svg>MQTT + TLS</span>
-    <span class="lbl tls" style="left:1100px;top:184px"><svg class="icon"><use href="#i-lock"/></svg>MQTT + TLS</span>
-    <span class="lbl hmac" style="left:902px;top:22px"><svg class="icon"><use href="#i-hash"/></svg>Signature HMAC-SHA256 · de Flask à l'ESP32</span>
+  <div class="e0-story">
+    <div class="actor" data-anim="left" style="--i:2"><div class="ico violet"><svg class="icon"><use href="#i-user"/></svg></div><b>Flask</b><span>le propriétaire</span></div>
+    <div class="order" data-anim="zoom" style="--i:3"><span>« ouvre la porte »</span><div class="track"><i class="pkt"></i></div></div>
+    <div class="actor" data-anim="right" style="--i:2"><div class="ico green"><svg class="icon"><use href="#i-home"/></svg></div><b>ESP32</b><span>la maison</span></div>
+    <div class="pirate" data-anim="up" style="--i:4"><svg class="icon"><use href="#i-user-x"/></svg><span>Et si l'ordre venait d'un <b>pirate</b> ?</span></div>
   </div>
+  <p class="e0-q" data-anim="up" style="--i:4">Comment être sûr qu'un ordre vient bien du propriétaire ? <b>5 étapes, chacune corrige la limite de la précédente.</b></p>
 
-  <div class="obj">
-    <div class="x-card" data-anim="up" style="--i:6"><div class="ico violet"><svg class="icon"><use href="#i-eye"/></svg></div>
-      <div><h3>Confidentialité</h3><p>Chiffrement TLS : le trafic intercepté est illisible.</p></div><span class="lett">C</span></div>
-    <div class="x-card" data-anim="up" style="--i:7"><div class="ico"><svg class="icon"><use href="#i-hash"/></svg></div>
-      <div><h3>Intégrité</h3><p>Toute modification d'une commande casse sa signature.</p></div><span class="lett">I</span></div>
-    <div class="x-card" data-anim="up" style="--i:8"><div class="ico green"><svg class="icon"><use href="#i-key"/></svg></div>
-      <div><h3>Authenticité</h3><p>Seul le détenteur de la clé secrète peut signer.</p></div><span class="lett">A</span></div>
+  <div class="ladder5">
+    <div class="rung" data-step="1" style="--i:0"><span class="num-badge">1</span><b>TLS</b><span>Le chemin est-il protégé ?</span></div>
+    <div class="rung" data-step="1" style="--i:1"><span class="num-badge">2</span><b>HMAC</b><span>Le message vient-il vraiment du propriétaire ?</span></div>
+    <div class="rung" data-step="1" style="--i:2"><span class="num-badge">3</span><b>Anti-rejeu</b><span>Ce message est-il récent et jamais utilisé ?</span></div>
+    <div class="rung" data-step="1" style="--i:3"><span class="num-badge">4</span><b>Vérification</b><span>Cette commande est-elle valide et permise ?</span></div>
+    <div class="rung" data-step="1" style="--i:4"><span class="num-badge">5</span><b>Clavier et alarme</b><span>Et si quelqu'un devine le code ?</span></div>
   </div>
-
-  <aside class="notes" data-duree="50 s">
-    <p>Cette partie montre comment nous protégeons les échanges entre l'interface, le serveur et la maquette.</p>
-    <p>L'utilisateur parle au serveur Flask en HTTPS. Flask transmet les commandes au broker Mosquitto, qui les relaie à l'ESP32 ; ces liaisons MQTT sont chiffrées par TLS. Node-RED, lui, écoute seulement, pour la supervision.</p>
-    <p>Par-dessus ce chiffrement, chaque commande porte une signature HMAC-SHA256 calculée par Flask et vérifiée par l'ESP32 : même le broker ne peut pas la modifier sans être détecté.</p>
-    <p>Trois objectifs : confidentialité grâce au chiffrement, intégrité et authenticité grâce à la signature.</p>
+  <aside class="notes" data-duree="40 s">
+    <p>L'ESP32 est une maison. Le serveur Flask est le propriétaire qui envoie des ordres à distance, par exemple « ouvre la porte ».</p>
+    <p>La question de la sécurité : comment être sûr qu'un ordre vient bien du propriétaire et pas d'un pirate ? La réponse tient en 5 étapes, chacune corrigeant la limite de la précédente.</p>
   </aside>
 </section>
 
-<section class="slide light" id="pc2" data-section="Protection des communications" data-title="Intégrité et authenticité : HMAC-SHA256">
-  <div class="x-head">
-    <div>
-      <span class="kicker" data-anim="up"><span class="num">11</span> Protection des communications</span>
-      <h2 class="title" data-anim="up" style="--i:1">Intégrité et authenticité : <span class="hl">HMAC-SHA256</span></h2>
-    </div>
-    <span class="x-illus" data-anim="up" style="--i:2"><svg class="icon"><use href="#i-alert"/></svg>Illustration du fonctionnement attendu</span>
+<section class="slide light" id="e1" data-section="Sécurité de l'ESP32" data-title="Étape 1 : sécuriser le chemin (TLS)">
+  <div class="e-head">
+    <div><span class="kicker" data-anim="up"><span class="num">10</span> Étape 1 / 5</span>
+      <h2 class="title" data-anim="up" style="--i:1">Sécuriser <span class="hl">le chemin (TLS)</span></h2></div>
+    <span class="e-q" data-anim="up" style="--i:2">Le chemin est-il protégé ?</span>
   </div>
-
-  <div class="formula" data-anim="zoom" style="--i:2">
-    <span class="fs">signature</span> = <span class="ff">HMAC-SHA256</span>( <span class="fk">clé secrète</span> , <span class="fm">message</span> )
-    <small>clé partagée uniquement entre Flask et l'ESP32</small>
-  </div>
-
-  <div class="lanes">
-    <div class="lane good" data-step="1">
-      <div class="side"><div class="ico violet"><svg class="icon"><use href="#i-server"/></svg></div><div><b>Flask signe</b><code>action = "on" → sig 3b1f…</code></div></div>
-      <div class="mid"><span class="msg">{"action":"on", …, "sig":"3b1f…"}</span><div class="track"><i class="pkt"></i></div></div>
-      <div class="res"><svg class="icon"><use href="#i-check"/></svg><div><b>Commande authentique</b><br>signature recalculée identique → exécutée</div></div>
+  <div class="e-body">
+    <div class="e-left">
+      <div class="x-card e-idea" data-anim="up" style="--i:2"><div class="ico violet"><svg class="icon"><use href="#i-lock"/></svg></div>
+        <p>Les messages passent par le serveur <b>Mosquitto</b>. On <b>chiffre</b> ce trajet pour qu'un espion ne puisse rien lire.</p></div>
+      <div class="codebox" data-anim="up" style="--i:3"><div class="cb-h"><span>sketch ESP32</span><span>Arduino</span></div>
+<pre data-edit="pdf-code-1"><span class="k">const int</span> mqtt_port = <span class="n">8883</span>;        <span class="c">// port MQTT chiffré</span>
+espClient.<span class="f">setCACert</span>(ca_cert);      <span class="c">// vérifie l'identité du serveur</span>
+client.<span class="f">connect</span>(<span class="s">"ESP32-SmartHome"</span>, mqtt_user, mqtt_password);</pre></div>
+      <div class="e-keys" data-anim="up" style="--i:4"><span class="chip violet">Port 8883 = connexion chiffrée</span><span class="chip">Certificat = vrai serveur</span><span class="chip">Identifiant + mot de passe</span></div>
+      <div class="e-limit" data-anim="up" style="--i:5"><b>Limite</b> le chemin est protégé, mais rien ne prouve encore que le message vient du propriétaire <span>→ étape 2</span></div>
     </div>
-    <div class="lane bad" data-step="2">
-      <div class="side"><div class="ico violet"><svg class="icon"><use href="#i-server"/></svg></div><div><b>Flask signe</b><code>action = "on" → sig 3b1f…</code></div></div>
-      <div class="mid"><span class="attacker"><svg class="icon"><use href="#i-user-x"/></svg>attaquant : modifie l'action</span>
-        <span class="msg">{"action":<del>"on"</del> <ins>"open"</ins>, …, "sig":"3b1f…"}</span><div class="track"><i class="pkt"></i></div></div>
-      <div class="res"><svg class="icon"><use href="#i-x"/></svg><div><b>Commande falsifiée</b><br>sans la clé, impossible de refaire la signature → rejetée</div></div>
+    <div class="refs" data-anim="right" style="--i:3">
+      <div class="rr rh"><span>Ce que vous montrez</span><span>Lignes ≈</span><span>Ctrl+F</span></div>
+      <div class="rr"><span>Port chiffré 8883</span><span>19</span><code>mqtt_port</code></div>
+      <div class="rr"><span>Certificat de l'autorité</span><span>23 à 43</span><code>ca_cert</code></div>
+      <div class="rr"><span>Le certificat est donné à l'ESP32</span><span>712 à 717</span><code>setCACert</code></div>
+      <div class="rr"><span>Connexion avec identifiant et mot de passe</span><span>673</span><code>client.connect</code></div>
     </div>
   </div>
+  <aside class="notes" data-duree="35 s">
+    <p>Le port 8883 veut dire « connexion chiffrée ». Le certificat permet à l'ESP32 de vérifier qu'il parle au vrai serveur et pas à un faux.</p>
+    <p>Limite : le chemin est protégé, mais rien ne prouve encore que le message vient du propriétaire. D'où l'étape 2.</p>
+  </aside>
+</section>
 
-  <div class="codes2" data-step="3">
-    <div class="codebox"><div class="cb-h"><span>securehome/security.py</span><span>Python · signature</span></div>
-<pre data-edit="code-py-sign"><span class="k">def</span> <span class="f">sign_payload</span>(payload, key):
-    payload.setdefault(<span class="s">"ts"</span>, int(time.time()))
-    payload.setdefault(<span class="s">"nonce"</span>, secrets.token_hex(<span class="n">8</span>))
-    payload[<span class="s">"sig"</span>] = hmac.new(key.encode(), _canonical(payload),
-                              hashlib.sha256).hexdigest()</pre></div>
-    <div class="codebox"><div class="cb-h"><span>securehome_esp32.ino</span><span>Arduino · vérification</span></div>
-<pre data-edit="code-ino-verify"><span class="c">// message canonique reconstruit, puis comparaison à temps constant</span>
-<span class="k">if</span> (!<span class="f">safeEquals</span>(<span class="f">hmacHex</span>(c), String(sig))) {
-  Serial.println(<span class="s">"[SEC] signature invalide → rejet"</span>);
-  <span class="k">return</span>;
+<section class="slide mauve" id="e2" data-section="Sécurité de l'ESP32" data-title="Étape 2 : signer chaque message (HMAC)">
+  <div class="e-head">
+    <div><span class="kicker" data-anim="up"><span class="num">11</span> Étape 2 / 5</span>
+      <h2 class="title" data-anim="up" style="--i:1">Signer chaque message <span class="hl">(HMAC)</span></h2></div>
+    <span class="e-q" data-anim="up" style="--i:2">Le message vient-il vraiment du propriétaire ?</span>
+  </div>
+  <div class="e-body">
+    <div class="e-left">
+      <div class="x-card e-idea" data-anim="up" style="--i:2"><div class="ico violet"><svg class="icon"><use href="#i-edit"/></svg></div>
+        <p>Comme une <b>signature sur un chèque</b>. L'ESP32 et Flask partagent un secret (<code>HMAC_KEY</code>, rangé dans <code>secrets.h</code>). Avec ce secret, on calcule une signature pour chaque message.</p></div>
+      <div class="formula" data-anim="zoom" style="--i:3"><span class="fs">sig</span> = <span class="ff">HMAC-SHA256</span>(<span class="fk">HMAC_KEY</span>, <span class="fm">message</span>)</div>
+      <div class="codebox" data-anim="up" style="--i:4"><div class="cb-h"><span>sketch ESP32</span><span>Arduino</span></div>
+<pre data-edit="pdf-code-2">String sig = <span class="f">signature</span>(body);   <span class="c">// calcule la signature du message</span>
+d[<span class="s">"sig"</span>] = sig;                 <span class="c">// la colle dans le message avant l'envoi</span></pre></div>
+      <div class="e-limit" data-anim="up" style="--i:5"><b>Limite</b> un pirate peut copier un vrai message signé et le renvoyer plus tard <span>→ étape 3</span></div>
+    </div>
+    <div class="refs" data-anim="right" style="--i:3">
+      <div class="rr rh"><span>Ce que vous montrez</span><span>Lignes ≈</span><span>Ctrl+F</span></div>
+      <div class="rr"><span>Transformer les octets en texte lisible</span><span>207 à 211</span><code>String hexBytes</code></div>
+      <div class="rr hl"><span><b>Calcul de la signature</b></span><span>212 à 284</span><code>String signature</code></div>
+      <div class="rr"><span>Préparation de la clé, ipad / opad</span><span>226 à 242</span><code>ipad[i]</code></div>
+      <div class="rr"><span>1er puis 2e calcul SHA-256</span><span>249 à 277</span><code>mbedtls_md_starts</code></div>
+      <div class="rr hl"><span><b>Envoi d'un message signé</b></span><span>286 à 293</span><code>bool envoyerSigne</code></div>
+    </div>
+  </div>
+  <aside class="notes" data-duree="40 s">
+    <p>C'est comme une signature sur un chèque : l'ESP32 et Flask partagent un secret, la clé HMAC, rangée dans secrets.h.</p>
+    <p>Celui qui reçoit refait le même calcul. Si les deux signatures sont identiques, le message est authentique et n'a pas été modifié. Sans le secret, un pirate ne peut pas fabriquer une bonne signature.</p>
+    <p>Limite : un pirate peut copier un vrai message signé et le renvoyer plus tard. D'où l'étape 3.</p>
+  </aside>
+</section>
+
+<section class="slide light" id="e3" data-section="Sécurité de l'ESP32" data-title="Étape 3 : empêcher la réutilisation (anti-rejeu)">
+  <div class="e-head">
+    <div><span class="kicker" data-anim="up"><span class="num">12</span> Étape 3 / 5</span>
+      <h2 class="title" data-anim="up" style="--i:1">Empêcher la réutilisation <span class="hl">(anti-rejeu)</span></h2></div>
+    <span class="e-q" data-anim="up" style="--i:2">Ce message est-il récent et jamais utilisé ?</span>
+  </div>
+  <div class="e-body">
+    <div class="e-left">
+      <div class="x-card e-idea" data-anim="up" style="--i:2"><div class="ico violet"><svg class="icon"><use href="#i-clock"/></svg></div>
+        <p>On ajoute dans chaque message une <b>heure</b> et un <b>numéro unique</b>, comme un <b>ticket de cinéma</b> utilisable une seule fois.</p></div>
+      <div class="codebox" data-anim="up" style="--i:3"><div class="cb-h"><span>sketch ESP32</span><span>Arduino</span></div>
+<pre data-edit="pdf-code-3">d[<span class="s">"ts"</span>] = (int64_t)<span class="f">time</span>(nullptr);   <span class="c">// l'heure d'envoi</span>
+d[<span class="s">"nonce"</span>] = <span class="f">nonceNeuf</span>();            <span class="c">// numéro unique aléatoire</span></pre></div>
+      <div class="e-trio" data-anim="up" style="--i:4">
+        <div><b>60 s</b><span>au-delà, message refusé</span></div>
+        <div><b>64</b><span>numéros déjà vus mémorisés</span></div>
+        <div><b>NTP</b><span>sans l'heure, aucun message signé</span></div>
+      </div>
+    </div>
+    <div class="refs" data-anim="right" style="--i:3">
+      <div class="rr rh"><span>Ce que vous montrez</span><span>Lignes ≈</span><span>Ctrl+F</span></div>
+      <div class="rr"><span>Vérifier que l'heure est synchronisée</span><span>285</span><code>bool heureOK</code></div>
+      <div class="rr"><span>Fabriquer un numéro unique aléatoire</span><span>294</span><code>String nonceNeuf</code></div>
+      <div class="rr"><span>Mémoire de 64 numéros déjà vus</span><span>205 à 206</span><code>ReplayEntry</code></div>
+      <div class="rr hl"><span><b>Refuser un numéro déjà utilisé</b></span><span>321 à 329</span><code>bool accepterNonce</code></div>
+      <div class="rr"><span>Synchronisation de l'heure (NTP)</span><span>718 à 722</span><code>configTime</code></div>
+    </div>
+  </div>
+  <aside class="notes" data-duree="40 s">
+    <p>On ajoute dans chaque message une heure et un numéro unique, comme un ticket de cinéma utilisable une seule fois.</p>
+    <p>Un message de plus de 60 secondes est refusé, et un numéro déjà vu aussi. L'ESP32 n'a pas d'horloge : tant qu'il n'a pas l'heure d'Internet, par NTP, il n'envoie et n'accepte aucun message signé.</p>
+  </aside>
+</section>
+
+<section class="slide mauve" id="e4" data-section="Sécurité de l'ESP32" data-title="Étape 4 : tout vérifier avant d'obéir">
+  <div class="e-head">
+    <div><span class="kicker" data-anim="up"><span class="num">13</span> Étape 4 / 5</span>
+      <h2 class="title" data-anim="up" style="--i:1">Tout vérifier <span class="hl">avant d'obéir</span></h2></div>
+    <span class="e-q" data-anim="up" style="--i:2">Cette commande est-elle valide et permise ?</span>
+  </div>
+  <p class="e4-lead" data-anim="up" style="--i:2"><svg class="icon"><use href="#i-shield"/></svg>L'ESP32 est <b>méfiant</b>, comme un vigile : au moindre problème, <b>refus</b>.</p>
+  <div class="e4-pipe">
+    <div class="chk" data-step="1" style="--i:0"><span class="num-badge">1</span><b>Format</b><span>7 champs exactement</span><code>d.size()!=7</code></div>
+    <div class="chk" data-step="1" style="--i:1"><span class="num-badge">2</span><b>Topic et âge</b><span>moins de 60 s</span><code>llabs</code></div>
+    <div class="chk" data-step="1" style="--i:2"><span class="num-badge">3</span><b>Signature correcte ?</b><span>64 caractères comparés</span><code>unsigned char diff</code></div>
+    <div class="chk" data-step="1" style="--i:3"><span class="num-badge">4</span><b>Numéro jamais vu ?</b><span>anti-rejeu</span><code>accepterNonce(n,ts)</code></div>
+    <div class="chk" data-step="1" style="--i:4"><span class="num-badge">5</span><b>Appareil autorisé ?</b><span>LED, buzzer, porte</span><code>dev!="led"</code></div>
+    <div class="chk ok" data-step="2"><svg class="icon"><use href="#i-check"/></svg><b>Exécution</b><span>puis confirmation signée (ACK)</span><code>securehome/ack/</code></div>
+  </div>
+  <div class="e4-low">
+    <div class="codebox" data-step="2" style="--i:1"><div class="cb-h"><span>void commandeSignee — lignes ≈ 330 à 367</span><span>Arduino</span></div>
+<pre data-edit="pdf-code-4"><span class="k">unsigned char</span> diff = <span class="n">0</span>;
+<span class="k">for</span> (<span class="k">int</span> i = <span class="n">0</span>; i &lt; <span class="n">64</span>; i++) diff |= sig[i] ^ expected[i];
+<span class="k">if</span> (diff || !<span class="f">accepterNonce</span>(n, ts)) { <span class="k">return</span>; }  <span class="c">// signature fausse ou nonce déjà vu</span></pre></div>
+    <div class="refs small" data-step="2" style="--i:2">
+      <div class="rr rh"><span>Ce que vous montrez</span><span>Lignes ≈</span><span>Ctrl+F</span></div>
+      <div class="rr"><span>Réception du message MQTT</span><span>645 à 662</span><code>void callback</code></div>
+      <div class="rr"><span>Abonnement uniquement aux commandes</span><span>678</span><code>client.subscribe</code></div>
+      <div class="rr"><span>Exécution (LED, buzzer, porte)</span><span>345 à 360</span><code>commanderPorte(action</code></div>
+      <div class="rr"><span>Confirmation signée (ACK)</span><span>361 à 365</span><code>securehome/ack/</code></div>
+    </div>
+  </div>
+  <aside class="notes" data-duree="45 s">
+    <p>Quand une commande arrive, l'ESP32 est méfiant, comme un vigile. Au moindre problème : refus.</p>
+    <p>[Suivant] La commande n'est exécutée qu'après tous les contrôles : format, âge, signature, numéro unique, appareil autorisé. Puis l'ESP32 renvoie une confirmation signée.</p>
+    <p>La comparaison vérifie toujours les 64 caractères, même si le premier est faux : un pirate ne peut pas deviner la signature en chronométrant les réponses.</p>
+  </aside>
+</section>
+
+<section class="slide light" id="e5" data-section="Sécurité de l'ESP32" data-title="Étape 5 : protéger la porte physiquement">
+  <div class="e-head">
+    <div><span class="kicker" data-anim="up"><span class="num">14</span> Étape 5 / 5</span>
+      <h2 class="title" data-anim="up" style="--i:1">Protéger la porte <span class="hl">physiquement</span></h2></div>
+    <span class="e-q" data-anim="up" style="--i:2">Et si quelqu'un devine le code ?</span>
+  </div>
+  <div class="e5-flow">
+    <div class="fstep" data-anim="up" style="--i:2"><svg class="icon"><use href="#i-keypad"/></svg><b>Code saisi</b><span>validé avec la touche <code>*</code><br>affiché en <code>****</code> sur l'écran</span></div>
+    <span class="farr"><svg class="icon"><use href="#i-arrow"/></svg></span>
+    <div class="fstep warn" data-anim="up" style="--i:3"><svg class="icon"><use href="#i-x"/></svg><b>Code faux</b><span>compteur d'erreurs<br>+1</span></div>
+    <span class="farr"><svg class="icon"><use href="#i-arrow"/></svg></span>
+    <div class="fstep bad" data-anim="up" style="--i:4"><b class="big">3</b><b>erreurs</b><span>plafond atteint</span></div>
+    <span class="farr"><svg class="icon"><use href="#i-arrow"/></svg></span>
+    <div class="fstep bad" data-anim="up" style="--i:5"><svg class="icon"><use href="#i-bell"/></svg><b>Le buzzer sonne</b><span>+ alerte <b>signée</b> au serveur,<br>une seule fois</span></div>
+  </div>
+  <div class="e-body e5-low">
+    <div class="codebox" data-anim="up" style="--i:6"><div class="cb-h"><span>sketch ESP32</span><span>Arduino</span></div>
+<pre data-edit="pdf-code-5"><span class="k">if</span> (tentativesIncorrectes &gt;= <span class="n">3</span>) {
+  <span class="f">commanderBuzzer</span>(buzzerAllume);                    <span class="c">// le buzzer sonne</span>
+  <span class="k">if</span> (nouvelleIntrusion) <span class="f">envoyerAlerteIntrusion</span>();  <span class="c">// alerte signée, une seule fois</span>
 }</pre></div>
+    <div class="refs" data-anim="right" style="--i:6">
+      <div class="rr rh"><span>Ce que vous montrez</span><span>Lignes ≈</span><span>Ctrl+F</span></div>
+      <div class="rr"><span>Le code secret</span><span>60 à 62</span><code>codeSecret</code></div>
+      <div class="rr"><span>Validation avec la touche *</span><span>533 à 553</span><code>void traiterTouche</code></div>
+      <div class="rr"><span>Mauvais code, compteur d'erreurs</span><span>442 à 482</span><code>void codeFaux</code></div>
+      <div class="rr"><span>Plafond à 3 erreurs</span><span>447 à 453</span><code>tentativesIncorrectes &lt; 3</code></div>
+      <div class="rr"><span>Le buzzer sonne</span><span>458 à 469</span><code>commanderBuzzer(buzzerAllume)</code></div>
+      <div class="rr"><span>Alerte signée envoyée au serveur</span><span>427 à 441</span><code>envoyerAlerteIntrusion</code></div>
+    </div>
   </div>
-
-  <aside class="notes" data-duree="55 s">
-    <p>Pour l'intégrité et l'authenticité, nous utilisons HMAC-SHA256 : une empreinte calculée à partir du message ET d'une clé secrète que seuls Flask et l'ESP32 connaissent.</p>
-    <p>[Suivant] Cas normal : Flask signe la commande « on », l'ESP32 recalcule la signature avec la même clé, elle est identique, la commande est exécutée.</p>
-    <p>[Suivant] Si un attaquant modifie l'action en « open », il ne peut pas recalculer la signature sans la clé : l'ESP32 obtient une valeur différente et rejette la commande. C'est une illustration du fonctionnement attendu.</p>
-    <p>[Suivant] Voici les vraies lignes de code, côté Python et côté Arduino.</p>
+  <aside class="notes" data-duree="35 s">
+    <p>Reste quelqu'un devant la porte qui essaie de deviner le code.</p>
+    <p>Après 3 codes faux, le buzzer sonne et une alerte signée part vers le serveur, une seule fois. Le code s'affiche en étoiles sur l'écran et n'est jamais écrit dans le moniteur série.</p>
   </aside>
 </section>
 
-<section class="slide mauve" id="pc3" data-section="Protection des communications" data-title="Protection contre les attaques par rejeu">
-  <div class="x-head">
-    <div>
-      <span class="kicker" data-anim="up"><span class="num">12</span> Protection des communications</span>
-      <h2 class="title" data-anim="up" style="--i:1">Protection contre les <span class="hl">attaques par rejeu</span></h2>
+<section class="slide mauve" id="e6" data-section="Sécurité de l'ESP32" data-title="Conclusion et limites">
+  <span class="kicker" data-anim="up"><span class="num">15</span> Sécurité de l'ESP32</span>
+  <h2 class="title" data-anim="up" style="--i:1">Une sécurité <span class="hl">en couches</span></h2>
+  <div class="e6-chain" data-anim="up" style="--i:2">
+    <div><svg class="icon"><use href="#i-lock"/></svg><b>TLS</b><span>protège le chemin</span></div><i>→</i>
+    <div><svg class="icon"><use href="#i-hash"/></svg><b>HMAC</b><span>prouve l'origine</span></div><i>→</i>
+    <div><svg class="icon"><use href="#i-clock"/></svg><b>Heure + nonce</b><span>empêchent le rejeu</span></div><i>→</i>
+    <div><svg class="icon"><use href="#i-shield-check"/></svg><b>Validation stricte</b><span>limite ce qui est accepté</span></div><i>→</i>
+    <div><svg class="icon"><use href="#i-keypad"/></svg><b>Clavier + alarme</b><span>protège l'accès physique</span></div>
+  </div>
+  <div class="e6-low">
+    <blockquote class="e6-quote" data-anim="left" style="--i:3">« La sécurité est en couches. TLS protège le chemin, le HMAC prouve l'origine des messages, l'heure et le nonce empêchent le rejeu, la validation stricte limite ce que l'ESP32 accepte, et le clavier avec alarme protège l'accès physique. »</blockquote>
+    <div class="lims" data-anim="right" style="--i:4">
+      <div class="lr lh"><span>Limite</span><span>Amélioration possible</span></div>
+      <div class="lr"><span>Mot de passe MQTT écrit en clair dans le code</span><span>Le déplacer dans secrets.h</span></div>
+      <div class="lr"><span>Code secret du clavier écrit en dur</span><span>Acceptable pour une démo, à stocker autrement en production</span></div>
+      <div class="lr"><span>Topics <code>maison/…</code> non signés</span><span>Ils servent à l'information, pas au contrôle des appareils</span></div>
+      <div class="lr"><span>Clé HMAC partagée</span><span>Si elle fuite, les commandes ne sont plus sûres : ne jamais publier secrets.h</span></div>
+      <div class="lr"><span>Pas de verrouillage après 3 erreurs</span><span>Ajouter un blocage temporaire du clavier</span></div>
     </div>
-    <span class="x-illus" data-anim="up" style="--i:2"><svg class="icon"><use href="#i-alert"/></svg>Illustration du fonctionnement attendu</span>
   </div>
-
-  <div class="pc3-body">
-    <div>
-      <div class="msgcard" data-anim="left" style="--i:2">
-        <header><span>Structure d'une commande</span><span>exemple illustratif</span></header>
-        <div class="row2"><span class="key">type</span><span class="val">"cmd"</span><span></span></div>
-        <div class="row2"><span class="key">device</span><span class="val">"door"</span><span></span></div>
-        <div class="row2 hl"><span class="key">action</span><span class="val">"open"</span><span class="chip blue">Action</span></div>
-        <div class="row2 hl"><span class="key">ts</span><span class="val">1765372800</span><span class="chip cyan">Horodatage</span></div>
-        <div class="row2 hl"><span class="key">nonce</span><span class="val">"9f2c4a1b7e3d5a60"</span><span class="chip violet">Identifiant unique</span></div>
-        <div class="row2 hl"><span class="key">sig</span><span class="val">"3b1f…e9"</span><span class="chip green">Signature HMAC</span></div>
-      </div>
-      <div class="roles">
-        <div class="x-card" data-anim="up" style="--i:4"><h3><svg class="icon"><use href="#i-clock"/></svg>Timestamp</h3><p>Message de plus de 60 s → périmé, rejeté.</p></div>
-        <div class="x-card" data-anim="up" style="--i:5"><h3><svg class="icon"><use href="#i-hash"/></svg>Nonce</h3><p>Valeur déjà vue → copie, rejetée.</p></div>
-      </div>
-    </div>
-
-    <ol class="tline">
-      <li data-step="1"><span class="t">t = 0 s</span>
-        <div class="ev ok"><div class="ico green"><svg class="icon"><use href="#i-check"/></svg></div>
-          <div><b>1ʳᵉ transmission</b><span>commande légitime envoyée par Flask</span></div>
-          <div class="checks"><span class="mini ok"><svg class="icon"><use href="#i-check"/></svg>signature</span><span class="mini ok"><svg class="icon"><use href="#i-check"/></svg>horodatage frais</span><span class="mini ok"><svg class="icon"><use href="#i-check"/></svg>nonce nouveau</span></div></div></li>
-      <li data-step="2"><span class="t">t = 5 s</span>
-        <div class="ev att"><div class="ico" style="color:#B8730C;background:rgba(240,169,59,.16)"><svg class="icon"><use href="#i-user-x"/></svg></div>
-          <div><b>L'attaquant copie le message</b><span>il ne le modifie pas : la signature reste valide</span></div></div></li>
-      <li data-step="2" style="--i:1"><span class="t">t = 40 s</span>
-        <div class="ev ko"><div class="ico red"><svg class="icon"><use href="#i-x"/></svg></div>
-          <div><b>2ᵉ transmission identique</b><span>rejouée pour rouvrir la porte</span></div>
-          <div class="checks"><span class="mini ok"><svg class="icon"><use href="#i-check"/></svg>signature</span><span class="mini ok"><svg class="icon"><use href="#i-check"/></svg>horodatage</span><span class="mini ko"><svg class="icon"><use href="#i-x"/></svg>nonce déjà vu</span></div></div></li>
-      <li data-step="3"><span class="t">t &gt; 60 s</span>
-        <div class="ev ko"><div class="ico red"><svg class="icon"><use href="#i-clock"/></svg></div>
-          <div><b>Rejouée plus tard</b><span>rejetée de toute façon : message périmé</span></div>
-          <div class="checks"><span class="mini ko"><svg class="icon"><use href="#i-x"/></svg>horodatage périmé</span></div></div></li>
-    </ol>
-  </div>
-
-  <aside class="notes" data-duree="55 s">
-    <p>La signature ne suffit pas : un attaquant peut copier un message valide et le renvoyer plus tard, sans le modifier. C'est l'attaque par rejeu.</p>
-    <p>Chaque commande contient donc un horodatage et un nonce, un identifiant aléatoire unique, tous deux couverts par la signature.</p>
-    <p>[Suivant] La première transmission est acceptée : signature correcte, message récent, nonce jamais vu.</p>
-    <p>[Suivant] Si l'attaquant renvoie la même commande, le nonce est reconnu : rejet.</p>
-    <p>[Suivant] Et s'il attend plus de 60 secondes, c'est l'horodatage qui la rend périmée. Ces animations illustrent le fonctionnement attendu.</p>
-  </aside>
-</section>
-
-<section class="slide light" id="pc4" data-section="Protection des communications" data-title="Confidentialité et renforcement">
-  <div class="x-head">
-    <div>
-      <span class="kicker" data-anim="up"><span class="num">13</span> Protection des communications</span>
-      <h2 class="title" data-anim="up" style="--i:1">Confidentialité et <span class="hl">renforcement</span></h2>
-    </div>
-    <div class="legend2" data-anim="up" style="--i:2"><span class="st done">Réalisé</span><span class="st todo">À finaliser</span></div>
-  </div>
-
-  <div class="bento">
-    <article class="bcard" data-anim="up" style="--i:2">
-      <div><header><div class="ico green"><svg class="icon"><use href="#i-lock"/></svg></div><div><h3>HTTPS</h3><span class="st done">Réalisé</span></div></header>
-        <ul><li>Interface web chiffrée (TLS)</li><li>Cookies de session protégés</li><li>Certificat local ; Let's Encrypt en production</li></ul></div>
-      <div class="viz"><div class="port">443<small>HTTPS</small></div></div>
-    </article>
-    <article class="bcard" data-anim="up" style="--i:3">
-      <div><header><div class="ico"><svg class="icon"><use href="#i-radar"/></svg></div><div><h3>MQTT avec TLS</h3><span class="st done">Réalisé</span></div></header>
-        <ul><li>Broker chiffré, certificat vérifié</li><li>Port 8883 uniquement</li><li>Port 1883 en clair désactivé</li></ul></div>
-      <div class="viz"><div class="port">8883<small>MQTT + TLS</small></div></div>
-    </article>
-    <article class="bcard" data-anim="up" style="--i:4">
-      <div><header><div class="ico violet"><svg class="icon"><use href="#i-id"/></svg></div><div><h3>ACL Mosquitto</h3><span class="st done">Réalisé</span></div></header>
-        <ul><li>Un compte par client</li><li>Chacun ne lit / n'écrit que ses topics</li><li>Node-RED en lecture seule</li></ul></div>
-      <div class="viz"><div class="acl"><span>platform <b>écrit cmd</b></span><span>esp32 <b>lit cmd</b></span><span>nodered <b>lecture seule</b></span></div></div>
-    </article>
-    <article class="bcard todo" data-anim="up" style="--i:5">
-      <div><header><div class="ico" style="color:#B8730C;background:rgba(240,169,59,.16)"><svg class="icon"><use href="#i-x"/></svg></div><div><h3>Anciennes commandes non signées</h3><span class="st todo">À finaliser</span></div></header>
-        <ul><li>Retirer les derniers chemins de commande hérités des premiers prototypes</li><li>Objectif : aucune commande acceptée sans signature</li></ul></div>
-      <div class="viz"><div class="port" style="color:#B8730C">0<small>objectif : commande non signée</small></div></div>
-    </article>
-  </div>
-
-  <aside class="notes" data-duree="50 s">
-    <p>Pour terminer cette partie, le bilan de la protection des communications.</p>
-    <p>L'interface web est servie en HTTPS. Les échanges MQTT passent par TLS sur le port 8883, et le port 1883, qui circulait en clair, est désactivé.</p>
-    <p>Les ACL de Mosquitto appliquent le moindre privilège : chaque client a son compte et ne peut lire ou publier que sur ses topics ; Node-RED est en lecture seule.</p>
-    <p>Il nous reste à finaliser la suppression des anciens chemins de commande non signés hérités des premiers prototypes, pour qu'aucune commande ne soit acceptée sans signature. Mon collègue détaille maintenant la mise en œuvre MQTT.</p>
+  <aside class="notes" data-duree="35 s">
+    <p>La sécurité est en couches. TLS protège le chemin, le HMAC prouve l'origine des messages, l'heure et le nonce empêchent le rejeu, la validation stricte limite ce que l'ESP32 accepte, et le clavier avec alarme protège l'accès physique.</p>
+    <p>Limites, si le jury demande : mot de passe MQTT en clair dans le code, code du clavier écrit en dur, topics « maison » non signés mais uniquement informatifs, clé HMAC partagée, et pas encore de blocage du clavier après 3 erreurs.</p>
   </aside>
 </section>
 
 <!-- =====================================================================
-     PARTIE MEMBRE 4 · MQTT ET SÉCURISATION IoT
+     PARTIE MEMBRE 4 · COMMUNICATION MQTT ET SÉCURISATION (contenu du PowerPoint)
      ===================================================================== -->
-<section class="slide mauve" id="m4a" data-section="MQTT et sécurisation IoT" data-title="MQTT et Mosquitto">
-  <span class="kicker" data-anim="up"><span class="num">14</span> MQTT</span>
-  <h2 class="title" data-anim="up" style="--i:1">MQTT et <span class="hl">Mosquitto</span></h2>
-
-  <div class="m4a-body">
-    <div class="ps">
-      <svg class="x-lines" viewBox="0 0 860 560" aria-hidden="true">
-        <defs>
-          <path id="ps-1" d="M210 92 C 270 92, 280 230, 300 250"/>
-          <path id="ps-2" d="M560 250 C 580 230, 590 92, 650 92"/>
-          <path id="ps-3" d="M430 320 V430"/>
-          <filter id="ps-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        <g fill="none" stroke="rgba(109,69,224,.4)" stroke-width="2.5">
-          <use href="#ps-1" class="flow-line"/><use href="#ps-2" class="flow-line"/><use href="#ps-3" class="flow-line"/>
-        </g>
-        <g filter="url(#ps-glow)">
-          <circle r="6" fill="#3478F6"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#ps-1"/></animateMotion></circle>
-          <circle r="6" fill="#3478F6"><animateMotion dur="2.2s" begin="1.1s" repeatCount="indefinite"><mpath href="#ps-2"/></animateMotion></circle>
-          <circle r="6" fill="#1F9AAE"><animateMotion dur="2.4s" begin=".5s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#ps-2"/></animateMotion></circle>
-          <circle r="6" fill="#1F9AAE"><animateMotion dur="2.4s" begin="1.6s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#ps-1"/></animateMotion></circle>
-          <circle r="6" fill="#1F9AAE"><animateMotion dur="1.8s" begin=".9s" repeatCount="indefinite"><mpath href="#ps-3"/></animateMotion></circle>
-        </g>
-      </svg>
-      <div class="fnode n-fl" data-anim="up" style="--i:2"><svg class="icon"><use href="#i-server"/></svg><b>Flask</b><small>la plateforme web</small></div>
-      <div class="fnode n-es" data-anim="up" style="--i:3"><svg class="icon"><use href="#i-cpu"/></svg><b>ESP32</b><small>la maquette réelle</small></div>
-      <div class="fnode n-br hub" data-anim="zoom" style="--i:4"><svg class="icon"><use href="#i-radar"/></svg><b>Broker Mosquitto</b><small>reçoit et redistribue les messages</small></div>
-      <div class="fnode n-nr" data-anim="up" style="--i:5"><svg class="icon"><use href="#i-flow"/></svg><b>Node-RED</b><small>supervision</small></div>
-      <span class="tag-pub" style="left:0;top:154px"><i class="p">publie</i> cmd<br><i class="s">s'abonne</i> ack · telemetry · state</span>
-      <span class="tag-pub" style="left:650px;top:154px"><i class="s">s'abonne</i> cmd<br><i class="p">publie</i> mesures · états</span>
-      <span class="tag-pub" style="left:450px;top:358px"><i class="s">s'abonne</i> mesures · états</span>
+<section class="slide light" id="q1" data-section="MQTT et sécurisation" data-title="Communication MQTT et Mosquitto">
+  <span class="kicker" data-anim="up"><span class="num">16</span> MQTT</span>
+  <h2 class="title" data-anim="up" style="--i:1">Communication MQTT <span class="hl">et Mosquitto</span></h2>
+  <p class="lead" data-anim="up" style="--i:2;margin-top:6px">Protocole léger pour objets connectés</p>
+  <div class="q1-body">
+    <div class="q1-cards">
+      <div class="x-card" data-anim="up" style="--i:2"><div class="ico violet"><svg class="icon"><use href="#i-radar"/></svg></div><div><h3>MQTT</h3><p>Protocole léger adapté aux objets connectés (IoT)</p></div></div>
+      <div class="x-card" data-anim="up" style="--i:3"><div class="ico"><svg class="icon"><use href="#i-layers"/></svg></div><div><h3>Publish / Subscribe</h3><p>Découplage entre émetteurs et récepteurs</p></div></div>
+      <div class="x-card" data-anim="up" style="--i:4"><div class="ico cyan"><svg class="icon"><use href="#i-server"/></svg></div><div><h3>Mosquitto</h3><p>Broker central qui route les messages</p></div></div>
     </div>
-
-    <div class="princ">
-      <div class="x-card" data-anim="right" style="--i:3"><div class="ico"><svg class="icon"><use href="#i-arrow"/></svg></div>
-        <div><h3>Publish</h3><p>Un client publie un message sur un <b>topic</b>.</p></div></div>
-      <div class="x-card" data-anim="right" style="--i:4"><div class="ico cyan"><svg class="icon"><use href="#i-bell"/></svg></div>
-        <div><h3>Subscribe</h3><p>Les clients abonnés au topic le reçoivent.</p></div></div>
-      <div class="x-card" data-anim="right" style="--i:5"><div class="ico violet"><svg class="icon"><use href="#i-radar"/></svg></div>
-        <div><h3>Broker</h3><p>Mosquitto route les messages : les clients ne se parlent jamais directement.</p></div></div>
-      <div data-anim="right" style="--i:6">
-        <div class="x-label" style="margin:6px 0 8px">Topics du projet</div>
-        <div class="topics"><code>securehome/cmd/#</code><code>securehome/ack/#</code><code>securehome/telemetry/#</code><code>securehome/state/#</code><code>securehome/heartbeat</code><code>securehome/keypad</code></div>
-      </div>
+    <div class="q1-arch" data-anim="zoom" style="--i:3">
+      <span class="x-label">Architecture des clients MQTT</span>
+      <svg class="x-lines" viewBox="0 0 858 500" aria-hidden="true">
+        <defs><path id="q1-a" d="M429 250 L115 100"/><path id="q1-b" d="M429 250 L743 100"/><path id="q1-c" d="M429 250 L429 400"/></defs>
+        <g fill="none" stroke="rgba(109,69,224,.45)" stroke-width="2.5"><use href="#q1-a" class="flow-line"/><use href="#q1-b" class="flow-line"/><use href="#q1-c" class="flow-line"/></g>
+        <circle r="6" fill="#3478F6"><animateMotion dur="2s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#q1-a"/></animateMotion></circle>
+        <circle r="6" fill="#3478F6"><animateMotion dur="2s" begin="1s" repeatCount="indefinite"><mpath href="#q1-b"/></animateMotion></circle>
+        <circle r="6" fill="#1F9AAE"><animateMotion dur="2.2s" begin=".5s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#q1-b"/></animateMotion></circle>
+        <circle r="6" fill="#1F9AAE"><animateMotion dur="1.8s" begin=".3s" repeatCount="indefinite"><mpath href="#q1-c"/></animateMotion></circle>
+      </svg>
+      <div class="fnode hub q-br"><svg class="icon"><use href="#i-radar"/></svg><b>Broker Mosquitto</b></div>
+      <div class="fnode q-fl"><svg class="icon"><use href="#i-server"/></svg><b>Flask</b><small>Backend Web</small></div>
+      <div class="fnode q-es"><svg class="icon"><use href="#i-cpu"/></svg><b>ESP32</b><small>Capteurs &amp; Actionneurs</small></div>
+      <div class="fnode q-nr"><svg class="icon"><use href="#i-flow"/></svg><b>Node-RED</b><small>Supervision &amp; Debug</small></div>
     </div>
   </div>
 </section>
 
-<section class="slide light" id="m4b" data-section="MQTT et sécurisation IoT" data-title="Circulation des données">
-  <span class="kicker" data-anim="up"><span class="num">15</span> MQTT</span>
+<section class="slide mauve" id="q2" data-section="MQTT et sécurisation" data-title="Circulation des données">
+  <span class="kicker" data-anim="up"><span class="num">17</span> MQTT</span>
   <h2 class="title" data-anim="up" style="--i:1">Circulation <span class="hl">des données</span></h2>
-
-  <div class="flow2">
-    <svg class="x-lines" viewBox="0 0 1408 560" aria-hidden="true">
-      <defs>
-        <path id="cd-c1" d="M1078 150 H869"/><path id="cd-c2" d="M539 150 H340"/>
-        <path id="cd-d1" d="M340 380 H539"/><path id="cd-d2" d="M869 380 H1078"/>
-        <path id="cd-nr" d="M704 355 V430"/>
-        <filter id="cd-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      </defs>
-      <g fill="none" stroke-width="3">
-        <use href="#cd-c1" stroke="#3478F6" class="flow-line"/><use href="#cd-c2" stroke="#3478F6" class="flow-line"/>
-        <use href="#cd-d1" stroke="#1F9AAE" class="flow-line"/><use href="#cd-d2" stroke="#1F9AAE" class="flow-line"/>
-        <use href="#cd-nr" stroke="rgba(109,69,224,.5)" stroke-dasharray="4 6"/>
-      </g>
-      <g filter="url(#cd-glow)">
-        <circle r="7" fill="#3478F6"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#cd-c1"/></animateMotion></circle>
-        <circle r="7" fill="#3478F6"><animateMotion dur="1.6s" begin=".8s" repeatCount="indefinite"><mpath href="#cd-c2"/></animateMotion></circle>
-        <circle r="7" fill="#1F9AAE"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#cd-d1"/></animateMotion></circle>
-        <circle r="7" fill="#1F9AAE"><animateMotion dur="1.6s" begin=".8s" repeatCount="indefinite"><mpath href="#cd-d2"/></animateMotion></circle>
-        <circle r="5" fill="#8B5CF6"><animateMotion dur="1.4s" begin=".4s" repeatCount="indefinite"><mpath href="#cd-nr"/></animateMotion></circle>
-      </g>
-    </svg>
-
-    <div class="house phys" data-anim="left" style="--i:2">
-      <header><div class="ico violet"><svg class="icon"><use href="#i-home"/></svg></div><div><b>Maison physique</b><span>maquette ESP32</span></div></header>
-      <div class="x-label sub">Capteurs</div>
-      <div class="items"><span><svg class="icon"><use href="#i-thermo"/></svg>DHT11</span><span><svg class="icon"><use href="#i-radar"/></svg>PIR</span><span><svg class="icon"><use href="#i-keypad"/></svg>Clavier</span></div>
-      <div class="x-label sub">Actionneurs</div>
-      <div class="items"><span><svg class="icon"><use href="#i-bulb"/></svg>LED</span><span><svg class="icon"><use href="#i-door"/></svg>Servo</span><span><svg class="icon"><use href="#i-bell"/></svg>Buzzer</span><span><svg class="icon"><use href="#i-monitor"/></svg>LCD</span></div>
+  <p class="lead" data-anim="up" style="--i:2">Maison physique ↔ Maison virtuelle</p>
+  <div class="chain-box" data-step="1">
+    <div class="chain-t"><svg class="icon"><use href="#i-right"/></svg>Commande <span>Web → Actionneur</span></div>
+    <div class="chain">
+      <div class="cn"><span class="num-badge">1</span><svg class="icon"><use href="#i-monitor"/></svg><b>Interface Web</b></div><i>→</i>
+      <div class="cn"><span class="num-badge">2</span><svg class="icon"><use href="#i-server"/></svg><b>Flask</b></div><i>→</i>
+      <div class="cn hubc"><span class="num-badge">3</span><svg class="icon"><use href="#i-radar"/></svg><b>Mosquitto</b></div><i>→</i>
+      <div class="cn"><span class="num-badge">4</span><svg class="icon"><use href="#i-cpu"/></svg><b>ESP32</b></div><i>→</i>
+      <div class="cn"><span class="num-badge">5</span><svg class="icon"><use href="#i-bulb"/></svg><b>Actionneurs (LED…)</b></div>
     </div>
-
-    <div class="brk" data-anim="zoom" style="--i:3"><svg class="icon"><use href="#i-radar"/></svg><b>Mosquitto</b><span>broker MQTT</span><br><span class="chip violet">TLS · 8883</span></div>
-
-    <div class="house virt" data-anim="right" style="--i:2">
-      <header><div class="ico"><svg class="icon"><use href="#i-monitor"/></svg></div><div><b>Maison virtuelle</b><span>Flask + interface web</span></div></header>
-      <div class="x-label sub">Interface</div>
-      <div class="items"><span><svg class="icon"><use href="#i-grid"/></svg>Tableau de bord</span><span><svg class="icon"><use href="#i-cube"/></svg>Maison 3D</span><span><svg class="icon"><use href="#i-log"/></svg>Journaux</span><span><svg class="icon"><use href="#i-mail"/></svg>Alertes</span></div>
-      <div class="x-label sub">Flask</div>
-      <div class="items"><span><svg class="icon"><use href="#i-hash"/></svg>signe</span><span><svg class="icon"><use href="#i-shield-check"/></svg>vérifie</span></div>
+    <div class="track"><i class="pkt"></i></div>
+  </div>
+  <div class="chain-box tele" data-step="2">
+    <div class="chain-t"><svg class="icon"><use href="#i-left"/></svg>Télémétrie <span>Capteurs → Web</span></div>
+    <div class="chain">
+      <div class="cn"><span class="num-badge">1</span><svg class="icon"><use href="#i-thermo"/></svg><b>Capteurs (T°, Hum.)</b></div><i>→</i>
+      <div class="cn"><span class="num-badge">2</span><svg class="icon"><use href="#i-cpu"/></svg><b>ESP32</b></div><i>→</i>
+      <div class="cn hubc"><span class="num-badge">3</span><svg class="icon"><use href="#i-radar"/></svg><b>Mosquitto</b></div><i>→</i>
+      <div class="cn"><span class="num-badge">4</span><svg class="icon"><use href="#i-server"/></svg><b>Flask</b></div><i>→</i>
+      <div class="cn"><span class="num-badge">5</span><svg class="icon"><use href="#i-monitor"/></svg><b>Interface Web</b></div>
     </div>
-
-    <div class="lane-t" style="left:880px;top:84px" data-step="1"><span class="x-label" style="color:var(--blue)"><svg class="icon"><use href="#i-left"/></svg>Commandes</span><code>securehome/cmd/&lt;dispositif&gt;</code></div>
-    <div class="lane-t" style="left:350px;top:84px" data-step="1"><span class="x-label" style="color:var(--blue)"><svg class="icon"><use href="#i-left"/></svg>vers l'ESP32</span><code>LED ON, porte…</code></div>
-    <div class="lane-t" style="left:350px;top:396px" data-step="2"><span class="x-label" style="color:#157F90">Mesures et états<svg class="icon"><use href="#i-right"/></svg></span><code>telemetry · state · ack</code></div>
-    <div class="lane-t" style="left:880px;top:396px" data-step="2"><span class="x-label" style="color:#157F90">vers Flask<svg class="icon"><use href="#i-right"/></svg></span><code>température, état confirmé</code></div>
-    <div class="nr" data-step="2"><svg class="icon"><use href="#i-flow"/></svg><div><b>Node-RED</b><span>reçoit une copie (supervision)</span></div></div>
+    <div class="track"><i class="pkt"></i></div>
   </div>
 </section>
 
-<section class="slide mauve" id="m4c" data-section="MQTT et sécurisation IoT" data-title="Supervision avec Node-RED">
-  <span class="kicker" data-anim="up"><span class="num">16</span> Node-RED</span>
+<section class="slide light" id="q3" data-section="MQTT et sécurisation" data-title="Supervision avec Node-RED">
+  <span class="kicker" data-anim="up"><span class="num">18</span> Node-RED</span>
   <h2 class="title" data-anim="up" style="--i:1">Supervision avec <span class="hl">Node-RED</span></h2>
-
-  <div class="m4c-body">
-    <div class="nrflow" data-anim="zoom" style="--i:2">
-      <svg class="x-lines" viewBox="0 0 780 470" aria-hidden="true">
-        <g fill="none" stroke="#9A9A9A" stroke-width="2">
-          <path d="M252 59 C 300 59, 300 150, 340 150"/><path d="M252 119 C 300 119, 300 150, 340 150"/>
-          <path d="M252 179 C 300 179, 300 150, 340 150"/><path d="M252 239 C 300 239, 300 150, 340 150"/>
-          <path d="M420 150 H460"/><path d="M620 150 C 640 150, 640 110, 660 110"/><path d="M620 150 C 640 150, 640 200, 660 200"/>
-          <path d="M190 412 H 300" stroke-dasharray="4 4"/>
-        </g>
-      </svg>
-      <div class="nrn mqtt" style="left:24px;top:40px"><span class="tab"><svg class="icon"><use href="#i-radar"/></svg></span><span>telemetry/#</span></div>
-      <div class="nrn mqtt" style="left:24px;top:100px"><span class="tab"><svg class="icon"><use href="#i-radar"/></svg></span><span>state/#</span></div>
-      <div class="nrn mqtt" style="left:24px;top:160px"><span class="tab"><svg class="icon"><use href="#i-radar"/></svg></span><span>ack/#</span></div>
-      <div class="nrn mqtt" style="left:24px;top:220px"><span class="tab"><svg class="icon"><use href="#i-radar"/></svg></span><span>heartbeat</span></div>
-      <div class="nrn fn" style="left:340px;top:131px"><span class="tab"><svg class="icon"><use href="#i-code"/></svg></span><span>json</span></div>
-      <div class="nrn fn" style="left:460px;top:131px"><span class="tab"><svg class="icon"><use href="#i-code"/></svg></span><span>mise en forme</span></div>
-      <div class="nrn ui end" style="left:660px;top:91px"><span class="tab"><svg class="icon"><use href="#i-chart"/></svg></span><span>affichage</span></div>
-      <div class="nrn dbg end" style="left:660px;top:181px"><span class="tab"><svg class="icon"><use href="#i-log"/></svg></span><span>debug</span></div>
-      <div class="x-label" style="position:absolute;left:24px;top:12px;font-size:11px">mqtt in · abonnements (lecture)</div>
-
-      <div class="gone-box" data-step="1">
-        <span class="x-label">Nœuds de commande supprimés</span>
-        <div class="nrn inj gone" style="left:16px;top:38px"><span class="tab"><svg class="icon"><use href="#i-zap"/></svg></span><span>inject ON / OFF</span></div>
-        <div class="nrn mqtt gone end" style="left:300px;top:38px"><span class="tab"><svg class="icon"><use href="#i-radar"/></svg></span><span>mqtt out · cmd/#</span></div>
-        <span class="gone-x" style="left:250px;top:42px"><svg class="icon"><use href="#i-x"/></svg></span>
-      </div>
+  <p class="lead" data-anim="up" style="--i:2">Surveillance en temps réel — aucun nœud de commande</p>
+  <div class="q-split">
+    <div class="q-list">
+      <div class="x-card" data-anim="left" style="--i:2"><div class="ico cyan"><svg class="icon"><use href="#i-thermo"/></svg></div><h3>Réception T° et humidité</h3></div>
+      <div class="x-card" data-anim="left" style="--i:3"><div class="ico"><svg class="icon"><use href="#i-bulb"/></svg></div><h3>État LED, porte, buzzer</h3></div>
+      <div class="x-card" data-anim="left" style="--i:4"><div class="ico violet"><svg class="icon"><use href="#i-keypad"/></svg></div><h3>Résultats d'authentification clavier</h3></div>
+      <div class="x-card" data-anim="left" style="--i:5"><div class="ico red"><svg class="icon"><use href="#i-x"/></svg></div><h3>Suppression des nœuds de commande</h3></div>
+      <div class="q-banner" data-anim="left" style="--i:6"><svg class="icon"><use href="#i-eye"/></svg>Node-RED = supervision uniquement</div>
     </div>
-
-    <div class="m4c-right">
-      <div class="slot" data-anim="right" style="--i:3" data-fit="contain" data-slot="capture-nodered" data-src="assets/captures/nodered-flux.png" data-label="Capture du flux final Node-RED"></div>
-      <div class="kws2">
-        <div class="x-card" data-anim="right" style="--i:4"><div class="ico cyan"><svg class="icon"><use href="#i-eye"/></svg></div><div><b>Réception des mesures et des états</b><span>température, états confirmés, présence de l'ESP32</span></div></div>
-        <div class="x-card" data-anim="right" style="--i:5"><div class="ico red"><svg class="icon"><use href="#i-x"/></svg></div><div><b>Plus aucune commande</b><span>nœuds de commande retirés du flux</span></div></div>
-        <div class="x-card" data-anim="right" style="--i:6"><div class="ico violet"><svg class="icon"><use href="#i-lock"/></svg></div><div><b>Lecture seule garantie</b><span>l'ACL interdit à Node-RED de publier sur <code>cmd/#</code></span></div></div>
-      </div>
-    </div>
+    <figure class="shot2" data-anim="right" style="--i:3"><img src="assets/captures/m4-3-1.png" alt="Flux Node-RED final">
+      <figcaption>Flux Node-RED final — 7 nœuds MQTT + Debug</figcaption></figure>
   </div>
 </section>
 
-<section class="slide light" id="m4d" data-section="MQTT et sécurisation IoT" data-title="Authentification MQTT">
-  <span class="kicker" data-anim="up"><span class="num">17</span> Sécurisation MQTT</span>
+<section class="slide mauve" id="q4" data-section="MQTT et sécurisation" data-title="Authentification MQTT">
+  <span class="kicker" data-anim="up"><span class="num">19</span> Sécurisation MQTT</span>
   <h2 class="title" data-anim="up" style="--i:1">Authentification <span class="hl">MQTT</span></h2>
-
-  <div class="accounts">
-    <div class="acc" data-anim="up" style="--i:2"><div class="ico violet"><svg class="icon"><use href="#i-cpu"/></svg></div><div><b>esp32</b><span>la maquette</span></div></div>
-    <div class="acc" data-anim="up" style="--i:3"><div class="ico"><svg class="icon"><use href="#i-server"/></svg></div><div><b>platform</b><span>le serveur Flask</span></div></div>
-    <div class="acc" data-anim="up" style="--i:4"><div class="ico cyan"><svg class="icon"><use href="#i-flow"/></svg></div><div><b>nodered</b><span>la supervision</span></div></div>
+  <p class="lead" data-anim="up" style="--i:2">Connexions anonymes désactivées</p>
+  <div class="x-label" data-anim="up" style="--i:2;margin-top:22px">Trois comptes indépendants</div>
+  <div class="q4-acc">
+    <div class="x-card" data-anim="up" style="--i:3"><div class="ico violet"><svg class="icon"><use href="#i-cpu"/></svg></div><div><b class="mono">esp32</b><p>Capteurs &amp; Actionneurs</p></div></div>
+    <div class="x-card" data-anim="up" style="--i:4"><div class="ico"><svg class="icon"><use href="#i-server"/></svg></div><div><b class="mono">platform</b><p>Backend Flask</p></div></div>
+    <div class="x-card" data-anim="up" style="--i:5"><div class="ico cyan"><svg class="icon"><use href="#i-flow"/></svg></div><div><b class="mono">nodered</b><p>Supervision</p></div></div>
   </div>
+  <figure class="shot2 wide" data-anim="up" style="--i:6"><figcaption class="top"><svg class="icon"><use href="#i-check"/></svg>Test : connexion anonyme refusée</figcaption>
+    <img src="assets/captures/m4-4-1.png" alt="Connexion anonyme refusée">
+    <figcaption>Test réalisé avant la migration TLS  •  <code>allow_anonymous false</code></figcaption></figure>
+</section>
 
-  <div class="m4d-low">
-    <div class="gate" data-anim="left" style="--i:4">
-      <svg class="x-lines" viewBox="0 0 692 330" aria-hidden="true">
-        <path d="M220 62 C 340 62, 420 150, 502 158" fill="none" stroke="#E5576A" stroke-width="2.5" stroke-dasharray="6 6"/>
-        <path d="M220 226 C 340 226, 420 175, 502 172" fill="none" stroke="#46B881" stroke-width="3" class="flow-line"/>
-        <g transform="translate(372 104)"><circle r="16" fill="#E5576A"/><use href="#i-x" x="-9" y="-9" width="18" height="18" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
-      </svg>
-      <div class="cl anon"><b>Client anonyme</b>aucun identifiant</div>
-      <div class="cl auth"><b>Client « esp32 »</b>identifiant + mot de passe</div>
-      <div class="br"><div><svg class="icon"><use href="#i-radar"/></svg><b>Mosquitto</b></div></div>
-      <span class="verdict mini ko" style="left:250px;top:128px">connexion refusée</span>
-      <span class="verdict mini ok" style="left:250px;top:240px">connexion acceptée</span>
+<section class="slide light" id="q5" data-section="MQTT et sécurisation" data-title="Contrôle des permissions (ACL)">
+  <span class="kicker" data-anim="up"><span class="num">20</span> Sécurisation MQTT</span>
+  <h2 class="title" data-anim="up" style="--i:1">Contrôle des permissions <span class="hl">(ACL)</span></h2>
+  <p class="lead" data-anim="up" style="--i:2">Principe du moindre privilège</p>
+  <div class="q5-body">
+    <div class="aclt q5t" data-anim="left" style="--i:2">
+      <div class="r rh"><span>Client</span><span>Publication</span><span>Abonnement</span></div>
+      <div class="r"><span><b>Flask</b></span><span><i class="rw w">Commandes</i></span><span><i class="rw rd">Mesures &amp; états</i></span></div>
+      <div class="r"><span><b>ESP32</b></span><span><i class="rw w">Mesures &amp; états</i></span><span><i class="rw rd">Commandes</i></span></div>
+      <div class="r"><span><b>Node-RED</b></span><span><i class="rw x">Interdite</i></span><span><i class="rw rd">Données supervision</i></span></div>
     </div>
-    <div class="m4d-code">
-      <div class="codebox" data-anim="right" style="--i:5"><div class="cb-h"><span>/etc/mosquitto/mosquitto.conf</span><span>config</span></div>
-<pre data-edit="code-mq-auth"><span class="c"># 1) Plus de connexions anonymes</span>
-allow_anonymous <span class="r">false</span>
-password_file /etc/mosquitto/passwd
-acl_file      /etc/mosquitto/acl</pre></div>
-      <div class="codebox" data-anim="right" style="--i:6"><div class="cb-h"><span>terminal</span><span>création des comptes</span></div>
-<pre data-edit="code-mq-passwd">mosquitto_passwd -c passwd platform
-mosquitto_passwd passwd esp32
-mosquitto_passwd passwd nodered</pre></div>
-      <div class="x-card" data-anim="right" style="--i:7;padding:14px 16px"><p style="margin:0">Un mot de passe <b>distinct</b> par compte, stocké <b>haché</b> dans le fichier <code>passwd</code>.</p></div>
+    <div class="q5-shots" data-anim="right" style="--i:3">
+      <span class="x-label">Tests ACL — publication refusée sur <code>securehome/cmd/led</code></span>
+      <figure class="shot2"><figcaption class="top">Compte Node-RED → <b>Not authorized</b></figcaption><img src="assets/captures/m4-5-1.png" alt="Test ACL Node-RED"></figure>
+      <figure class="shot2"><figcaption class="top">Compte ESP32 → <b>Not authorized</b></figcaption><img src="assets/captures/m4-5-2.png" alt="Test ACL ESP32"></figure>
+      <span class="q-foot">Tests effectués avant migration TLS  •  Mots de passe masqués</span>
     </div>
   </div>
 </section>
 
-<section class="slide mauve" id="m4e" data-section="MQTT et sécurisation IoT" data-title="Contrôle des accès avec les ACL">
-  <span class="kicker" data-anim="up"><span class="num">18</span> Sécurisation MQTT</span>
-  <h2 class="title" data-anim="up" style="--i:1">Contrôle des accès avec <span class="hl">les ACL</span></h2>
+<section class="slide mauve" id="q6" data-section="MQTT et sécurisation" data-title="Intégrité et authenticité — HMAC-SHA256">
+  <span class="kicker" data-anim="up"><span class="num">21</span> Sécurisation des messages</span>
+  <h2 class="title" data-anim="up" style="--i:1">Intégrité et authenticité — <span class="hl">HMAC-SHA256</span></h2>
+  <p class="lead" data-anim="up" style="--i:2">Signature des messages entre Flask et ESP32</p>
+  <div class="q6-steps">
+    <div class="x-card" data-anim="up" style="--i:2"><span class="num-badge">1</span><h3>Clé secrète</h3><p>Partagée Flask ↔ ESP32</p></div>
+    <div class="x-card" data-anim="up" style="--i:3"><span class="num-badge">2</span><h3>Signature</h3><p class="mono" style="color:var(--violet-2)">HMAC-SHA256(clé, message)</p></div>
+    <div class="x-card" data-anim="up" style="--i:4"><span class="num-badge">3</span><h3>Vérification</h3><p>Recalcul à la réception</p></div>
+    <div class="x-card" data-anim="up" style="--i:5"><span class="num-badge">4</span><h3>Rejet</h3><p>Signature invalide → drop</p></div>
+  </div>
+  <div class="q-warn" data-anim="up" style="--i:6"><svg class="icon"><use href="#i-alert"/></svg>HMAC garantit l'intégrité et l'authenticité — il ne chiffre <b>PAS</b> les données</div>
+  <figure class="shot2 wide hl-sig" data-anim="up" style="--i:7"><img src="assets/captures/m4-6-1.png" alt="Messages JSON signés">
+    <figcaption>Messages JSON ESP32 — champ « <code>sig</code> » mis en évidence</figcaption></figure>
+</section>
 
-  <div class="m4e-body">
-    <div>
-      <div class="aclt" data-anim="left" style="--i:2">
-        <div class="r rh"><span>Topic</span><span><svg class="icon"><use href="#i-server"/></svg>platform</span><span><svg class="icon"><use href="#i-cpu"/></svg>esp32</span><span><svg class="icon"><use href="#i-flow"/></svg>nodered</span></div>
-        <div class="r"><span><code>securehome/cmd/#</code><small>commandes</small></span><span><i class="rw w">ÉCRIT</i></span><span><i class="rw rd">LIT</i></span><span><i class="rw x">INTERDIT</i></span></div>
-        <div class="r"><span><code>securehome/ack/#</code><small>accusés de réception</small></span><span><i class="rw rd">LIT</i></span><span><i class="rw w">ÉCRIT</i></span><span><i class="rw rd">LIT</i></span></div>
-        <div class="r"><span><code>securehome/telemetry/#</code><small>mesures</small></span><span><i class="rw rd">LIT</i></span><span><i class="rw w">ÉCRIT</i></span><span><i class="rw rd">LIT</i></span></div>
-        <div class="r"><span><code>securehome/state/#</code><small>états</small></span><span><i class="rw rd">LIT</i></span><span><i class="rw w">ÉCRIT</i></span><span><i class="rw rd">LIT</i></span></div>
-        <div class="r"><span><code>securehome/heartbeat</code><small>présence</small></span><span><i class="rw rd">LIT</i></span><span><i class="rw w">ÉCRIT</i></span><span><i class="rw rd">LIT</i></span></div>
-        <div class="r"><span><code>securehome/keypad</code><small>clavier à code</small></span><span><i class="rw rd">LIT</i></span><span><i class="rw w">ÉCRIT</i></span><span><i class="rw x">INTERDIT</i></span></div>
-      </div>
-      <div class="least" data-anim="up" style="--i:4;margin-top:14px"><svg class="icon"><use href="#i-shield-check"/></svg><span><b>Moindre privilège :</b> un compte volé ne donne accès qu'à ses propres topics.</span></div>
+<section class="slide light" id="q7" data-section="MQTT et sécurisation" data-title="Protection contre les attaques par rejeu">
+  <span class="kicker" data-anim="up"><span class="num">22</span> Sécurisation des messages</span>
+  <h2 class="title" data-anim="up" style="--i:1">Protection contre les <span class="hl">attaques par rejeu</span></h2>
+  <p class="lead" data-anim="up" style="--i:2">Nonce + Timestamp + NTP</p>
+  <div class="q7-body">
+    <div class="q7-cards">
+      <div class="x-card" data-anim="up" style="--i:2"><div class="ico violet"><svg class="icon"><use href="#i-hash"/></svg></div><h3>Nonce</h3><p>Identifiant unique · détecte les messages déjà reçus</p></div>
+      <div class="x-card" data-anim="up" style="--i:3"><div class="ico cyan"><svg class="icon"><use href="#i-clock"/></svg></div><h3>Timestamp</h3><p>Date/heure du message · vérifie la fraîcheur · fenêtre : 60 s</p></div>
+      <div class="x-card" data-anim="up" style="--i:4"><div class="ico green"><svg class="icon"><use href="#i-globe"/></svg></div><h3>NTP</h3><p>Synchronisation de l'horloge ESP32 avec le réseau</p></div>
     </div>
-    <div class="roles2">
-      <div class="x-card" data-anim="right" style="--i:3"><div class="ico"><svg class="icon"><use href="#i-server"/></svg></div><div><h3>Flask</h3><p>Envoie les commandes et reçoit toutes les données.</p></div></div>
-      <div class="x-card" data-anim="right" style="--i:4"><div class="ico violet"><svg class="icon"><use href="#i-cpu"/></svg></div><div><h3>ESP32</h3><p>Reçoit les commandes, publie mesures et états.</p></div></div>
-      <div class="x-card" data-anim="right" style="--i:5"><div class="ico cyan"><svg class="icon"><use href="#i-eye"/></svg></div><div><h3>Node-RED</h3><p>Supervision uniquement : aucune écriture.</p></div></div>
+    <div class="q7-rule">
+      <span class="x-label" data-anim="up" style="--i:3">Principe de rejet</span>
+      <div class="rstep" data-step="1"><span class="num-badge">1</span>Message reçu → extraire <code>nonce</code> + <code>ts</code></div>
+      <div class="rstep" data-step="1" style="--i:1"><span class="num-badge">2</span>Nonce déjà vu ? → <b class="rej">REJET</b></div>
+      <div class="rstep" data-step="1" style="--i:2"><span class="num-badge">3</span>|now − ts| &gt; 60 s ? → <b class="rej">REJET</b></div>
+      <div class="rstep acc" data-step="2"><span class="num-badge">4</span><span>Sinon → <b>message accepté</b> si le <b>nonce</b>, le <b>timestamp</b> et la <b>signature HMAC</b> sont valides, puis nonce mémorisé</span></div>
+    </div>
+  </div>
+  <figure class="shot2 wide" data-anim="up" style="--i:5"><img src="assets/captures/m4-6-1.png" alt="Champs nonce et ts">
+    <figcaption>Champs « <code>nonce</code> » et « <code>ts</code> » dans les messages JSON</figcaption></figure>
+</section>
+
+<section class="slide mauve" id="q8" data-section="MQTT et sécurisation" data-title="Chiffrement des communications — TLS">
+  <span class="kicker" data-anim="up"><span class="num">23</span> Sécurisation MQTT</span>
+  <h2 class="title" data-anim="up" style="--i:1">Chiffrement des communications — <span class="hl">TLS</span></h2>
+  <p class="lead" data-anim="up" style="--i:2">Migration du port 1883 vers 8883</p>
+  <div class="q8-body">
+    <div class="ba2 before" data-anim="left" style="--i:2">
+      <header><svg class="icon"><use href="#i-unlock"/></svg>AVANT</header>
+      <div class="port2">1883</div>
+      <ul><li><i class="no"><svg class="icon"><use href="#i-x"/></svg></i>MQTT port 1883</li><li><i class="no"><svg class="icon"><use href="#i-x"/></svg></i>Données en clair</li>
+          <li><i class="no"><svg class="icon"><use href="#i-x"/></svg></i>Aucune confidentialité</li><li><i class="no"><svg class="icon"><use href="#i-x"/></svg></i>Sniffing possible</li></ul>
+    </div>
+    <div class="q8-mid" data-anim="zoom" style="--i:3"><svg class="icon"><use href="#i-arrow"/></svg><span>migration</span></div>
+    <div class="ba2 after" data-anim="right" style="--i:2">
+      <header><svg class="icon"><use href="#i-lock"/></svg>APRÈS</header>
+      <div class="port2">8883</div>
+      <ul><li><i class="yes"><svg class="icon"><use href="#i-check"/></svg></i>MQTT/TLS port 8883</li><li><i class="yes"><svg class="icon"><use href="#i-check"/></svg></i>Communications chiffrées</li>
+          <li><i class="yes"><svg class="icon"><use href="#i-check"/></svg></i>Certificat serveur</li><li><i class="yes"><svg class="icon"><use href="#i-check"/></svg></i>Port 1883 désactivé</li></ul>
     </div>
   </div>
 </section>
 
-<section class="slide light" id="m4f" data-section="MQTT et sécurisation IoT" data-title="HMAC-SHA256 : mise en œuvre">
-  <span class="kicker" data-anim="up"><span class="num">19</span> Sécurisation des messages</span>
-  <h2 class="title" data-anim="up" style="--i:1"><span class="hl">HMAC-SHA256</span> entre Flask et l'ESP32</h2>
-
-  <div class="formula" data-anim="zoom" style="--i:2">
-    <span class="fs">sig</span> = <span class="ff">HMAC-SHA256</span>(<span class="fk">clé</span>, <span class="fm">message</span>)
-    <small>clé : DEVICE_HMAC_KEY (.env) = HMAC_KEY (secrets.h)</small>
-  </div>
-
-  <div class="m4f-flow">
-    <div class="side2" data-anim="left" style="--i:3">
-      <header><div class="ico violet"><svg class="icon"><use href="#i-server"/></svg></div><b>Flask · signature</b><span class="chip violet">émetteur</span></header>
-      <ol><li>Ajoute <code>ts</code> et <code>nonce</code></li><li>Message canonique : clés triées</li><li>Calcule HMAC-SHA256(clé, message)</li><li>Ajoute <code>sig</code> et publie</li></ol>
-    </div>
-    <div class="mid2" data-anim="zoom" style="--i:4"><div class="track"><i class="pkt"></i></div><small>MQTT + TLS</small></div>
-    <div class="side2" data-anim="right" style="--i:5">
-      <header><div class="ico green"><svg class="icon"><use href="#i-cpu"/></svg></div><b>ESP32 · vérification</b><span class="chip green">récepteur</span></header>
-      <ol><li>Reconstruit le message canonique</li><li>Recalcule HMAC-SHA256(clé, message)</li><li>Compare à temps constant</li><li>Différent → <b style="color:#C23A4E">rejet</b> · identique → exécution</li></ol>
-    </div>
-  </div>
-
-  <div class="codes3">
-    <div class="codebox" data-anim="up" style="--i:6"><div class="cb-h"><span>securehome/security.py</span><span>Python</span></div>
-<pre data-edit="code-py-verify">expected = hmac.new(key.encode(), _canonical(payload),
-                    hashlib.sha256).hexdigest()
-<span class="k">if not</span> hmac.compare_digest(sig, expected):
-    <span class="k">return</span> <span class="n">False</span>, <span class="s">"signature invalide"</span></pre></div>
-    <div class="codebox" data-anim="up" style="--i:7"><div class="cb-h"><span>securehome_esp32.ino</span><span>Arduino · mbedTLS</span></div>
-<pre data-edit="code-ino-hmac">mbedtls_md_hmac_starts(&amp;ctx, HMAC_KEY, strlen(HMAC_KEY));
-mbedtls_md_hmac_update(&amp;ctx, msg.c_str(), msg.length());
-mbedtls_md_hmac_finish(&amp;ctx, out);   <span class="c">// 32 octets</span></pre></div>
-  </div>
-  <div class="props" data-anim="up" style="--i:8"><span class="chip green">Intégrité</span><span class="chip violet">Authenticité</span><span class="chip red">Signature invalide → message rejeté</span></div>
-</section>
-
-<section class="slide mauve" id="m4g" data-section="MQTT et sécurisation IoT" data-title="Protection contre le rejeu : mise en œuvre">
-  <span class="kicker" data-anim="up"><span class="num">20</span> Sécurisation des messages</span>
-  <h2 class="title" data-anim="up" style="--i:1">Anti-rejeu : <span class="hl">nonce, timestamp, NTP</span></h2>
-
-  <div class="tiles">
-    <div class="x-card" data-anim="up" style="--i:2"><header><div class="ico violet"><svg class="icon"><use href="#i-hash"/></svg></div><h3>Nonce</h3></header>
-      <p>Identifiant aléatoire unique de chaque message. L'ESP32 mémorise les 16 derniers.</p><code>esp_random() · 16 caractères hex</code></div>
-    <div class="x-card" data-anim="up" style="--i:3"><header><div class="ico cyan"><svg class="icon"><use href="#i-clock"/></svg></div><h3>Timestamp</h3></header>
-      <p>Heure d'émission. Écart de plus de 60 s avec l'heure locale : message périmé.</p><code>MAX_SKEW = 60 s</code></div>
-    <div class="x-card" data-anim="up" style="--i:4"><header><div class="ico green"><svg class="icon"><use href="#i-globe"/></svg></div><h3>NTP</h3></header>
-      <p>Synchronise l'horloge de l'ESP32 au démarrage, sinon le timestamp ne peut pas être comparé.</p><code>configTime(0, 0, "pool.ntp.org")</code></div>
-  </div>
-
-  <div class="checkpipe">
-    <div class="ck in" data-step="1"><svg class="icon"><use href="#i-mail"/></svg><b>Message reçu</b></div>
-    <span class="arrow" data-step="1"><svg class="icon"><use href="#i-arrow"/></svg></span>
-    <div class="ck" data-step="1" style="--i:1"><span class="num-badge">1</span><b>Signature HMAC valide ?</b><span class="mini ko rej"><svg class="icon"><use href="#i-x"/></svg>non → rejet</span></div>
-    <span class="arrow" data-step="1" style="--i:1"><svg class="icon"><use href="#i-arrow"/></svg></span>
-    <div class="ck" data-step="1" style="--i:2"><span class="num-badge">2</span><b>Timestamp frais (≤ 60 s) ?</b><span class="mini ko rej"><svg class="icon"><use href="#i-x"/></svg>non → rejet</span></div>
-    <span class="arrow" data-step="1" style="--i:2"><svg class="icon"><use href="#i-arrow"/></svg></span>
-    <div class="ck" data-step="1" style="--i:3"><span class="num-badge">3</span><b>Nonce jamais vu ?</b><span class="mini ko rej"><svg class="icon"><use href="#i-x"/></svg>non → rejet</span></div>
-    <span class="arrow" data-step="2"><svg class="icon"><use href="#i-arrow"/></svg></span>
-    <div class="ck acc" data-step="2"><svg class="icon"><use href="#i-check"/></svg><b>Message accepté</b><span class="mini ok" style="margin-top:6px">nonce, timestamp et signature HMAC valides</span></div>
+<section class="slide light" id="q9" data-section="MQTT et sécurisation" data-title="Mise en place de TLS avec OpenSSL">
+  <span class="kicker" data-anim="up"><span class="num">24</span> Sécurisation MQTT</span>
+  <h2 class="title" data-anim="up" style="--i:1">Mise en place de TLS <span class="hl">avec OpenSSL</span></h2>
+  <p class="lead" data-anim="up" style="--i:2">Autorité de certification locale</p>
+  <div class="q9-body">
+    <ol class="q9-steps">
+      <li data-anim="left" style="--i:2"><span class="num-badge">1</span>Création de notre propre CA</li>
+      <li data-anim="left" style="--i:3"><span class="num-badge">2</span>Génération clé + certificat serveur</li>
+      <li data-anim="left" style="--i:4"><span class="num-badge">3</span>Signature du certificat par la CA</li>
+      <li data-anim="left" style="--i:5"><span class="num-badge">4</span>Config TLS : ESP32, Flask, Node-RED</li>
+      <li data-anim="left" style="--i:6"><span class="num-badge">5</span>Désactivation du port 1883</li>
+    </ol>
+    <figure class="shot2" data-anim="up" style="--i:3"><img src="assets/captures/m4-9-1.png" alt="smart_home.conf"><figcaption><code>smart_home.conf</code> — listeners TLS</figcaption></figure>
+    <figure class="shot2" data-anim="right" style="--i:4"><img src="assets/captures/m4-9-2.png" alt="Vérification TLS"><figcaption>TLSv1.3  •  AES-256-GCM  •  Verify: 0 (ok)</figcaption></figure>
   </div>
 </section>
 
-<section class="slide light" id="m4h" data-section="MQTT et sécurisation IoT" data-title="Sécurisation avec TLS">
-  <span class="kicker" data-anim="up"><span class="num">21</span> Sécurisation MQTT</span>
-  <h2 class="title" data-anim="up" style="--i:1">Sécurisation avec <span class="hl">TLS</span></h2>
-
-  <div class="m4h-body">
-    <div class="ba before" data-anim="left" style="--i:2">
-      <span class="x-label">Avant</span>
-      <div class="port">1883</div>
-      <span class="muted">MQTT sans chiffrement</span>
-      <div class="sniff"><span class="g"># trafic capturé sur le réseau</span><br>securehome/cmd/door<br><span class="r">{"action":"open", …}</span></div>
-      <ul><li><svg class="icon"><use href="#i-x"/></svg>Données lisibles par tous</li><li><svg class="icon"><use href="#i-x"/></svg>Identifiants en clair</li></ul>
-    </div>
-
-    <div class="ossl">
-      <span class="x-label" data-anim="up" style="--i:3">Certificats créés avec OpenSSL</span>
-      <div class="steps" data-anim="up" style="--i:3">
-        <div class="st3"><svg class="icon"><use href="#i-cert"/></svg><b>Autorité (CA)</b><code>ca.key · ca.crt</code></div>
-        <span class="arrow"><svg class="icon"><use href="#i-arrow"/></svg></span>
-        <div class="st3"><svg class="icon"><use href="#i-key"/></svg><b>Clé + demande</b><code>server.key · server.csr</code></div>
-        <span class="arrow"><svg class="icon"><use href="#i-arrow"/></svg></span>
-        <div class="st3"><svg class="icon"><use href="#i-shield-check"/></svg><b>Certificat serveur</b><code>server.crt signé par la CA</code></div>
-      </div>
-      <div class="codebox" data-anim="up" style="--i:4"><div class="cb-h"><span>terminal</span><span>OpenSSL</span></div>
-<pre data-edit="code-openssl">openssl req -x509 -new -nodes -key ca.key -sha256 -days 365 -out ca.crt
-openssl req -new -key server.key -out server.csr
-openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key \
-        -CAcreateserial -out server.crt -days 365 -sha256</pre></div>
-      <div class="codebox" data-anim="up" style="--i:5"><div class="cb-h"><span>mosquitto.conf</span><span>config</span></div>
-<pre data-edit="code-mq-tls">listener 8883                 <span class="c"># plus de listener 1883</span>
-cafile   /etc/mosquitto/certs/ca.crt
-certfile /etc/mosquitto/certs/server.crt
-keyfile  /etc/mosquitto/certs/server.key</pre></div>
-    </div>
-
-    <div class="ba after" data-anim="right" style="--i:2">
-      <span class="x-label">Après</span>
-      <div class="port">8883</div>
-      <span class="muted">MQTT sur TLS</span>
-      <div class="sniff"><span class="g"># même capture</span><br>17 03 03 01 2a 9f c4 e1 07 b2 5d 8a 3c f0 91 6e 2b d4 77 a0 …</div>
-      <ul><li><svg class="icon"><use href="#i-check"/></svg>Trafic chiffré</li><li><svg class="icon"><use href="#i-check"/></svg>Identité du broker vérifiée</li><li><svg class="icon"><use href="#i-check"/></svg>Port 1883 désactivé</li></ul>
-    </div>
+<section class="slide mauve" id="q10" data-section="MQTT et sécurisation" data-title="Tests et validation finale">
+  <span class="kicker" data-anim="up"><span class="num">25</span> Validation</span>
+  <h2 class="title" data-anim="up" style="--i:1">Tests et <span class="hl">validation finale</span></h2>
+  <p class="lead" data-anim="up" style="--i:2">Communication sécurisée opérationnelle</p>
+  <div class="q10-body">
+    <figure class="shot2" data-anim="left" style="--i:2"><figcaption class="top">Port 1883 — plus aucune écoute</figcaption><img src="assets/captures/m4-10-1.png" alt="netstat 1883"></figure>
+    <figure class="shot2" data-anim="up" style="--i:3"><figcaption class="top">Port 8883 — 3 clients connectés</figcaption><img src="assets/captures/m4-10-2.png" alt="netstat 8883"></figure>
+    <ul class="q10-ok" data-anim="right" style="--i:4">
+      <li><i class="yes"><svg class="icon"><use href="#i-check"/></svg></i>Communication MQTT sécurisée opérationnelle</li>
+      <li><i class="yes"><svg class="icon"><use href="#i-check"/></svg></i>Synchronisation maison physique ↔ virtuelle</li>
+      <li><i class="yes"><svg class="icon"><use href="#i-check"/></svg></i>Supervision Node-RED fonctionnelle</li>
+      <li><i class="yes"><svg class="icon"><use href="#i-check"/></svg></i>Commande des dispositifs après migration TLS</li>
+    </ul>
   </div>
-
-  <div class="clients">
-    <div class="x-card" data-anim="up" style="--i:6"><header><div class="ico violet"><svg class="icon"><use href="#i-cpu"/></svg></div><h3>ESP32</h3></header><code>net.setCACert(CA_CERT);</code></div>
-    <div class="x-card" data-anim="up" style="--i:7"><header><div class="ico"><svg class="icon"><use href="#i-server"/></svg></div><h3>Flask</h3></header><code>client.tls_set(ca_certs=MQTT_CA_CERT)</code></div>
-    <div class="x-card" data-anim="up" style="--i:8"><header><div class="ico cyan"><svg class="icon"><use href="#i-flow"/></svg></div><h3>Node-RED</h3></header><code>tls-config : CA SecureHome · port 8883</code></div>
-  </div>
-</section>
-
-<section class="slide mauve" id="m4i" data-section="MQTT et sécurisation IoT" data-title="Tests et validation">
-  <span class="kicker" data-anim="up"><span class="num">22</span> Validation</span>
-  <h2 class="title" data-anim="up" style="--i:1">Tests et <span class="hl">validation</span></h2>
-
-  <div class="tests2">
-    <article class="tcard" data-anim="up" style="--i:2"><header><div class="ico red"><svg class="icon"><use href="#i-user-x"/></svg></div><h3>Connexion anonyme</h3></header>
-      <code>mosquitto_sub -p 8883 --cafile ca.crt -t "#"</code>
-      <p class="res" data-edit="t4-1">Attendu et obtenu : <b>connexion refusée</b> (non autorisé).</p>
-      <span class="status" data-cycle="test" data-status="ok" data-key="m4t1"><span class="st-label">Conforme</span></span></article>
-    <article class="tcard" data-anim="up" style="--i:3"><header><div class="ico violet"><svg class="icon"><use href="#i-id"/></svg></div><h3>Publication non autorisée (ACL)</h3></header>
-      <code>mosquitto_pub -u nodered … -t securehome/cmd/led -m "on"</code>
-      <p class="res" data-edit="t4-2">Message <b>non transmis</b> à l'ESP32 : la LED ne change pas.</p>
-      <span class="status" data-cycle="test" data-status="ok" data-key="m4t2"><span class="st-label">Conforme</span></span></article>
-    <article class="tcard" data-anim="up" style="--i:4"><header><div class="ico green"><svg class="icon"><use href="#i-cert"/></svg></div><h3>Certificat TLS</h3></header>
-      <code>openssl s_client -connect &lt;broker&gt;:8883 -CAfile ca.crt</code>
-      <p class="res" data-edit="t4-3">Certificat du broker <b>vérifié</b> par la CA du projet.</p>
-      <span class="status" data-cycle="test" data-status="ok" data-key="m4t3"><span class="st-label">Conforme</span></span></article>
-    <article class="tcard" data-anim="up" style="--i:5"><header><div class="ico"><svg class="icon"><use href="#i-terminal"/></svg></div><h3>Ports en écoute</h3></header>
-      <code>netstat -an | findstr "1883 8883"</code>
-      <p class="res" data-edit="t4-4"><b>8883</b> en écoute · <b>1883</b> absent.</p>
-      <span class="status" data-cycle="test" data-status="ok" data-key="m4t4"><span class="st-label">Conforme</span></span></article>
-    <article class="tcard" data-anim="up" style="--i:6"><header><div class="ico cyan"><svg class="icon"><use href="#i-activity"/></svg></div><h3>Fonctionnement après sécurisation</h3></header>
-      <code>commandes · mesures · supervision</code>
-      <p class="res" data-edit="t4-5">LED, porte, DHT11 et Node-RED <b>fonctionnent</b> avec TLS, ACL et HMAC.</p>
-      <span class="status" data-cycle="test" data-status="ok" data-key="m4t5"><span class="st-label">Conforme</span></span></article>
-    <article class="tcard sum" data-anim="zoom" style="--i:7"><div class="big"><svg class="icon"><use href="#i-shield-check"/></svg></div>
-      <b>Sécurité ajoutée sans perte de fonctionnalité</b><p>Comptes, ACL, TLS et HMAC actifs ensemble</p></article>
+  <span class="x-label" data-anim="up" style="--i:5;display:block;margin-top:22px">Couches de sécurité déployées</span>
+  <div class="layers5" data-anim="up" style="--i:6">
+    <span>Authentification</span><i>→</i><span>ACL</span><i>→</i><span>HMAC-SHA256</span><i>→</i><span>Anti-rejeu</span><i>→</i><span>TLS</span>
   </div>
 </section>
 
@@ -1336,7 +1174,7 @@ keyfile  /etc/mosquitto/certs/server.key</pre></div>
      11 · DÉMONSTRATION  (sombre)
      ===================================================================== -->
 <section class="slide mauve" id="s11" data-section="Preuves" data-title="Démonstration pratique">
-  <span class="kicker" data-anim="up"><span class="num">23</span> Démonstration en direct</span>
+  <span class="kicker" data-anim="up"><span class="num">26</span> Démonstration en direct</span>
   <h2 class="title" data-anim="up" style="--i:1">Deux scénarios, <span class="hl">une seule règle</span></h2>
 
   <div class="s11-body">
@@ -1373,7 +1211,7 @@ keyfile  /etc/mosquitto/certs/server.key</pre></div>
      12 · RÉSULTATS, LIMITES, PERSPECTIVES  (clair)
      ===================================================================== -->
 <section class="slide light" id="s12" data-section="Bilan" data-title="Résultats, limites et perspectives">
-  <span class="kicker" data-anim="up"><span class="num">24</span> Bilan</span>
+  <span class="kicker" data-anim="up"><span class="num">27</span> Bilan</span>
   <h2 class="title" data-anim="up" style="--i:1">Résultats, limites <span class="hl">et perspectives</span></h2>
 
   <div class="s12-cols">
@@ -1387,7 +1225,7 @@ keyfile  /etc/mosquitto/certs/server.key</pre></div>
         <li>Connexion, rôles et maison 3D opérationnels</li>
         <li>Commandes confirmées par accusé de l'ESP32</li>
         <li>Clavier à code, alarme et alertes e-mail</li>
-        <li data-edit="res-manuels">Tests MQTT (anonyme, ACL, TLS, ports) : voir diapositive 23</li>
+        <li data-edit="res-manuels">Tests MQTT (anonyme, ACL, TLS, ports) : voir diapositive 26</li>
       </ul>
     </section>
 
@@ -1427,7 +1265,7 @@ keyfile  /etc/mosquitto/certs/server.key</pre></div>
   </svg>
 
   <div class="s13-inner">
-    <span class="kicker" data-anim="up"><span class="num">25</span> Conclusion</span>
+    <span class="kicker" data-anim="up"><span class="num">28</span> Conclusion</span>
     <div class="s13-recap">
       <div data-anim="up" style="--i:1"><svg class="icon"><use href="#i-home"/></svg>Une maison intelligente fonctionnelle</div>
       <div data-anim="up" style="--i:2"><svg class="icon"><use href="#i-layers"/></svg>Une architecture IoT supervisée</div>

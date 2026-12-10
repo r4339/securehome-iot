@@ -1,4 +1,0 @@
-Déposez ici la capture d'écran du flux final Node-RED, avec EXACTEMENT ce nom :
-  nodered-flux.png  -> diapositive 17 (Supervision avec Node-RED)
-L'interface web n'a pas besoin de captures : elle est montrée en démonstration en direct.
-Astuce Windows : Win + Maj + S pour capturer une zone de l'écran.
