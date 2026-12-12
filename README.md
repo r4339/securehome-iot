@@ -1,11 +1,11 @@
+
 # SecureHome IoT — Sécurisation des dispositifs IoT dans un réseau domestique intelligent
 
-Plateforme web de supervision et de contrôle d'une maison intelligente (ESP32), centrée sur la cybersécurité :
-authentification forte, RBAC appliqué côté serveur, commandes signées HMAC, journalisation complète.
+Plateforme web de supervision et de contrôle d'une maison intelligente basée sur un ESP32, centrée sur la cybersécurité : authentification, contrôle d'accès par rôles (RBAC), commandes signées HMAC-SHA256, communications sécurisées par TLS et journalisation des événements.
 
-> **Mode simulation** : tant que l'ESP32 n'est pas branché, un *ESP32 virtuel* produit les données.
-> Elles sont signalées partout (badge « DONNÉES SIMULÉES », étiquette « SIMULÉ » sur chaque dispositif).
-> L'ESP32 virtuel suit exactement le même protocole que le vrai firmware (signature, ACK, heartbeat).
+Le projet permet de contrôler les dispositifs physiques depuis une interface web intégrant un jumeau numérique 3D de la maison.
+
+> **Mode simulation** : lorsque SIMULATION_MODE=true, un ESP32 virtuel produit les données. Les dispositifs simulés sont identifiés dans l'interface. L'ESP32 virtuel utilise le même protocole applicatif que le firmware physique : signature HMAC, ACK et heartbeat.
 
 ---
 
@@ -13,24 +13,28 @@ authentification forte, RBAC appliqué côté serveur, commandes signées HMAC, 
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate            # Windows   (Linux/macOS : source .venv/bin/activate)
+.venv\Scripts\activate
 pip install -r requirements.txt
 python run.py
 ```
 
-Ouvrir **https://127.0.0.1:5000**
+Ouvrir :
 
-| Compte (e-mail) | Mot de passe (démo) | Rôle |
-|---|---|---|
-| `admin@securehome.local` | `Admin@2026!` | Super-administrateur (vérificateur habilité), propriétaire de la maison de démo |
-| `user@securehome.local`  | `User@2026!`  | Utilisateur standard : consultation, éclairage, ses propres informations |
+- HTTP : http://127.0.0.1:5000
+- HTTPS : https://127.0.0.1:5000 après configuration des certificats (section 9).
 
-Les comptes sont créés au premier lancement (base `instance/smarthome.db`) : c'est la **création initiale
-contrôlée** du premier super-administrateur, définie côté serveur et jamais via un formulaire public.
-Changez ces valeurs dans `.env` (copie de `.env.example`, chargé automatiquement et jamais publié).
+### Comptes de démonstration
 
-> Une base créée avec une version précédente est migrée automatiquement : les anciens comptes `admin` / `user`
-> deviennent `admin@securehome.local` / `user@securehome.local` (mots de passe inchangés).
+| Compte | Rôle |
+|---|---|
+| admin@securehome.local | Super-administrateur, propriétaire de la maison de démonstration |
+| user@securehome.local | Utilisateur standard : consultation et contrôle de l'éclairage |
+
+Les mots de passe sont configurés côté serveur. Les comptes sont créés au premier lancement dans la base de données `instance/smarthome.db`.
+
+La création du premier super-administrateur est contrôlée côté serveur et ne peut pas être effectuée directement depuis un formulaire public.
+
+Les paramètres personnels doivent être définis dans le fichier `.env`, créé à partir de `.env.example`.
 
 ### Tests automatisés
 
@@ -38,178 +42,933 @@ Changez ces valeurs dans `.env` (copie de `.env.example`, chargé automatiquemen
 python -m pytest -v
 ```
 
-34 tests vérifient les exigences de sécurité : refus des commandes non authentifiées (401),
-RBAC côté serveur (403), CSRF, validation des actions, verrouillage anti-force brute,
-hachage des mots de passe, en-têtes HTTP, signature HMAC et anti-rejeu, cycle commande → ACK,
-inscriptions (aucun rôle admin auto-attribuable), vérification de propriété, périmètre par maison,
-alertes e-mail avec anti-spam et détection de présence simulée.
+Les tests automatisés couvrent notamment :
 
-Guides détaillés : [docs/GUIDE_MAISON_3D.md](docs/GUIDE_MAISON_3D.md) ·
-[docs/GUIDE_COMPTES_ALERTES.md](docs/GUIDE_COMPTES_ALERTES.md).
+- Authentification.
+- Contrôle d'accès RBAC.
+- Protection CSRF.
+- Validation des commandes.
+- Protection contre les attaques par force brute.
+- Hachage des mots de passe.
+- Signature HMAC.
+- Protection contre les attaques par rejeu.
+- Cycle commande et acquittement ACK.
+- Gestion des comptes et des autorisations.
+- Alertes de sécurité.
+
+Guides complémentaires :
+
+- [Guide de la maison 3D](docs/GUIDE_MAISON_3D.md)
+- [Guide des comptes et alertes](docs/GUIDE_COMPTES_ALERTES.md)
 
 ---
 
-## 2. Architecture
+## 2. Architecture du système
 
-```
-┌──────────────┐  HTTPS (session + CSRF)  ┌──────────────────────────────┐
-│ Navigateur   │ ───────────────────────► │ Flask                        │
-│ HTML/CSS/JS  │ ◄─────── JSON ────────── │  auth.py   connexion, verrou │
-│ Bootstrap 5  │                          │  security.py RBAC, CSRF, HMAC│
-│ Chart.js     │                          │  api.py    API REST protégée │
-└──────────────┘                          │  devices.py DeviceHub        │
-                                          │  db.py     SQLite            │
-                                          └──────┬───────────────────────┘
-                                                 │ commandes signées HMAC
-                         ┌───────────────────────┼──────────────────────┐
-                         │ SIMULATION_MODE=true  │ MQTT_ENABLED=true    │
-                         ▼                       ▼                      │
-                 ESP32 virtuel (thread)   Mosquitto (TLS 8883, ACL) ◄───┤
-                                                 │                      │
-                                          ┌──────┴──────┐        ┌──────┴──────┐
-                                          │   ESP32     │        │  Node-RED   │
-                                          │ LED, DHT11, │        │ pont HTTP / │
-                                          │ PIR, buzzer │        │ automatismes│
-                                          │ servo/porte │        └─────────────┘
-                                          └─────────────┘
+```text
+                 Navigateur Web
+                        |
+                 HTTPS / TLS
+                        |
+                 Flask + SQLite
+                        |
+              Commandes signées HMAC
+                        |
+              MQTT sécurisé (8883)
+                        |
+                Broker Mosquitto
+                  /           \
+                 /             \
+              ESP32          Node-RED
+                |           Supervision
+                |
+      Capteurs et actionneurs
 ```
 
-Arborescence :
+### Composants principaux
 
+- **Flask** : serveur web, authentification, gestion des utilisateurs et API REST.
+- **SQLite** : stockage des comptes, autorisations et événements.
+- **Mosquitto** : broker MQTT assurant les échanges entre les composants.
+- **ESP32** : microcontrôleur chargé de contrôler les dispositifs physiques.
+- **Node-RED** : supervision des mesures et des états des dispositifs.
+- **Three.js** : représentation 3D de la maison intelligente.
+
+La plateforme communique directement avec le broker Mosquitto.
+
+Node-RED est configuré en lecture seule. Il ne transmet aucune commande aux actionneurs.
+
+Les commandes distantes sont générées par la plateforme web après vérification des permissions de l'utilisateur, puis signées avant leur transmission à l'ESP32.
+
+### Arborescence du projet
+
+```text
+securehome-iot/
+├── run.py
+├── config.py
+├── requirements.txt
+├── .env.example
+├── .gitignore
+├── securehome/
+│   ├── __init__.py
+│   ├── auth.py
+│   ├── security.py
+│   ├── api.py
+│   ├── devices.py
+│   ├── views.py
+│   └── db.py
+├── templates/
+├── static/
+├── docs/
+├── presentation/
+└── iot/
+    ├── esp32/
+    │   └── SmartHome_HMAC/
+    │       ├── SmartHome_HMAC.ino
+    │       └── secrets.example.h
+    ├── node-red/
+    │   └── SmartHome_NodeRED.json
+    └── mosquitto/
+        ├── smart_home.conf
+        └── acl.txt
 ```
-run.py                 point d'entrée
-config.py              configuration (variables d'environnement)
-securehome/
-  __init__.py          fabrique Flask, chaîne de sécurité, pages d'erreur
-  auth.py              connexion / déconnexion / anti-force brute
-  security.py          RBAC, CSRF, validation, HMAC, en-têtes HTTP
-  api.py               API REST JSON
-  devices.py           DeviceHub, ESP32 virtuel, transport MQTT
-  views.py             pages HTML
-  db.py                schéma SQLite, journal d'audit
-templates/             Jinja2 (login, dashboard, devices, house, security, users, logs)
-static/css/app.css     design system (thème sombre)
-static/js/             un module JS par page (aucun script inline → CSP stricte)
-static/js/house3d/     maison 3D Three.js (module indépendant + page)
-docs/                  guide pas à pas de la maison 3D
-iot/esp32/             firmware Arduino ESP32
-iot/node-red/          flow Node-RED importable
-iot/mosquitto/         configuration broker TLS + ACL
-```
+
+Cette arborescence présente les principaux fichiers utilisés dans la version finale de la maquette.
 
 ---
 
 ## 3. Mesures de cybersécurité
 
-| Menace | Contre-mesure | Où |
+| Menace | Contre-mesure |
+|---|---|
+| Vol de mots de passe | Hachage scrypt avec sel |
+| Attaque par force brute | Verrouillage temporaire après cinq tentatives incorrectes sur la plateforme |
+| Accès non autorisé | Authentification et contrôle d'accès RBAC |
+| Vol de session | Cookies HttpOnly, SameSite et Secure en HTTPS |
+| Attaque CSRF | Jetons CSRF associés aux sessions |
+| Attaque XSS | Échappement des données et Content-Security-Policy |
+| Injection SQL | Requêtes SQL paramétrées |
+| Interception du trafic web | HTTPS |
+| Interception du trafic MQTT | MQTT sur TLS, port 8883 |
+| Falsification des commandes | HMAC-SHA256 |
+| Attaque par rejeu | Nonce unique et horodatage |
+| Accès non autorisé au broker | Authentification MQTT |
+| Publication MQTT non autorisée | Listes de contrôle d'accès ACL |
+| Faux messages des capteurs | Télémétrie signée HMAC |
+| Intrusion physique | Clavier à code et alarme sonore |
+| Absence de traçabilité | Journalisation des événements |
+
+### 3.1. Authentification et RBAC
+
+Le système distingue plusieurs niveaux de privilèges.
+
+L'utilisateur standard peut consulter les informations et contrôler les dispositifs autorisés, notamment l'éclairage.
+
+L'administrateur dispose de permissions supplémentaires, notamment :
+
+- Ouverture et fermeture de la porte.
+- Activation et désactivation du buzzer.
+- Consultation des événements de sécurité.
+- Gestion des utilisateurs selon ses autorisations.
+
+Les permissions sont vérifiées côté serveur et non uniquement dans l'interface graphique.
+
+### 3.2. Sécurisation des communications MQTT
+
+Les communications MQTT utilisent le protocole TLS sur le port 8883.
+
+Le port MQTT non chiffré 1883 est désactivé dans la configuration finale du broker.
+
+Les connexions anonymes sont interdites.
+
+Trois comptes MQTT distincts sont utilisés :
+
+- `platform`
+- `esp32`
+- `nodered`
+
+Chaque compte possède ses propres identifiants et permissions.
+
+### 3.3. Contrôle d'accès MQTT avec ACL
+
+Les ACL appliquent le principe du moindre privilège.
+
+| Client MQTT | Permissions |
+|---|---|
+| Platform | Publication des commandes signées et réception des données |
+| ESP32 | Réception des commandes et publication des mesures, états et acquittements |
+| Node-RED | Lecture des topics de supervision uniquement |
+
+Node-RED ne peut pas publier de commandes vers les actionneurs.
+
+L'ESP32 ne peut pas publier sur les topics réservés aux commandes de la plateforme.
+
+Les connexions anonymes et les publications non autorisées sont refusées par Mosquitto.
+
+### 3.4. Signature HMAC-SHA256
+
+Les commandes transmises à l'ESP32 sont signées à l'aide de HMAC-SHA256.
+
+La signature est calculée à partir :
+
+- Du contenu du message.
+- D'une clé secrète partagée entre la plateforme et l'ESP32.
+
+L'ESP32 recalcule la signature et vérifie sa validité avant d'exécuter une commande.
+
+Un message dont la signature est invalide est rejeté.
+
+HMAC garantit l'intégrité et l'authenticité des messages signés. Il ne réalise pas leur chiffrement.
+
+Le chiffrement des communications est assuré par TLS.
+
+### 3.5. Protection contre les attaques par rejeu
+
+Chaque message signé contient :
+
+- Un horodatage `ts`.
+- Un identifiant aléatoire unique `nonce`.
+- Une signature `sig`.
+
+L'ESP32 vérifie que l'horodatage appartient à une fenêtre temporelle autorisée de ±60 secondes.
+
+Les nonces déjà utilisés sont mémorisés temporairement afin d'empêcher la réutilisation d'une commande précédemment acceptée.
+
+La synchronisation temporelle de l'ESP32 est assurée par NTP.
+
+### 3.6. Acquittement des commandes
+
+Après l'exécution d'une commande, l'ESP32 transmet un acquittement signé ACK.
+
+La plateforme vérifie cet acquittement avant de confirmer l'exécution de la commande.
+
+En l'absence d'ACK, la commande est considérée comme non confirmée.
+
+Les messages heartbeat permettent également de vérifier périodiquement la disponibilité des dispositifs.
+
+---
+
+## 4. Maquette physique
+
+La maquette physique finale est composée des éléments suivants :
+
+| Composant | Fonction | Broche ESP32 |
 |---|---|---|
-| Vol de base de données | Mots de passe hachés **scrypt** + sel (Werkzeug) | `db.py`, `api.py` |
-| Force brute | Verrouillage après 5 échecs (5 min), message d'erreur générique, temps constant | `auth.py` |
-| Énumération de comptes | Même message et même coût de hachage si l'utilisateur n'existe pas | `auth.py` |
-| Vol / fixation de session | Cookie `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS, session régénérée à la connexion, expiration après 15 min d'inactivité | `config.py`, `security.py` |
-| Élévation de privilèges | **RBAC vérifié côté serveur** sur chaque route (pages ET API) ; compte désactivé ou rôle modifié → session invalidée immédiatement | `security.py` |
-| CSRF | Jeton par session exigé sur tout POST/PUT/DELETE | `security.py` |
-| XSS | Échappement Jinja + `esc()` côté JS, **Content-Security-Policy** sans script inline | `security.py`, `app.js` |
-| Injection SQL | Requêtes 100 % paramétrées | partout |
-| Clickjacking / sniffing | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` | `security.py` |
-| Commande non autorisée | Session + permission par dispositif + **liste blanche d'actions** + dispositif confirmé en ligne | `api.py` |
-| Falsification / rejeu de commande | **HMAC-SHA256** + nonce unique + horodatage (±60 s), vérifiés par l'ESP32 | `security.py`, `.ino` |
-| Faux capteur / faux ACK | Télémétrie et ACK signés, ACK accepté seulement s'il correspond à une commande en attente, valeurs hors plage rejetées | `devices.py` |
-| Écoute réseau | MQTT sur **TLS** (8883), pas de port en clair | `mosquitto.conf` |
-| Accès broker | Pas d'anonyme, comptes séparés, **ACL** de moindre privilège | `iot/mosquitto/acl` |
-| Injection CSV | Cellules commençant par `= + - @` neutralisées à l'export | `api.py` |
-| Traçabilité | Toute action (autorisée ou refusée) journalisée avec utilisateur, IP, dispositif | `events` |
+| ESP32 DevKit V1 | Contrôle et communication Wi-Fi | — |
+| DHT11 | Mesure de température et d'humidité | GPIO 4 |
+| LED | Simulation de l'éclairage | GPIO 21 |
+| Buzzer | Alarme sonore | GPIO 19 |
+| Servomoteur SG90 | Ouverture et fermeture de la porte | GPIO 18 |
+| LCD 16x2 I2C | Affichage local des informations | SDA 23 / SCL 22 |
+| Clavier matriciel | Authentification physique | GPIO 16, 17, 5 et 15 |
+| Résistance 220 ohms | Protection de la LED | — |
+| Breadboard | Montage électronique | — |
 
-**Règle d'affichage** : un dispositif n'est « Connecté » que si un heartbeat ou un ACK **signé** a été reçu
-depuis moins de 30 s. L'état affiché n'est modifié **qu'après l'acquittement** du dispositif ; sans ACK,
-la commande passe en « Non confirmée » et l'interface conserve l'ancien état.
+Les composants sont reliés à une masse commune GND.
 
----
+Le servomoteur nécessite une alimentation 5 V adaptée à sa consommation.
 
-## 4. Maison 3D
+Le capteur PIR et la deuxième LED ne font pas partie de la maquette physique finale.
 
-La page **Maison 3D** affiche un jumeau numérique de la maison (Three.js) : entrée, salon, cuisine,
-chambre, toit amovible et vue en coupe. Les 9 dispositifs (ESP32, PIR, DHT11, 2 LED, servo, porte,
-buzzer, LCD 16×2) sont placés à leur emplacement réel, cliquables, et animés selon leur **état confirmé**.
-Elle intègre une démonstration où une commande sans authentification est refusée (401).
+### 4.1. Capteur DHT11
 
-Guide détaillé pour débutant : [docs/GUIDE_MAISON_3D.md](docs/GUIDE_MAISON_3D.md).
+Le capteur DHT11 mesure périodiquement :
 
----
+- La température ambiante.
+- L'humidité ambiante.
 
-## 5. Comptes, vérification de propriété et alertes e-mail
+Les mesures sont publiées via MQTT et affichées sur la plateforme web ainsi que dans Node-RED.
 
-- **Deux tables distinctes** : `administrateurs` et `utilisateurs`. Le rôle est déduit de la table, jamais d'un champ de formulaire.
-- **Utilisateur** : `/register` → vérification e-mail → validation par un administrateur qui lui attribue une maison.
-- **Administrateur** : `/register/admin` (titre foncier + justificatif) → e-mail vérifié →
-  examen du justificatif et appel de confirmation du téléphone par un super-administrateur → approbation → autorisation sur la maison.
-- **Maisons** : registre (`maisons`), propriétaires vérifiés (`proprietaires`), autorisations (`autorisations_maison`),
-  demandes (`demandes_admin`). Chaque administrateur ne voit que ses maisons.
-- **Données sensibles** : titre foncier chiffré (Fernet) + empreinte HMAC pour la recherche, justificatifs chiffrés sur disque,
-  consultation réservée aux vérificateurs et journalisée.
-- **Alertes e-mail (Gmail)** : intrusion, connexion non autorisée, commande sans authentification, anomalie, déconnexion,
-  événement de sécurité, échecs multiples → aux administrateurs **vérifiés** de la maison concernée.
-  Filtrage par gravité, délai anti-spam par type, plafond horaire, historique avec statut.
-  Sans SMTP configuré : **mode test** (rien n'est envoyé, statut « Mode test »). Le canal WhatsApp a été retiré.
+### 4.2. Éclairage
 
-Détails, configuration et procédure de test : [docs/GUIDE_COMPTES_ALERTES.md](docs/GUIDE_COMPTES_ALERTES.md).
+La LED représente l'éclairage de la maison.
 
----
+Elle peut être commandée depuis l'interface web par un utilisateur disposant des permissions nécessaires.
 
-## 6. Scénarios de démonstration (soutenance)
+### 4.3. Porte intelligente
 
-1. **Connexion** : 5 mauvais mots de passe sur `user@securehome.local` → compte verrouillé, alerte critique « échecs multiples » (dashboard + e-mail).
-2. **RBAC** : connecté en `user@securehome.local`, les commandes Porte/Buzzer sont verrouillées. Pour prouver que le serveur refuse
-   réellement, ouvrir la console du navigateur (F12) et lancer :
-   ```js
-   SH.api("/api/devices/door/command", {method: "POST", body: {action: "open"}})
-   ```
-   → **403**, et l'événement « Commande refusée (droits insuffisants) » apparaît dans le journal.
-   De même, `/security` et `/users` renvoient une page 403 journalisée.
-3. **Non authentifié** : `curl -X POST http://127.0.0.1:5000/api/devices/led/command` → 401 / 400 (CSRF), aucune commande émise.
-4. **Commande confirmée** : en `admin@securehome.local`, ouvrir la porte → « en attente de confirmation » → ACK signé → servo à 90°.
-5. **Perte de liaison** : Centre de sécurité › Laboratoire › couper la liaison « Porte » → après 30 s elle passe
-   « Hors ligne », ses commandes sont refusées (409) et le score de sécurité baisse.
-6. **Message falsifié** : bouton « Injecter un message falsifié » → rejet (signature invalide) visible dans les alertes.
+Le servomoteur représente le mécanisme d'ouverture et de fermeture de la porte.
+
+La porte peut être ouverte :
+
+- Depuis l'interface web par un administrateur autorisé.
+- Localement à l'aide du clavier et d'un code valide.
+
+### 4.4. Clavier et détection d'intrusion
+
+Le clavier permet de saisir un code d'accès local.
+
+Lorsqu'un code correct est saisi, la porte s'ouvre.
+
+Après trois tentatives incorrectes :
+
+1. Le buzzer physique se déclenche.
+2. L'état de l'alarme est transmis à la plateforme.
+3. Le buzzer virtuel reflète l'état de l'alarme.
+4. Un événement d'intrusion signé est envoyé à la plateforme.
+
+L'administrateur peut désactiver le buzzer depuis l'interface web et réinitialiser le compteur des tentatives incorrectes.
+
+Le code secret du clavier est conservé dans le fichier local `secrets.h`.
+
+Le code saisi n'est pas publié dans les topics MQTT de supervision.
+
+### 4.5. Écran LCD
+
+L'écran LCD affiche localement les informations et les messages liés au fonctionnement de la maquette.
+
+Il permet notamment de fournir un retour à l'utilisateur lors de la saisie du code d'accès.
+
+Dans la version physique actuelle, son affichage n'est pas synchronisé avec l'écran LCD virtuel de la plateforme.
 
 ---
 
-## 7. Passage au matériel réel
+## 5. Maison intelligente 3D
 
-1. **Broker** : installer Mosquitto, générer une CA + certificat serveur (OpenSSL), copier
-   `iot/mosquitto/mosquitto.conf` et `acl`, créer les comptes `platform`, `esp32`, `nodered` avec `mosquitto_passwd`.
-2. **ESP32** : copier `secrets.example.h` en `secrets.h`, renseigner Wi-Fi, broker, `HMAC_KEY`, certificat CA ;
-   téléverser `securehome_esp32.ino` (bibliothèques : PubSubClient, ArduinoJson 7, DHT sensor library, ESP32Servo).
-3. **Plateforme** : définir les variables d'environnement puis relancer :
-   ```
-   SIMULATION_MODE=false
-   MQTT_ENABLED=true
-   MQTT_HOST=192.168.1.10   MQTT_PORT=8883   MQTT_USERNAME=platform   MQTT_PASSWORD=...
-   MQTT_CA_CERT=chemin/vers/ca.crt
-   DEVICE_HMAC_KEY=<même clé que l'ESP32, 32+ caractères aléatoires>
-   SECRET_KEY=<clé aléatoire longue>
-   SESSION_COOKIE_SECURE=true   (derrière un reverse proxy HTTPS)
-   ```
-4. **Node-RED** (optionnel) : importer `iot/node-red/flows.json`. Il relaie les messages signés vers
-   `POST /api/devices/ingest` ; la plateforme vérifie la signature, Node-RED ne peut donc rien falsifier.
-   Son compte MQTT est en lecture seule : il ne peut pas envoyer de commandes.
+La plateforme intègre une représentation 3D de la maison réalisée avec Three.js.
 
-Protocole MQTT :
+Cette représentation constitue un jumeau numérique simplifié de la maquette physique.
 
-| Topic | Sens | Contenu (JSON signé) |
+Elle permet notamment :
+
+- La visualisation des différentes pièces.
+- La consultation des dispositifs connectés.
+- Le contrôle de l'éclairage.
+- L'ouverture et la fermeture de la porte.
+- La visualisation de l'état du buzzer.
+- La consultation des mesures de température et d'humidité.
+- La visualisation de la disponibilité des dispositifs.
+
+Les dispositifs physiques pris en charge sont synchronisés avec leurs équivalents virtuels.
+
+Certains dispositifs présents dans la représentation 3D ne sont pas installés dans la maquette physique finale.
+
+---
+
+## 6. Comptes, vérification de propriété et alertes
+
+### 6.1. Gestion des comptes
+
+Le système utilise deux tables distinctes :
+
+- `administrateurs`
+- `utilisateurs`
+
+Le rôle est déterminé côté serveur.
+
+L'inscription d'un utilisateur nécessite une vérification de son adresse e-mail et une validation par un administrateur.
+
+L'inscription d'un administrateur nécessite une vérification de propriété et une approbation par un super-administrateur.
+
+### 6.2. Vérification de propriété
+
+La vérification de propriété repose notamment sur :
+
+- Le titre foncier.
+- Un justificatif de propriété.
+- La vérification de l'adresse e-mail.
+- La validation du dossier.
+- La confirmation du numéro de téléphone.
+
+Chaque administrateur ne peut accéder qu'aux maisons pour lesquelles il dispose d'une autorisation.
+
+### 6.3. Protection des données sensibles
+
+Les données sensibles, notamment les informations de propriété et les justificatifs, sont protégées par des mécanismes de chiffrement.
+
+Le projet utilise notamment Fernet pour le chiffrement de certaines données et HMAC pour la recherche par empreinte.
+
+### 6.4. Alertes par e-mail
+
+La plateforme prévoit l'envoi d'alertes par e-mail en cas de :
+
+- Tentatives de connexion incorrectes.
+- Accès non autorisé.
+- Commandes refusées.
+- Intrusion physique.
+- Anomalies de sécurité.
+- Déconnexion de dispositifs.
+
+Les alertes sont destinées aux administrateurs vérifiés de la maison concernée.
+
+L'envoi utilise SMTP avec Gmail.
+
+Des mécanismes de limitation des notifications permettent de réduire les envois répétitifs.
+
+Sans configuration SMTP, la plateforme utilise le mode test.
+
+Le canal WhatsApp n'est pas utilisé dans la version finale.
+
+La réception effective de l'e-mail associé aux trois tentatives incorrectes sur le clavier physique reste à confirmer.
+
+---
+
+## 7. Configuration du matériel réel
+
+### 7.1. Configuration de Mosquitto
+
+Installer Mosquitto et utiliser les fichiers suivants :
+
+```text
+iot/mosquitto/smart_home.conf
+iot/mosquitto/acl.txt
+```
+
+Créer les comptes MQTT avec `mosquitto_passwd` :
+
+```cmd
+mosquitto_passwd -c passwords.txt platform
+mosquitto_passwd passwords.txt esp32
+mosquitto_passwd passwords.txt nodered
+```
+
+L'option `-c` doit uniquement être utilisée lors de la création initiale du fichier, car elle écrase un fichier existant.
+
+Les certificats TLS doivent être générés localement avec OpenSSL.
+
+Le dossier des certificats contient notamment :
+
+```text
+certs/
+├── ca.crt
+├── ca.key
+├── server.crt
+└── server.key
+```
+
+- `ca.crt` : certificat public de l'autorité de certification.
+- `ca.key` : clé privée de l'autorité de certification.
+- `server.crt` : certificat du serveur Mosquitto.
+- `server.key` : clé privée du serveur Mosquitto.
+
+Le certificat serveur doit contenir dans son SAN les adresses IP utilisées par les clients MQTT.
+
+Les clés privées ne doivent jamais être publiées sur GitHub.
+
+La configuration finale utilise le port 8883 avec TLS et vérification du certificat serveur.
+
+L'authentification des clients repose sur leurs identifiants MQTT et les ACL. Les certificats clients ne sont pas obligatoires dans cette version.
+
+Les chemins des certificats et les adresses IP doivent être adaptés à chaque environnement.
+
+### 7.2. Configuration de l'ESP32
+
+Ouvrir le programme :
+
+```text
+iot/esp32/SmartHome_HMAC/SmartHome_HMAC.ino
+```
+
+Installer les bibliothèques Arduino suivantes :
+
+- PubSubClient
+- ArduinoJson 7
+- DHT sensor library
+- Adafruit Unified Sensor
+- ESP32Servo
+- LiquidCrystal_I2C
+
+Copier le fichier :
+
+```text
+secrets.example.h
+```
+
+Vers :
+
+```text
+secrets.h
+```
+
+Renseigner les paramètres personnels :
+
+```cpp
+#pragma once
+
+#define WIFI_PASS "YOUR_WIFI_PASSWORD"
+#define HMAC_KEY "YOUR_HMAC_KEY"
+#define MQTT_PASSWORD "YOUR_MQTT_PASSWORD"
+#define KEYPAD_CODE "YOUR_KEYPAD_CODE"
+```
+
+Adapter également :
+
+- Le SSID du réseau Wi-Fi.
+- L'adresse IP du broker MQTT.
+- Le certificat public CA utilisé par l'ESP32.
+
+Le port MQTT utilisé est 8883.
+
+La clé HMAC doit être identique à celle configurée dans le fichier `.env` de la plateforme.
+
+Sélectionner la carte ESP32 dans Arduino IDE, sélectionner le port COM correspondant et téléverser le programme.
+
+### 7.3. Configuration de la plateforme web
+
+Créer un fichier `.env` à partir de `.env.example`.
+
+Configurer les paramètres suivants pour utiliser le matériel réel :
+
+```ini
+SIMULATION_MODE=false
+MQTT_ENABLED=true
+MQTT_HOST=127.0.0.1
+MQTT_PORT=8883
+MQTT_USERNAME=platform
+MQTT_PASSWORD=YOUR_MQTT_PASSWORD
+MQTT_TLS=true
+MQTT_CA_CERT=C:/Program Files/Mosquitto/certs/ca.crt
+
+DEVICE_HMAC_KEY=YOUR_SHARED_HMAC_KEY
+SECRET_KEY=YOUR_RANDOM_SECRET_KEY
+```
+
+Les valeurs secrètes doivent être remplacées par des valeurs personnelles suffisamment robustes.
+
+Le fichier `.env` ne doit jamais être publié sur GitHub.
+
+### 7.4. Configuration de Node-RED
+
+Importer le fichier :
+
+```text
+iot/node-red/SmartHome_NodeRED.json
+```
+
+Configurer le broker MQTT :
+
+- Serveur : 127.0.0.1
+- Port : 8883
+- TLS : activé
+- Utilisateur : nodered
+- Mot de passe : mot de passe du compte nodered
+- Certificat CA : certificat public de l'autorité de certification
+- Vérification du certificat serveur : activée
+
+Node-RED est utilisé exclusivement pour la supervision.
+
+Il reçoit les informations suivantes :
+
+| Topic MQTT | Information |
+|---|---|
+| maison/temperature | Température |
+| maison/humidite | Humidité |
+| maison/led/etat | État de la LED |
+| maison/porte/etat | État de la porte |
+| maison/buzzer/etat | État du buzzer |
+| maison/porte/auth | Résultat de l'authentification physique |
+| maison/esp32/test | Message de connexion ESP32 |
+
+Aucun nœud de publication de commandes vers les actionneurs n'est nécessaire.
+
+---
+
+## 8. Protocole MQTT et démarrage du système
+
+### 8.1. Topics MQTT sécurisés
+
+| Topic | Direction | Fonction |
 |---|---|---|
-| `securehome/cmd/<device>` | plateforme → ESP32 | `{type:"cmd", device, action, by, ts, nonce, sig}` |
-| `securehome/ack/<device>` | ESP32 → plateforme | `{type:"ack", device, cmd_nonce, ok, state, ts, nonce, sig}` |
-| `securehome/telemetry/<device>` | ESP32 → plateforme | `{type:"telemetry", device, temperature, humidity, …}` |
-| `securehome/heartbeat` | ESP32 → plateforme | `{type:"heartbeat", devices:[…], ts, nonce, sig}` |
+| securehome/cmd/+ | Plateforme vers ESP32 | Commandes signées |
+| securehome/ack/+ | ESP32 vers plateforme | Acquittements signés |
+| securehome/telemetry/+ | ESP32 vers plateforme | Mesures signées |
+| securehome/heartbeat | ESP32 vers plateforme | Disponibilité des dispositifs |
+| securehome/state/+ | ESP32 vers plateforme | États des dispositifs |
+| securehome/keypad | ESP32 vers plateforme | Événements liés au clavier |
 
-Signature : `HMAC-SHA256(clé, JSON trié sans espaces et sans "sig")`.
+### 8.2. Structure d'une commande signée
+
+```json
+{
+  "type": "cmd",
+  "device": "led",
+  "action": "on",
+  "by": "utilisateur",
+  "ts": 1796911200,
+  "nonce": "0123456789abcdef",
+  "sig": "SIGNATURE_HMAC_SHA256"
+}
+```
+
+Cet exemple illustre uniquement la structure du message.
+
+L'horodatage, le nonce et la signature sont générés lors de l'envoi réel de la commande.
+
+La signature est calculée sur le JSON canonique, avec les clés triées, sans espaces superflus et sans le champ `sig`.
+
+### 8.3. Démarrage sous Windows
+
+Le fonctionnement complet nécessite trois terminaux distincts.
+
+#### Terminal 1 — Mosquitto
+
+Ouvrir une invite de commandes en tant qu'administrateur.
+
+```cmd
+cd "C:\Program Files\Mosquitto"
+```
+
+Si le service Mosquitto utilise déjà le port :
+
+```cmd
+net stop mosquitto
+```
+
+Lancer ensuite le broker :
+
+```cmd
+mosquitto -c smart_home.conf -v
+```
+
+#### Terminal 2 — Node-RED
+
+```cmd
+node-red
+```
+
+Accéder à :
+
+```text
+http://127.0.0.1:1880
+```
+
+#### Terminal 3 — Plateforme web
+
+Se placer dans le dossier du projet :
+
+```cmd
+cd chemin\vers\securehome-iot
+```
+
+Activer l'environnement virtuel :
+
+```cmd
+.venv\Scripts\activate
+```
+
+Lancer la plateforme :
+
+```cmd
+python run.py
+```
+
+Accéder à :
+
+```text
+https://127.0.0.1:5000
+```
+
+Cette adresse HTTPS nécessite la configuration décrite dans la section suivante.
+
+Brancher et alimenter l'ESP32 pour utiliser les dispositifs physiques.
+
+Le PC et l'ESP32 doivent être connectés à un réseau permettant leur communication.
+
+Les trois terminaux doivent rester ouverts pendant le fonctionnement du système.
 
 ---
 
-## 8. Limites connues / pistes d'amélioration
+## 9. Configuration HTTPS locale sous Windows
 
-- Le serveur de développement Flask ne sert pas en HTTPS : en production, utiliser gunicorn/waitress derrière nginx + certificat.
-- `SECRET_KEY` est générée aléatoirement à chaque démarrage si elle n'est pas définie (les sessions sont alors invalidées au redémarrage).
-- La mémoire anti-rejeu des nonces est en mémoire vive (suffisant pour une instance unique).
-- Pistes : double authentification (TOTP), certificats clients TLS par dispositif, chiffrement de la base, rotation de la clé HMAC.
+HTTPS permet de protéger les communications entre le navigateur et la plateforme web.
+
+Cette configuration est distincte du TLS utilisé par Mosquitto.
+
+### 9.1. Création des certificats
+
+Depuis le dossier du projet :
+
+```cmd
+mkdir instance\certs
+cd instance\certs
+```
+
+Générer un certificat autosigné et une clé privée avec OpenSSL.
+
+Exemple sous Windows avec OpenSSL fourni par Git :
+
+```cmd
+"C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -newkey rsa:2048 -sha256 -days 365 -nodes -keyout key.pem -out cert.pem -subj "/CN=SecureHome" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+```
+
+Pour permettre un accès HTTPS depuis un téléphone, ajouter également l'adresse IP Wi-Fi du PC dans le SAN lors de la génération du certificat.
+
+Les fichiers obtenus sont :
+
+```text
+instance/certs/cert.pem
+instance/certs/key.pem
+```
+
+### 9.2. Configuration du fichier .env
+
+Ajouter ou adapter les paramètres suivants :
+
+```ini
+SSL_CERT_FILE=instance/certs/cert.pem
+SSL_KEY_FILE=instance/certs/key.pem
+SESSION_COOKIE_SECURE=true
+APP_BASE_URL=https://127.0.0.1:5000
+HOST=0.0.0.0
+APP_LAN_URL=auto
+```
+
+Le paramètre `SESSION_COOKIE_SECURE=true` impose l'utilisation d'une connexion HTTPS pour les cookies de session.
+
+Le paramètre `HOST=0.0.0.0` permet au serveur d'écouter sur les interfaces réseau disponibles.
+
+Pour limiter l'accès au PC local, utiliser :
+
+```ini
+HOST=127.0.0.1
+```
+
+### 9.3. Lancement du serveur HTTPS
+
+Revenir dans le dossier principal du projet, activer l'environnement virtuel puis lancer :
+
+```cmd
+python run.py
+```
+
+Accéder à :
+
+```text
+https://127.0.0.1:5000
+```
+
+### 9.4. Accès depuis un téléphone
+
+Le téléphone et le PC doivent être connectés au même réseau Wi-Fi.
+
+Identifier l'adresse IPv4 du PC :
+
+```cmd
+ipconfig
+```
+
+Depuis le téléphone, accéder à :
+
+```text
+https://ADRESSE_IP_DU_PC:5000
+```
+
+Le pare-feu Windows doit autoriser les connexions nécessaires sur le port 5000.
+
+L'adresse IP utilisée doit être présente dans le SAN du certificat.
+
+### 9.5. Certificat autosigné
+
+Un certificat autosigné n'est pas automatiquement reconnu comme fiable par les navigateurs.
+
+Le navigateur peut donc afficher un avertissement même lorsque le serveur utilise HTTPS.
+
+Pour éviter cet avertissement, le certificat doit être reconnu comme fiable par le client et correspondre à l'adresse utilisée.
+
+Il ne faut pas désactiver la vérification des certificats.
+
+Cette configuration est destinée aux tests locaux.
+
+En production, il est recommandé d'utiliser un serveur WSGI adapté derrière un reverse proxy HTTPS avec un certificat délivré par une autorité de certification reconnue.
+
+---
+
+## 10. Scénarios de démonstration
+
+### Scénario 1 — Contrôle de l'éclairage
+
+- Se connecter avec un utilisateur autorisé.
+- Allumer la LED depuis la plateforme.
+- Vérifier l'allumage de la LED physique.
+- Vérifier l'état dans Node-RED.
+- Éteindre la LED.
+
+### Scénario 2 — Contrôle d'accès RBAC
+
+- Se connecter avec un utilisateur standard.
+- Essayer d'accéder aux fonctionnalités réservées aux administrateurs.
+- Vérifier que les commandes non autorisées sont refusées côté serveur.
+
+### Scénario 3 — Ouverture de la porte
+
+- Se connecter avec un administrateur.
+- Envoyer une commande d'ouverture.
+- Vérifier la rotation du servomoteur.
+- Vérifier la confirmation de l'état dans la plateforme.
+
+### Scénario 4 — Authentification physique
+
+- Saisir un code correct sur le clavier.
+- Valider le code.
+- Vérifier l'ouverture de la porte.
+- Vérifier le résultat de l'authentification dans Node-RED.
+
+### Scénario 5 — Tentative d'intrusion
+
+- Saisir trois codes incorrects.
+- Vérifier le déclenchement du buzzer physique.
+- Vérifier l'activation du buzzer virtuel.
+- Vérifier l'événement d'intrusion.
+- Désactiver le buzzer depuis le compte administrateur.
+
+### Scénario 6 — Connexion MQTT anonyme
+
+Essayer de se connecter au broker sans identifiants.
+
+Résultat attendu : connexion refusée.
+
+### Scénario 7 — Vérification des ACL
+
+Essayer de publier une commande avec le compte MQTT Node-RED.
+
+Résultat attendu : publication refusée par Mosquitto.
+
+Le même principe s'applique au compte ESP32 lorsqu'il tente de publier sur un topic réservé aux commandes de la plateforme.
+
+### Scénario 8 — Falsification d'une commande
+
+Tester un message dont la signature HMAC est invalide dans l'environnement de démonstration.
+
+Résultat attendu : rejet de la commande et absence d'action physique.
+
+### Scénario 9 — Attaque par rejeu
+
+Tester la réutilisation d'un message signé précédemment accepté.
+
+Résultat attendu : rejet du nonce déjà utilisé.
+
+### Scénario 10 — Analyse du trafic avec Wireshark
+
+Comparer les communications MQTT non chiffrées de la phase initiale avec les communications TLS de la configuration finale.
+
+Filtres Wireshark :
+
+```text
+tcp.port == 1883
+```
+
+```text
+tcp.port == 8883
+```
+
+```text
+tls
+```
+
+Dans la configuration finale, les données MQTT sont transportées dans des communications TLS chiffrées.
+
+Le contenu des messages MQTT n'est pas directement lisible dans une capture réseau ordinaire sans les secrets de session nécessaires au déchiffrement.
+
+### Scénario 11 — Perte de connexion
+
+Déconnecter l'ESP32 et vérifier que les dispositifs concernés deviennent indisponibles après expiration du délai de surveillance.
+
+Les commandes nécessitant un dispositif connecté doivent être refusées.
+
+---
+
+## 11. Protection des secrets et gestion GitHub
+
+Les informations sensibles sont séparées du code source.
+
+Les fichiers suivants ne doivent jamais être publiés :
+
+```text
+.env
+secrets.h
+passwords.txt
+instance/
+*.key
+*.pem
+*.bak
+```
+
+Le fichier `.gitignore` permet d'exclure ces éléments du suivi Git lorsqu'ils ne sont pas déjà suivis.
+
+Les fichiers modèles peuvent être publiés :
+
+```text
+.env.example
+secrets.example.h
+```
+
+Ces fichiers contiennent uniquement des exemples et des valeurs à remplacer.
+
+Les mots de passe Wi-Fi, mots de passe MQTT, codes du clavier, clés HMAC, clés privées et identifiants SMTP doivent être conservés localement.
+
+Toute information secrète accidentellement divulguée doit être remplacée.
+
+---
+
+## 12. Limites et perspectives d'amélioration
+
+Le projet constitue un prototype fonctionnel de maison intelligente sécurisée.
+
+Certaines améliorations peuvent être envisagées :
+
+- Utilisation d'un certificat HTTPS reconnu publiquement.
+- Authentification multifacteur TOTP.
+- Authentification mutuelle TLS avec certificats clients.
+- Rotation périodique des clés HMAC.
+- Gestion centralisée des secrets.
+- Persistance de la protection anti-rejeu.
+- Persistance du compteur des tentatives incorrectes.
+- Verrouillage temporaire du clavier après plusieurs échecs.
+- Ajout de nouveaux capteurs et actionneurs.
+- Synchronisation de l'écran LCD physique avec l'interface web.
+- Déploiement sur un serveur de production.
+- Amélioration de la disponibilité du système.
+
+La clé HMAC est actuellement partagée entre l'ESP32 et la plateforme. Elle ne se renouvelle pas automatiquement.
+
+Les clés de session TLS sont négociées lors de l'établissement des communications sécurisées.
+
+La mémoire des nonces et le compteur des tentatives incorrectes sont conservés en mémoire vive.
+
+Le fonctionnement du matériel réel dépend également de la disponibilité du réseau Wi-Fi, du broker MQTT et de la synchronisation temporelle NTP.
+
+En cas de changement d'adresse IP, les paramètres du broker, du firmware, du pare-feu et des certificats doivent être adaptés si nécessaire.
+
+---
+
+## 13. Technologies utilisées
+
+- ESP32
+- Arduino IDE
+- C/C++
+- Python
+- Flask
+- SQLite
+- MQTT
+- Eclipse Mosquitto
+- Node-RED
+- TLS
+- HTTPS
+- OpenSSL
+- HMAC-SHA256
+- HTML
+- CSS
+- JavaScript
+- Bootstrap
+- Three.js
+- Chart.js
+- Wireshark
+- Git et GitHub
+
+---
+
+## 14. Conclusion
+
+SecureHome IoT propose une architecture de maison intelligente intégrant plusieurs niveaux de sécurité.
+
+La combinaison de l'authentification, du contrôle d'accès RBAC, des ACL MQTT, du chiffrement TLS, de la signature HMAC-SHA256 et de la protection anti-rejeu permet de renforcer la sécurité des échanges entre la plateforme web et les dispositifs physiques.
+
+L'intégration de l'ESP32, de Node-RED et du jumeau numérique 3D permet de superviser et de contrôler les équipements tout en illustrant les principales problématiques de cybersécurité dans les environnements IoT.
+
+---
+
+Projet académique réalisé dans le cadre du module IoT et Smart Cities.
+
+École Nationale des Sciences Appliquées de Marrakech (ENSA Marrakech).
+
+Filière : Réseaux, Systèmes et Services Programmables (RSSP).
