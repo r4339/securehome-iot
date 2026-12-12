@@ -25,3 +25,8 @@ iot/mosquitto/passwd
 .claude/
 Thumbs.db
 .DS_Store
+
+# Protection des secrets IoT
+secrets.h
+passwords.txt
+*.bak

@@ -1,0 +1,328 @@
+[
+    {
+        "id": "93d9b440411bcd70",
+        "type": "tab",
+        "label": "Flux 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "cbdca6065244f746",
+        "type": "debug",
+        "z": "93d9b440411bcd70",
+        "name": "Mesure température",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 640,
+        "y": 560,
+        "wires": []
+    },
+    {
+        "id": "19ecd972da165680",
+        "type": "debug",
+        "z": "93d9b440411bcd70",
+        "name": "Mesure humidité",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 630,
+        "y": 680,
+        "wires": []
+    },
+    {
+        "id": "a38ddc3ee28ea67b",
+        "type": "debug",
+        "z": "93d9b440411bcd70",
+        "name": "état LED",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 640,
+        "y": 760,
+        "wires": []
+    },
+    {
+        "id": "8f765ba0c292186f",
+        "type": "debug",
+        "z": "93d9b440411bcd70",
+        "name": "Etat porte",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 640,
+        "y": 920,
+        "wires": []
+    },
+    {
+        "id": "5c08c01fd3f7ce71",
+        "type": "mqtt in",
+        "z": "93d9b440411bcd70",
+        "name": "\tRéception ESP32",
+        "topic": "maison/esp32/test",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "a0d40d6483ed1547",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 1020,
+        "wires": [
+            [
+                "384bc4cf4be121fb"
+            ]
+        ]
+    },
+    {
+        "id": "384bc4cf4be121fb",
+        "type": "debug",
+        "z": "93d9b440411bcd70",
+        "name": "Message ESP32",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 650,
+        "y": 1020,
+        "wires": []
+    },
+    {
+        "id": "081cd83c2bfc48c2",
+        "type": "mqtt in",
+        "z": "93d9b440411bcd70",
+        "name": "\tTempérature réelle ESP32",
+        "topic": "maison/temperature",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "a0d40d6483ed1547",
+        "nl": false,
+        "rap": false,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 560,
+        "wires": [
+            [
+                "cbdca6065244f746"
+            ]
+        ]
+    },
+    {
+        "id": "b94fd2aeb5710b5a",
+        "type": "mqtt in",
+        "z": "93d9b440411bcd70",
+        "name": "Humidité réelle ESP32",
+        "topic": "maison/humidite",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "a0d40d6483ed1547",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 160,
+        "y": 680,
+        "wires": [
+            [
+                "19ecd972da165680"
+            ]
+        ]
+    },
+    {
+        "id": "edffd43457c224e8",
+        "type": "mqtt in",
+        "z": "93d9b440411bcd70",
+        "name": "\tÉtat LED physique",
+        "topic": "maison/led/etat",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "a0d40d6483ed1547",
+        "nl": false,
+        "rap": false,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 760,
+        "wires": [
+            [
+                "a38ddc3ee28ea67b"
+            ]
+        ]
+    },
+    {
+        "id": "7eebdf11845efb99",
+        "type": "mqtt in",
+        "z": "93d9b440411bcd70",
+        "name": "\tÉtat porte physique",
+        "topic": "maison/porte/etat",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "a0d40d6483ed1547",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 920,
+        "wires": [
+            [
+                "8f765ba0c292186f"
+            ]
+        ]
+    },
+    {
+        "id": "1b48470fe3ddd16d",
+        "type": "mqtt in",
+        "z": "93d9b440411bcd70",
+        "name": "État buzzer physique",
+        "topic": "maison/buzzer/etat",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "a0d40d6483ed1547",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 180,
+        "y": 1100,
+        "wires": [
+            [
+                "15bcabd6133ecd87"
+            ]
+        ]
+    },
+    {
+        "id": "15bcabd6133ecd87",
+        "type": "debug",
+        "z": "93d9b440411bcd70",
+        "name": "État buzzer",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 690,
+        "y": 1120,
+        "wires": []
+    },
+    {
+        "id": "280d670df20be6ae",
+        "type": "mqtt in",
+        "z": "93d9b440411bcd70",
+        "name": "\tAuthentification clavier",
+        "topic": "maison/porte/auth",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "a0d40d6483ed1547",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 180,
+        "y": 1180,
+        "wires": [
+            [
+                "ce91c56ed8c92166"
+            ]
+        ]
+    },
+    {
+        "id": "ce91c56ed8c92166",
+        "type": "debug",
+        "z": "93d9b440411bcd70",
+        "name": "Résultat accès",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 640,
+        "y": 840,
+        "wires": []
+    },
+    {
+        "id": "a0d40d6483ed1547",
+        "type": "mqtt-broker",
+        "name": "\tMosquitto local",
+        "broker": "127.0.0.1",
+        "port": "8883",
+        "tls": "6b0ed3a839f83662",
+        "clientid": "NodeRED-SmartHome",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "6b0ed3a839f83662",
+        "type": "tls-config",
+        "name": "",
+        "certType": "files",
+        "cert": "",
+        "key": "",
+        "p12": "",
+        "p12name": "",
+        "ca": "C:\\Program Files\\Mosquitto\\certs\\ca.crt",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": "",
+        "certEnv": "",
+        "keyEnv": "",
+        "caEnv": ""
+    }
+]

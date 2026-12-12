@@ -1,0 +1,34 @@
+# ===== ESP32 =====
+user esp32
+topic read securehome/cmd/+
+topic write securehome/ack/+
+topic write securehome/telemetry/+
+topic write securehome/heartbeat
+topic write securehome/state/+
+topic write securehome/keypad
+topic write maison/temperature
+topic write maison/humidite
+topic write maison/led/etat
+topic write maison/porte/etat
+topic write maison/buzzer/etat
+topic write maison/porte/auth
+topic write maison/esp32/test
+
+# ===== BACKEND FLASK =====
+user platform
+topic write securehome/cmd/+
+topic read securehome/ack/+
+topic read securehome/telemetry/+
+topic read securehome/heartbeat
+topic read securehome/state/+
+topic read securehome/keypad
+
+# ===== NODE-RED =====
+user nodered
+topic read maison/temperature
+topic read maison/humidite
+topic read maison/led/etat
+topic read maison/porte/etat
+topic read maison/buzzer/etat
+topic read maison/porte/auth
+topic read maison/esp32/test
